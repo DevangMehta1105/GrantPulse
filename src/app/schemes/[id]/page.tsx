@@ -3,237 +3,227 @@
 import React, { use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight, Check, FileText, Info, PenLine } from "lucide-react";
 import { useApp } from "@/context/AppContext";
-import { formatINR, formatDate } from "@/lib/utils";
+import { useAuth } from "@/context/AuthContext";
+import { cn, formatDate, formatFunding } from "@/lib/utils";
+import { SourceBadge, VerificationLine } from "@/components/provenance/SourceBadge";
 import { AstNodeVisualizer } from "@/components/ast/AstNodeVisualizer";
-import { ArrowLeft, Sparkles, ShieldCheck, FileCheck2, BotMessageSquare, Building2, CheckCircle2, ArrowRight } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/ui/PageHeader";
 import { evaluateSemanticFit } from "@/lib/semantic/matcher";
+import { listLeafRules } from "@/lib/ast-engine/rules";
+
+const STATE_LABEL: Record<string, string> = {
+  Discovered: "Shortlisted",
+  "Docs Verified": "Documents ready",
+  Drafting: "Preparing",
+  Applied: "Submitted",
+  "Under Review": "Under review",
+  Sanctioned: "Sanctioned",
+  Rejected: "Rejected"
+};
 
 export default function SchemeDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const unwrappedParams = use(params);
+  const { id } = use(params);
   const router = useRouter();
+  const { user } = useAuth();
   const { schemes, currentOrg, getOrgEvaluation, getOrgDocumentReadiness, createNewApplication, applications, isHydrating } = useApp();
-  const [isApplying, setIsApplying] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
 
-  const scheme = schemes.find(s => s.id === unwrappedParams.id);
-
-  if (!scheme && isHydrating) {
-    return (
-      <div className="max-w-4xl mx-auto py-24 text-center space-y-4 font-mono">
-        <div className="w-8 h-8 mx-auto rounded-full border-2 border-[var(--stamp)] border-t-transparent animate-spin"></div>
-        <div className="text-sm font-bold text-[var(--ink)]">Loading grant details from catalog...</div>
-      </div>
-    );
-  }
+  const scheme = schemes.find(s => s.id === id);
 
   if (!scheme) {
     return (
-      <div className="max-w-4xl mx-auto py-16 text-center text-sm text-[var(--ink-soft)] font-mono space-y-3">
-        <div>Scheme not found in catalog or has been retired.</div>
-        <div>
-          <Link href="/schemes" className="px-4 py-2 bg-[var(--ink)] text-[var(--paper)] rounded text-xs inline-block font-bold">
-            Return to Grant Catalog
-          </Link>
-        </div>
+      <div className="page">
+        {isHydrating ? (
+          <div className="card card-pad text-center text-[14px] text-[var(--ink-soft)]">Loading…</div>
+        ) : (
+          <EmptyState title="Scheme not found" action={<Link href="/schemes" className="btn btn-secondary">Back to schemes</Link>}>
+            It may have been removed from the catalog.
+          </EmptyState>
+        )}
       </div>
     );
   }
 
+  const hasOrg = !!currentOrg.id;
   const evalResult = getOrgEvaluation(scheme.id);
   const readiness = getOrgDocumentReadiness(scheme.id);
-  const semanticResult = evaluateSemanticFit(currentOrg, scheme);
+  const overlap = evaluateSemanticFit(currentOrg, scheme);
   const existingApp = applications.find(a => a.orgId === currentOrg.id && a.schemeId === scheme.id);
+  const rules = listLeafRules(scheme.eligibilityAst);
+  const mandatoryDocs = scheme.requiredDocuments.filter(d => d.isMandatory);
+  const deadline = /^\d{4}-\d{2}-\d{2}/.test(scheme.deadline) ? formatDate(scheme.deadline) : scheme.deadline;
 
-  const handleApply = async () => {
-    setIsApplying(true);
+  const handlePrepare = async () => {
+    setIsAdding(true);
     await createNewApplication(scheme.id, scheme.maxFundingAmount);
-    setIsApplying(false);
+    setIsAdding(false);
     router.push("/pipeline");
   };
 
+  const facts = [
+    { label: "Listed maximum", value: formatFunding(scheme.maxFundingAmount, true) },
+    { label: "Deadline", value: deadline },
+    {
+      label: "Eligibility",
+      value: hasOrg && evalResult
+        ? evalResult.isEligible ? "All rules pass" : `${evalResult.passedRulesCount} of ${evalResult.totalRulesCount} pass`
+        : `${rules.length} rules · not checked`,
+      tone: hasOrg && evalResult ? (evalResult.isEligible ? "ok" : "warn") : undefined
+    },
+    {
+      label: "Mandatory documents",
+      value: hasOrg ? `${readiness.mandatoryVerified} of ${readiness.mandatoryTotal} saved` : `${mandatoryDocs.length} required`
+    }
+  ];
+
   return (
-    <div className="max-w-[1600px] mx-auto px-6 md:px-8 py-8 space-y-8 font-sans">
-      <Link 
-        href="/schemes" 
-        className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--ink-soft)] hover:text-[var(--ink)] transition-colors"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" />
-        <span>Back to Grant Catalog</span>
+    <div className="page">
+      <Link href="/schemes" className="inline-flex items-center gap-1.5 text-[14px] text-[var(--ink-soft)] hover:text-[var(--ink)] no-underline mb-6">
+        <ArrowLeft className="w-4 h-4" /> All schemes
       </Link>
 
-      {/* Program Summary Card */}
-      <div className="bg-[var(--paper-deep)] border border-[var(--rule)] rounded p-6 md:p-8 space-y-5 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div className="space-y-1">
-            <div className="font-mono text-[11px] uppercase text-[var(--stamp)] font-bold">
-              {scheme.sourcePortal} · {scheme.grantType}
+      {/* Summary */}
+      <section className="card card-pad mb-6">
+        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+          <div className="space-y-3 min-w-0 max-w-3xl">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="pill pill-accent">{scheme.grantType}</span>
+              <SourceBadge source={scheme.dataSource} />
+              {existingApp && <span className="pill pill-ok">In tracker · {STATE_LABEL[existingApp.currentState] || existingApp.currentState}</span>}
             </div>
-            <h1 className="text-2xl md:text-3xl font-serif font-bold text-[var(--ink)] tracking-tight">
-              {scheme.title}
-            </h1>
-            <p className="text-sm font-medium text-[var(--ink-soft)] font-mono">{scheme.ministryOrFunder}</p>
+            <h1 className="page-title">{scheme.title}</h1>
+            <p className="text-[15px] text-[var(--ink-soft)]">{scheme.ministryOrFunder}</p>
+            <VerificationLine scheme={scheme} />
+            <p className="text-[16px] text-[var(--ink)] leading-relaxed pt-1">{scheme.description}</p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col gap-2 lg:w-60 flex-shrink-0">
             {existingApp ? (
-              <Link
-                href="/pipeline"
-                className="px-4 py-2 bg-[var(--paper)] hover:bg-[#E4DCCB] text-[var(--ink)] border border-[var(--rule)] text-xs font-mono font-bold rounded flex items-center gap-2 transition-colors"
-              >
-                <span>Track in Pipeline ({existingApp.currentState})</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+              <Link href="/pipeline" className="btn btn-primary w-full">
+                Open in tracker <ArrowRight className="w-4 h-4" />
               </Link>
             ) : (
-              <button
-                onClick={handleApply}
-                disabled={isApplying}
-                className="px-4 py-2 bg-[var(--ink)] hover:bg-[#2D4A3E] text-[var(--paper)] text-xs font-mono font-bold rounded flex items-center gap-2 transition-colors disabled:opacity-50 shadow-sm"
-              >
-                {isApplying ? "Adding to Pipeline..." : "Add to Application Pipeline"}
+              <button type="button" onClick={handlePrepare} disabled={isAdding || !hasOrg} className="btn btn-primary w-full">
+                {isAdding ? "Adding…" : "Prepare application"}
               </button>
             )}
-
-            <Link
-              href={`/copilot?schemeId=${scheme.id}`}
-              className="px-4 py-2 bg-[var(--stamp)] hover:bg-[#852F20] text-white text-xs font-mono font-bold rounded flex items-center gap-1.5 transition-colors shadow-sm no-underline"
-            >
-              <BotMessageSquare className="w-4 h-4" />
-              <span>Draft Proposal in Co-Pilot</span>
+            <Link href={`/copilot?schemeId=${scheme.id}`} className="btn btn-secondary w-full">
+              <PenLine className="w-4 h-4" /> Draft a proposal
             </Link>
-          </div>
-        </div>
-
-        <p className="text-sm text-[var(--ink-soft)] leading-relaxed max-w-4xl">
-          {scheme.description}
-        </p>
-
-        {/* 5-Metric Metadata Ribbon */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-4 border-t border-[var(--rule)] font-mono text-xs">
-          <div>
-            <span className="text-[var(--ink-soft)] block text-[10px] uppercase">MAX FUNDING CAP</span>
-            <span className="font-bold text-sm text-[var(--ink)]">{formatINR(scheme.maxFundingAmount, true)}</span>
-          </div>
-          <div>
-            <span className="text-[var(--ink-soft)] block text-[10px] uppercase">DEADLINE</span>
-            <span className="text-[var(--ink)] font-semibold">{formatDate(scheme.deadline)}</span>
-          </div>
-          <div>
-            <span className="text-[var(--ink-soft)] block text-[10px] uppercase">RULES ELIGIBILITY</span>
-            <span className={evalResult?.isEligible ? "text-[var(--verified)] font-bold text-sm" : "text-[var(--pending)] font-bold text-sm"}>
-              {evalResult?.isEligible ? "✓ 100% Eligible" : `${evalResult?.matchScore || 0}% Match`}
-            </span>
-          </div>
-          <div>
-            <span className="text-[var(--ink-soft)] block text-[10px] uppercase">MISSION ALIGNMENT</span>
-            <span className="text-[var(--verified)] font-bold text-sm">
-              🎯 {semanticResult.semanticScore}% Fit
-            </span>
-          </div>
-          <div>
-            <span className="text-[var(--ink-soft)] block text-[10px] uppercase">DOC READINESS</span>
-            <span className="text-[var(--ink)] font-bold text-sm">{readiness.score}% ({readiness.mandatoryVerified}/{readiness.mandatoryTotal})</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Semantic Thematic Synergy Card */}
-      <div className="bg-[var(--paper-deep)] border border-[var(--rule)] rounded p-6 space-y-4 shadow-xs">
-        <div className="flex items-center justify-between border-b border-[var(--rule)]/60 pb-3">
-          <div className="flex items-center gap-2 text-sm font-serif font-bold text-[var(--ink)]">
-            <Sparkles className="w-4 h-4 text-[var(--stamp)]" />
-            <span>Thematic Fit &amp; Mission Synergy Analysis</span>
-          </div>
-          <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-[var(--verified-bg)] text-[var(--verified)] border border-[var(--verified)]/30">
-            {semanticResult.synergyLevel} SYNERGY
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-mono text-xs">
-          <div className="md:col-span-2 space-y-2 font-sans">
-            <div className="text-[11px] font-mono text-[var(--ink-soft)] uppercase font-bold">
-              Mission Alignment Breakdown:
-            </div>
-            <p className="text-xs text-[var(--ink)] leading-relaxed bg-[var(--paper)] p-3.5 rounded border border-[var(--rule)]/60">
-              {semanticResult.intentExplanation}
+            <p className="text-[12px] text-[var(--ink-muted)] leading-snug">
+              {hasOrg
+                ? "Adds this scheme to your tracker. You apply on the official portal yourself."
+                : "Add your organisation first to track an application."}
             </p>
           </div>
-
-          <div className="space-y-2">
-            <div className="text-[11px] font-mono text-[var(--ink-soft)] uppercase font-bold">
-              Thematic Overlap Keywords:
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {semanticResult.thematicOverlap.map(kw => (
-                <span key={kw} className="px-2 py-1 bg-[var(--paper)] text-[var(--ink)] rounded border border-[var(--rule)] text-[11px] font-bold">
-                  #{kw}
-                </span>
-              ))}
-              {semanticResult.thematicOverlap.length === 0 && (
-                <span className="text-[11px] text-[var(--ink-soft)]">Standard MSME Innovation terms</span>
-              )}
-            </div>
-          </div>
         </div>
-      </div>
 
-      {/* Two Column Layout: AST Visualizer (Left) + Required Documents (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* AST Visualizer */}
-        <div className="lg:col-span-8 space-y-4">
-          <div className="font-mono text-xs text-[var(--ink-soft)] uppercase tracking-wider font-bold">
-            Deterministic AST Boolean Rules Trace ({currentOrg.name}):
+        {scheme.provenance?.notes && (
+          <div className="mt-5 p-4 rounded-lg bg-[var(--pending-bg)] text-[14px] text-[var(--ink)] flex gap-3">
+            <Info className="w-4 h-4 mt-0.5 text-[var(--pending)] flex-shrink-0" />
+            <div><span className="font-semibold">About this entry. </span>{scheme.provenance.notes}</div>
           </div>
-          {evalResult && (
-            <AstNodeVisualizer trace={evalResult.trace} />
+        )}
+
+        <dl className="grid grid-cols-2 lg:grid-cols-4 gap-px mt-6 rounded-lg overflow-hidden border border-[var(--rule)] bg-[var(--rule)]">
+          {facts.map(f => (
+            <div key={f.label} className="bg-[var(--paper)] p-4">
+              <dt className="text-[12px] text-[var(--ink-muted)]">{f.label}</dt>
+              <dd className={cn(
+                "text-[16px] font-semibold mt-0.5 tabular",
+                f.tone === "ok" ? "text-[var(--verified)]" : f.tone === "warn" ? "text-[var(--pending)]" : "text-[var(--ink)]"
+              )}>
+                {f.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_360px] items-start">
+        {/* Rules */}
+        <section className="card card-pad space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-[22px] text-[var(--ink)]">Eligibility rules</h2>
+            {hasOrg && evalResult && (
+              <span className={cn("pill", evalResult.isEligible ? "pill-ok" : "pill-warn")}>
+                {evalResult.isEligible ? "All pass" : "Action needed"}
+              </span>
+            )}
+          </div>
+
+          {hasOrg && evalResult ? (
+            <>
+              <p className="text-[14px] text-[var(--ink-soft)]">
+                Checked against {currentOrg.name}&apos;s profile. Profile details are self-declared.
+              </p>
+              <AstNodeVisualizer trace={evalResult.trace} />
+            </>
+          ) : (
+            <>
+              <ul className="space-y-2">
+                {rules.map((rule, i) => (
+                  <li key={i} className="flex items-start gap-3 p-4 rounded-lg border border-[var(--rule)] bg-[var(--surface)]">
+                    <span className="mark unknown" aria-label="Not checked">?</span>
+                    <span className="text-[14px] font-medium text-[var(--ink)]">{rule.description}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-lg bg-[var(--paper)]">
+                <span className="text-[14px] text-[var(--ink-soft)]">Add your organisation to see which of these you pass.</span>
+                <Link href={user ? "/onboarding" : "/signup"} className="btn btn-primary btn-sm">Add organisation</Link>
+              </div>
+            </>
           )}
-        </div>
 
-        {/* Required Documents */}
-        <div className="lg:col-span-4 bg-[var(--paper-deep)] border border-[var(--rule)] rounded p-5 space-y-4 shadow-xs">
-          <div className="flex items-center justify-between border-b border-[var(--rule)] pb-3">
-            <h3 className="font-mono text-xs uppercase font-bold text-[var(--ink)] flex items-center gap-1.5">
-              <FileCheck2 className="w-4 h-4 text-[var(--stamp)]" />
-              <span>Document Requirements</span>
-            </h3>
-            <span className="font-mono text-[11px] text-[var(--ink-soft)] font-bold">
-              {readiness.mandatoryVerified} / {readiness.mandatoryTotal}
-            </span>
+          <details className="pt-2 border-t border-[var(--rule)]">
+            <summary className="cursor-pointer text-[14px] font-medium text-[var(--ink-soft)] hover:text-[var(--ink)] py-2">
+              Keyword overlap with your profile: {overlap.semanticScore}%
+            </summary>
+            <p className="text-[14px] text-[var(--ink-soft)] pb-1">
+              {overlap.intentExplanation} This counts shared terms from a fixed list of about 70 keywords — a rough hint, not an assessment of fit.
+            </p>
+          </details>
+        </section>
+
+        {/* Documents */}
+        <aside className="card card-pad space-y-4 lg:sticky lg:top-24">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[20px] text-[var(--ink)]">Documents</h2>
+            {hasOrg && (
+              <span className="text-[13px] font-semibold text-[var(--ink-soft)] tabular">
+                {readiness.mandatoryVerified}/{readiness.mandatoryTotal}
+              </span>
+            )}
           </div>
-
-          <div className="space-y-2.5">
-            {scheme.requiredDocuments.map((doc, idx) => {
-              const isVerified = readiness.verifiedDocs.some(d => d.docType === doc.docType);
+          {hasOrg && readiness.mandatoryTotal > 0 && (
+            <div className="meter" aria-hidden><span style={{ width: `${readiness.score}%` }} /></div>
+          )}
+          <ul className="space-y-2">
+            {scheme.requiredDocuments.map(doc => {
+              const saved = hasOrg && readiness.verifiedDocs.some(d => d.docType === doc.docType);
               return (
-                <div
-                  key={idx}
-                  className="p-3 bg-[var(--paper)] border border-[var(--rule)] rounded flex items-center justify-between gap-2 shadow-2xs"
-                >
-                  <div className="min-w-0">
-                    <div className="font-bold text-xs text-[var(--ink)] truncate">{doc.name}</div>
-                    <div className="text-[10px] font-mono text-[var(--ink-soft)] truncate">{doc.description}</div>
-                  </div>
+                <li key={doc.docType} className="flex items-start gap-3 py-2">
                   <span className={cn(
-                    "text-[10px] font-mono font-bold px-2 py-0.5 rounded flex-shrink-0",
-                    isVerified ? "bg-[var(--verified-bg)] text-[var(--verified)] border border-[var(--verified)]/30" : "bg-[var(--pending-bg)] text-[var(--pending)] border border-[var(--pending)]/30"
+                    "w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5",
+                    saved ? "bg-[var(--verified-bg)] text-[var(--verified)]" : "bg-[var(--paper)] text-[var(--ink-muted)] border border-[var(--rule)]"
                   )}>
-                    {isVerified ? "✓ Verified" : "Missing"}
+                    {saved ? <Check className="w-3.5 h-3.5" /> : <FileText className="w-3.5 h-3.5" />}
                   </span>
-                </div>
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-medium text-[var(--ink)]">{doc.name}</div>
+                    <div className="text-[12px] text-[var(--ink-muted)]">
+                      {doc.isMandatory ? "Required" : "Optional"}{saved ? " · saved, format OK" : ""}
+                    </div>
+                  </div>
+                </li>
               );
             })}
-          </div>
-
-          <div className="pt-2">
-            <Link
-              href="/documents"
-              className="w-full py-2 bg-[var(--paper)] hover:bg-[#E4DCCB] text-[var(--ink)] border border-[var(--rule)] text-xs font-mono font-bold rounded flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <span>Upload Missing in Vault</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
+          </ul>
+          <Link href="/documents" className="btn btn-secondary w-full">Manage documents</Link>
+        </aside>
       </div>
     </div>
   );

@@ -74,7 +74,14 @@ export function processBulkSchemeImport(rawContent: string, format: "csv" | "jso
   if (format === "json") {
     try {
       const parsed = JSON.parse(rawContent);
-      rawObjects = Array.isArray(parsed) ? parsed : [parsed];
+      const list = Array.isArray(parsed) ? parsed : [parsed];
+      // Lower-case keys so camelCase JSON fields (ministryOrFunder, maxFundingAmount, ...) match
+      // the same lookups as CSV headers. Previously they were silently ignored.
+      rawObjects = list.map((row: Record<string, unknown>) =>
+        row && typeof row === "object"
+          ? Object.fromEntries(Object.entries(row).map(([k, v]) => [k.toLowerCase(), v]))
+          : row
+      );
     } catch (e: any) {
       return {
         success: false,
@@ -99,20 +106,35 @@ export function processBulkSchemeImport(rawContent: string, format: "csv" | "jso
 
   rawObjects.forEach((row, idx) => {
     const rowNum = idx + 1;
-    const title = row.title || row.scheme_name || row.name || `Custom Grant ${rowNum}`;
-    const funder = row.ministry || row.ministryorfunder || row.funder || "Department of Public Enterprises";
-    const description = row.description || row.desc || `${title} grant scheme for eligible applicants.`;
-    const grantType = mapGrantType(row.granttype || row.grant_type || row.type || "Equity-free Grant");
-    const fundingAmount = parseIndianAmount(row.maxfundingamount || row.max_funding || row.budget || row.amount || 2500000);
-    const deadline = row.deadline || "Rolling (Open All Year)";
-    const sector = row.sector || "MSME & Technology";
-    const portalUrl = row.officialportalurl || row.url || row.link || "https://grantpulse.internal";
+    // Missing values stay missing. We never invent a funder, amount, deadline or URL.
+    const title = row.title || row.scheme_name || row.name || "";
+    const funder = row.ministry || row.ministryorfunder || row.funder || "";
+    if (!title || !funder) {
+      errors.push({
+        rowNumber: rowNum,
+        title: title || undefined,
+        field: !title ? "title" : "ministry",
+        message: !title ? "Row has no title." : "Row has no ministry / funder. Add one — it will not be guessed."
+      });
+      return;
+    }
+    const description = row.description || row.desc || title;
+    const grantType = mapGrantType(row.granttype || row.grant_type || row.type || "");
+    const fundingAmount = parseIndianAmount(row.maxfundingamount || row.max_funding || row.budget || row.amount || 0);
+    const deadline = row.deadline || "Not stated";
+    const sector = row.sector || "";
+    const portalUrl = row.officialportalurl || row.url || row.link || undefined;
 
     // Build AST
     let ast = row.eligibilityast || row.eligibility_ast;
     if (!ast || typeof ast !== "object" || !ast.operator) {
       const criteriaText = (row.eligibility || row.criteria || row.eligibility_text || "") + " " + description;
-      ast = synthesizeAstFromCriteria(undefined, criteriaText);
+      try {
+        ast = synthesizeAstFromCriteria(undefined, criteriaText);
+      } catch (e: any) {
+        errors.push({ rowNumber: rowNum, title, field: "eligibility", message: e.message });
+        return;
+      }
     }
 
     // Required Docs
@@ -124,18 +146,24 @@ export function processBulkSchemeImport(rawContent: string, format: "csv" | "jso
     const schemeObj = {
       id: row.id || `scheme-import-${Date.now().toString().slice(-4)}-${idx + 1}`,
       sourceType: "csv" as const,
-      sourcePortal: "Manual Admin Import",
+      sourcePortal: "Uploaded file",
+      dataSource: "uploaded_file" as const,
+      provenance: {
+        sourceUrl: portalUrl,
+        lastVerifiedAt: null,
+        notes: "Imported from a file supplied by the user. Not checked by GrantPulse."
+      },
       title,
       ministryOrFunder: funder,
       description,
       grantType,
-      maxFundingAmount: fundingAmount,
+      maxFundingAmount: fundingAmount > 0 ? fundingAmount : 0,
       deadline,
-      sector: [sector],
+      sector: sector ? [sector] : [],
       officialPortalUrl: portalUrl,
       eligibilityAst: ast,
       requiredDocuments: docs,
-      tags: ["Imported", grantType, sector],
+      tags: ["Imported", grantType, ...(sector ? [sector] : [])],
       created_at: new Date().toISOString()
     };
 

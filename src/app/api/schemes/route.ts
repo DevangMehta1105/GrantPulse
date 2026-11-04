@@ -1,33 +1,23 @@
 import { NextResponse } from "next/server";
-import { fetchSchemesFromDb } from "@/lib/supabase/service";
+import { CATALOG, CATALOG_VERSION } from "@/data/catalog";
 
+/** Returns the curated catalog. User-imported schemes live in Supabase and are loaded client-side. */
 export async function GET() {
-  const schemes = await fetchSchemesFromDb();
   return NextResponse.json({
     success: true,
-    total: schemes.length,
-    data: schemes
+    catalogVersion: CATALOG_VERSION,
+    total: CATALOG.schemes.length,
+    data: CATALOG.schemes
   });
 }
 
-export async function POST(req: Request) {
-  try {
-    const body = await req.json();
-    if (!body.title || !body.eligibilityAst) {
-      return NextResponse.json(
-        { success: false, error: "Scheme title and eligibilityAst are required" },
-        { status: 400 }
-      );
-    }
-
-    const newScheme = {
-      ...body,
-      id: `scheme-${Date.now()}`,
-      created_at: new Date().toISOString()
-    };
-
-    return NextResponse.json({ success: true, scheme: newScheme }, { status: 201 });
-  } catch {
-    return NextResponse.json({ success: false, error: "Invalid JSON payload" }, { status: 400 });
-  }
+/** Creating schemes over this endpoint is not implemented. Say so instead of pretending. */
+export async function POST() {
+  return NextResponse.json(
+    {
+      success: false,
+      error: "Not implemented. Add catalog entries in src/data/catalog.ts, or import a file via POST /api/ingestion/import."
+    },
+    { status: 501 }
+  );
 }

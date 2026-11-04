@@ -1,541 +1,299 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
-import { 
-  Menu, 
-  X, 
-  FileText, 
-  File, 
-  GitBranch, 
-  Receipt, 
-  ChevronDown, 
-  Landmark, 
-  User, 
-  Check, 
-  Plus, 
-  LogOut, 
-  ExternalLink,
-  Compass,
-  Sparkles,
-  Database
-} from "lucide-react";
+import { Menu, X, ChevronDown, Check, Plus, LogOut, Building2, User, AlertCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const PRIMARY_NAV = [
+  { href: "/schemes", label: "Schemes", match: (p: string) => p === "/schemes" || p.startsWith("/schemes/") },
+  { href: "/documents", label: "Documents", match: (p: string) => p === "/documents" },
+  { href: "/pipeline", label: "Tracker", match: (p: string) => p === "/pipeline" },
+  { href: "/copilot", label: "Proposal drafts", match: (p: string) => p === "/copilot" },
+  { href: "/compliance", label: "Ledger", match: (p: string) => p === "/compliance" }
+];
+
+const MORE_NAV = [
+  { href: "/eligibility", label: "How rules are checked", desc: "Rule-by-rule explanation for each scheme" },
+  { href: "/counterfactual", label: "What-if simulator", desc: "Which schemes open up with more registrations" },
+  { href: "/ingestion", label: "Catalog & data sources", desc: "Where every record comes from; file import" }
+];
+
+/** Closes menus on a click outside ALL of the given areas, or on Escape. */
+function useOutsideClose(refs: React.RefObject<HTMLDivElement | null>[], onClose: () => void) {
+  useEffect(() => {
+    function handle(e: MouseEvent) {
+      const inside = refs.some(r => r.current && r.current.contains(e.target as Node));
+      if (!inside) onClose();
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    document.addEventListener("mousedown", handle);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", handle);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [refs, onClose]);
+}
 
 export function Header() {
   const pathname = usePathname();
   const { organizations, currentOrg, setCurrentOrgId } = useApp();
   const { user, logout } = useAuth();
 
-  const [isMoreOpen, setIsMoreOpen] = useState(false);
-  const [isOrgOpen, setIsOrgOpen] = useState(false);
-  const [isUserOpen, setIsUserOpen] = useState(false);
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-
+  const [openMenu, setOpenMenu] = useState<null | "more" | "org" | "user">(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const menusRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
-  const orgRef = useRef<HTMLDivElement>(null);
-  const userRef = useRef<HTMLDivElement>(null);
+  const close = React.useCallback(() => setOpenMenu(null), []);
+  const menuAreas = React.useMemo(() => [menusRef, moreRef], []);
+  useOutsideClose(menuAreas, close);
 
-  // Close dropdowns on outside click
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (moreRef.current && !moreRef.current.contains(event.target as Node)) {
-        setIsMoreOpen(false);
-      }
-      if (orgRef.current && !orgRef.current.contains(event.target as Node)) {
-        setIsOrgOpen(false);
-      }
-      if (userRef.current && !userRef.current.contains(event.target as Node)) {
-        setIsUserOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  // Close menus on navigation
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
+    setOpenMenu(null);
+    setDrawerOpen(false);
+  }
 
-  // Close all panels when pathname changes
-  useEffect(() => {
-    setIsMoreOpen(false);
-    setIsOrgOpen(false);
-    setIsUserOpen(false);
-    setIsDrawerOpen(false);
-  }, [pathname]);
-
-  // Auth & Onboarding pages are 100% isolated: NEVER render navbar on login/signup/auth/onboarding
   if (pathname === "/login" || pathname === "/signup" || pathname.startsWith("/auth/") || pathname === "/onboarding") {
     return null;
   }
 
-  const isSchemesActive = pathname === "/schemes" || pathname.startsWith("/schemes/");
-  const isDocumentsActive = pathname === "/documents";
-  const isPipelineActive = pathname === "/pipeline";
-  const isLedgerActive = pathname === "/compliance";
-  const isMoreActive =
-    pathname === "/ingestion" ||
-    pathname === "/counterfactual" ||
-    pathname === "/copilot" ||
-    pathname === "/eligibility";
+  const isMoreActive = MORE_NAV.some(i => i.href === pathname);
+  const hasOrg = organizations.length > 0 && !!currentOrg.id;
+  const needsOnboarding = !!user && !user.onboardingCompleted;
 
   return (
     <>
-      {/* Top Navbar Container (Option 4: Left Group + Right Actions) */}
-      <header className="sticky top-2 z-40 px-3 sm:px-6 py-1.5 w-full max-w-[1400px] mx-auto font-sans">
-        <div className="bg-[#EAE4D6] border border-[rgba(42,38,33,0.14)] rounded-xl shadow-xs px-3 sm:px-4 h-[52px] flex items-center justify-between gap-3">
-          
-          {/* ---- LEFT GROUP ---- */}
-          <div className="flex items-center gap-3 sm:gap-5 min-w-0">
-            
-            {/* Hamburger Menu Icon */}
-            <button
-              type="button"
-              onClick={() => setIsDrawerOpen(true)}
-              aria-label="Open navigation menu"
-              className="p-1.5 text-[#2A2621] hover:bg-[rgba(42,38,33,0.06)] rounded-md transition-colors cursor-pointer flex items-center justify-center flex-shrink-0"
-            >
-              <Menu className="w-5 h-5 text-[#2A2621]" strokeWidth={2} />
-            </button>
+      <header className="sticky top-0 z-40 bg-[var(--paper)]/90 backdrop-blur border-b border-[var(--rule)] no-print">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center gap-4">
+          {/* Logo */}
+          <Link href="/" className="flex items-center gap-2.5 no-underline text-[var(--ink)] flex-shrink-0">
+            <span className="w-8 h-8 rounded-lg bg-[var(--ink)] text-[var(--paper-deep)] flex items-center justify-center font-serif text-[15px] font-semibold">
+              G
+            </span>
+            <span className="font-serif text-[19px] font-semibold tracking-tight">GrantPulse</span>
+          </Link>
 
-            {/* Primary Navigation Tabs */}
-            <nav className="hidden md:flex items-center gap-5 lg:gap-6 text-[13px]">
-              
-              {/* Discover grants */}
-              <Link
-                href="/schemes"
-                className={`flex items-center gap-2 py-1.5 transition-colors relative no-underline cursor-pointer ${
-                  isSchemesActive
-                    ? "text-[#2A2621] font-semibold after:content-[''] after:absolute after:bottom-[-7px] after:left-0 after:right-0 after:h-[2px] after:bg-[#2A2621]"
-                    : "text-[#5A554C] hover:text-[#2A2621] font-medium"
-                }`}
-              >
-                <FileText className={`w-4 h-4 ${isSchemesActive ? "text-[#2A2621]" : "text-[#5A554C]"}`} strokeWidth={1.8} />
-                <span>Discover grants</span>
-              </Link>
-
-              {/* Document vault */}
-              <Link
-                href="/documents"
-                className={`flex items-center gap-2 py-1.5 transition-colors relative no-underline cursor-pointer ${
-                  isDocumentsActive
-                    ? "text-[#2A2621] font-semibold after:content-[''] after:absolute after:bottom-[-7px] after:left-0 after:right-0 after:h-[2px] after:bg-[#2A2621]"
-                    : "text-[#5A554C] hover:text-[#2A2621] font-medium"
-                }`}
-              >
-                <File className={`w-4 h-4 ${isDocumentsActive ? "text-[#2A2621]" : "text-[#5A554C]"}`} strokeWidth={1.8} />
-                <span>Document vault</span>
-              </Link>
-
-              {/* Pipeline */}
-              <Link
-                href="/pipeline"
-                className={`flex items-center gap-2 py-1.5 transition-colors relative no-underline cursor-pointer ${
-                  isPipelineActive
-                    ? "text-[#2A2621] font-semibold after:content-[''] after:absolute after:bottom-[-7px] after:left-0 after:right-0 after:h-[2px] after:bg-[#2A2621]"
-                    : "text-[#5A554C] hover:text-[#2A2621] font-medium"
-                }`}
-              >
-                <GitBranch className={`w-4 h-4 ${isPipelineActive ? "text-[#2A2621]" : "text-[#5A554C]"}`} strokeWidth={1.8} />
-                <span>Pipeline</span>
-              </Link>
-
-              {/* Proposal Co-Pilot */}
-              <Link
-                href="/copilot"
-                className={`flex items-center gap-2 py-1.5 transition-colors relative no-underline cursor-pointer ${
-                  pathname === "/copilot"
-                    ? "text-[#2A2621] font-semibold after:content-[''] after:absolute after:bottom-[-7px] after:left-0 after:right-0 after:h-[2px] after:bg-[#2A2621]"
-                    : "text-[#5A554C] hover:text-[#2A2621] font-medium"
-                }`}
-              >
-                <Sparkles className={`w-4 h-4 ${pathname === "/copilot" ? "text-[#2A2621]" : "text-[#5A554C]"}`} strokeWidth={1.8} />
-                <span>Proposal co-pilot</span>
-              </Link>
-
-              {/* More ⌵ Dropdown */}
-              <div className="relative" ref={moreRef}>
-                <button
-                  type="button"
-                  onClick={() => setIsMoreOpen(!isMoreOpen)}
-                  className={`flex items-center gap-1 py-1.5 cursor-pointer bg-transparent border-none text-[13px] transition-colors ${
-                    isMoreActive || isMoreOpen
-                      ? "text-[#2A2621] font-semibold"
-                      : "text-[#5A554C] hover:text-[#2A2621] font-medium"
-                  }`}
+          {/* Primary nav (desktop) */}
+          <nav aria-label="Main" className="hidden lg:flex items-center gap-1 ml-4">
+            {PRIMARY_NAV.map(item => {
+              const active = item.match(pathname);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "px-3 py-2 rounded-lg text-[14px] font-medium no-underline",
+                    active
+                      ? "bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)] ring-1 ring-[var(--rule)]"
+                      : "text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-[var(--paper-hover)]"
+                  )}
                 >
-                  <span>More</span>
-                  <ChevronDown 
-                    className={`w-3.5 h-3.5 text-[#5A554C] transition-transform duration-200 ${
-                      isMoreOpen ? "rotate-180" : ""
-                    }`} 
-                  />
-                </button>
+                  {item.label}
+                </Link>
+              );
+            })}
 
-                {isMoreOpen && (
-                  <div className="absolute top-[calc(100%+12px)] left-0 w-56 bg-[#EFEAE0] border border-[rgba(42,38,33,0.14)] rounded-xl shadow-lg p-1.5 z-50 text-[13px] font-sans animate-fade-in">
-                    <Link
-                      href="/eligibility"
-                      onClick={() => setIsMoreOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 text-[#5A554C] hover:text-[#2A2621] hover:bg-[rgba(42,38,33,0.06)] rounded-lg no-underline transition-colors"
-                    >
-                      <Compass className="w-4 h-4 text-[#B5452B]" />
-                      <span>Eligibility explainer</span>
-                    </Link>
-                    <Link
-                      href="/compliance"
-                      onClick={() => setIsMoreOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 text-[#5A554C] hover:text-[#2A2621] hover:bg-[rgba(42,38,33,0.06)] rounded-lg no-underline transition-colors"
-                    >
-                      <Receipt className="w-4 h-4 text-[#B5452B]" />
-                      <span>GFR 12-A Ledger</span>
-                    </Link>
-                    <Link
-                      href="/counterfactual"
-                      onClick={() => setIsMoreOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 text-[#5A554C] hover:text-[#2A2621] hover:bg-[rgba(42,38,33,0.06)] rounded-lg no-underline transition-colors"
-                    >
-                      <Receipt className="w-4 h-4 text-[#B5452B]" />
-                      <span>What-if simulator</span>
-                    </Link>
-                    <div className="h-[1px] bg-[rgba(42,38,33,0.1)] my-1" />
-                    <Link
-                      href="/ingestion"
-                      onClick={() => setIsMoreOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 text-[#8b8579] hover:text-[#2A2621] hover:bg-[rgba(42,38,33,0.06)] rounded-lg no-underline transition-colors text-xs font-mono"
-                    >
-                      <Database className="w-3.5 h-3.5 text-[#8b8579]" />
-                      <span>Catalog harvester (Admin)</span>
-                    </Link>
-                  </div>
+            <div className="relative" ref={moreRef}>
+              <button
+                type="button"
+                aria-expanded={openMenu === "more"}
+                onClick={() => setOpenMenu(openMenu === "more" ? null : "more")}
+                className={cn(
+                  "px-3 py-2 rounded-lg text-[14px] font-medium flex items-center gap-1 cursor-pointer",
+                  isMoreActive ? "text-[var(--ink)]" : "text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-[var(--paper-hover)]"
                 )}
-              </div>
-
-            </nav>
-
-            {/* Mobile Title Badge if Nav Links Hidden */}
-            <Link href="/" className="md:hidden flex items-center gap-2 no-underline text-[#2A2621]">
-              <span className="w-6 h-6 rounded-full border border-[rgba(42,38,33,0.25)] flex items-center justify-center font-mono text-[10px] font-bold">
-                GP
-              </span>
-              <span className="font-serif font-bold text-[15px] tracking-tight">
-                GrantPulse
-              </span>
-            </Link>
-
-          </div>
-
-          {/* ---- RIGHT ACTIONS ---- */}
-          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-            
-            {/* Incomplete Profile Indicator Banner */}
-            {user && !user.onboardingCompleted && (
-              <Link
-                href="/onboarding"
-                className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-[#FFF4DC] border border-[#E0A838] rounded-full text-[11px] font-mono text-[#734A00] font-semibold hover:bg-[#FFECC2] transition-colors shadow-2xs no-underline"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />
-                <span>Complete Questionnaire</span>
+                More
+                <ChevronDown className={cn("w-3.5 h-3.5 transition-transform", openMenu === "more" && "rotate-180")} />
+              </button>
+              {openMenu === "more" && (
+                <div className="absolute left-0 top-[calc(100%+8px)] w-80 card p-2 shadow-[var(--shadow-pop)] animate-scaleUp">
+                  {MORE_NAV.map(item => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className="block px-3 py-2.5 rounded-lg no-underline hover:bg-[var(--paper)]"
+                    >
+                      <div className="text-[14px] font-semibold text-[var(--ink)]">{item.label}</div>
+                      <div className="text-[13px] text-[var(--ink-soft)]">{item.desc}</div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          </nav>
+
+          {/* Right side */}
+          <div className="ml-auto flex items-center gap-2" ref={menusRef}>
+            {needsOnboarding && (
+              <Link href="/onboarding" className="hidden md:inline-flex pill pill-warn no-underline h-8 px-3">
+                <AlertCircle className="w-3.5 h-3.5" />
+                Finish your profile
               </Link>
             )}
 
-            {/* Subtle Divider */}
-            <div className="hidden sm:block h-4 w-[1px] bg-[rgba(42,38,33,0.18)] mx-1" />
-
-            {/* Organization Selector Pill */}
-            <div className="relative" ref={orgRef}>
+            {/* Organisation switcher */}
+            <div className="relative">
               <button
                 type="button"
-                onClick={() => setIsOrgOpen(!isOrgOpen)}
-                className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full border border-[rgba(42,38,33,0.15)] bg-transparent hover:bg-[rgba(42,38,33,0.05)] text-[12px] sm:text-[13px] text-[#2A2621] cursor-pointer transition-colors max-w-[160px] sm:max-w-[240px]"
+                aria-expanded={openMenu === "org"}
+                onClick={() => setOpenMenu(openMenu === "org" ? null : "org")}
+                className="h-9 px-3 rounded-lg border border-[var(--rule-strong)] bg-[var(--surface)] hover:bg-[var(--paper-hover)] flex items-center gap-2 text-[13px] font-medium text-[var(--ink)] cursor-pointer max-w-[220px]"
               >
-                <Landmark className="w-3.5 h-3.5 text-[#2A2621] flex-shrink-0" strokeWidth={1.8} />
-                <span className="truncate font-mono">
-                  {organizations.length > 0 ? `${currentOrg.name} (${currentOrg.entityType})` : "Enroll Entity"}
-                </span>
-                <ChevronDown 
-                  className={`w-3 h-3 text-[#5A554C] flex-shrink-0 transition-transform duration-200 ${
-                    isOrgOpen ? "rotate-180" : ""
-                  }`} 
-                />
+                <Building2 className="w-4 h-4 text-[var(--ink-soft)] flex-shrink-0" />
+                <span className="truncate hidden sm:inline">{hasOrg ? currentOrg.name : "Add organisation"}</span>
+                <ChevronDown className="w-3.5 h-3.5 text-[var(--ink-soft)] flex-shrink-0" />
               </button>
-
-              {/* Organization Switcher Dropdown */}
-              {isOrgOpen && (
-                <div className="absolute top-[calc(100%+12px)] right-0 w-72 bg-[#EFEAE0] border border-[rgba(42,38,33,0.14)] rounded-xl shadow-xl p-2 z-50 text-xs font-mono animate-fade-in">
-                  <div className="px-2 py-1 text-[10px] uppercase font-bold text-[#5A554C] border-b border-[rgba(42,38,33,0.1)] mb-1">
-                    Active Entity Profile:
-                  </div>
-                  <div className="max-h-56 overflow-y-auto space-y-0.5">
+              {openMenu === "org" && (
+                <div className="absolute right-0 top-[calc(100%+8px)] w-72 card p-2 shadow-[var(--shadow-pop)] animate-scaleUp">
+                  <div className="px-2.5 pt-1 pb-2 label">Organisation</div>
+                  <div className="max-h-64 overflow-y-auto">
                     {organizations.length === 0 && (
-                      <div className="px-2.5 py-3 text-center text-[11px] text-[#5A554C]">
-                        No entities enrolled yet.
-                      </div>
+                      <p className="px-2.5 py-3 text-[13px] text-[var(--ink-soft)]">No organisation added yet.</p>
                     )}
-                    {organizations.map((org) => {
+                    {organizations.map(org => {
                       const isCurrent = org.id === currentOrg.id;
                       return (
                         <button
                           key={org.id}
                           type="button"
-                          onClick={() => {
-                            setCurrentOrgId(org.id);
-                            setIsOrgOpen(false);
-                          }}
-                          className={`w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between text-xs transition-colors cursor-pointer border-none ${
-                            isCurrent
-                              ? "bg-[rgba(42,38,33,0.08)] font-bold text-[#2A2621]"
-                              : "bg-transparent text-[#5A554C] hover:bg-[rgba(42,38,33,0.05)] hover:text-[#2A2621]"
-                          }`}
-                        >
-                          <div className="truncate mr-2">
-                            <div className="truncate font-semibold">{org.name}</div>
-                            <div className="text-[10px] text-[#5A554C]">
-                              {org.entityType} · {org.state}
-                            </div>
-                          </div>
-                          {isCurrent && (
-                            <Check className="w-3.5 h-3.5 text-[#B5452B] flex-shrink-0" />
+                          onClick={() => { setCurrentOrgId(org.id); setOpenMenu(null); }}
+                          className={cn(
+                            "w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 cursor-pointer",
+                            isCurrent ? "bg-[var(--paper)]" : "hover:bg-[var(--paper)]"
                           )}
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate text-[14px] font-semibold text-[var(--ink)]">{org.name}</span>
+                            <span className="block text-[12px] text-[var(--ink-soft)]">{org.entityType} · {org.state}</span>
+                          </span>
+                          {isCurrent && <Check className="w-4 h-4 text-[var(--stamp)] flex-shrink-0" />}
                         </button>
                       );
                     })}
                   </div>
-                  <div className="pt-1.5 border-t border-[rgba(42,38,33,0.1)] mt-1">
-                    <Link
-                      href="/signup"
-                      onClick={() => setIsOrgOpen(false)}
-                      className="px-2.5 py-1.5 text-[11px] font-semibold text-[#B5452B] hover:bg-[rgba(42,38,33,0.05)] rounded-lg flex items-center gap-1.5 no-underline transition-colors"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Enroll New Entity</span>
+                  <div className="border-t border-[var(--rule)] mt-1 pt-1">
+                    <Link href="/signup" className="px-2.5 py-2 rounded-lg flex items-center gap-2 text-[13px] font-semibold text-[var(--stamp)] no-underline hover:bg-[var(--paper)]">
+                      <Plus className="w-4 h-4" /> Add organisation
                     </Link>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* User Action / Sign in */}
+            {/* User */}
             {user ? (
-              <div className="relative" ref={userRef}>
+              <div className="relative hidden sm:block">
                 <button
                   type="button"
-                  onClick={() => setIsUserOpen(!isUserOpen)}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-[rgba(42,38,33,0.05)] text-[13px] font-medium text-[#2A2621] cursor-pointer transition-colors border-none bg-transparent"
+                  aria-expanded={openMenu === "user"}
+                  aria-label="Account menu"
+                  onClick={() => setOpenMenu(openMenu === "user" ? null : "user")}
+                  className="w-9 h-9 rounded-full bg-[var(--ink)] text-[var(--paper-deep)] text-[13px] font-semibold flex items-center justify-center cursor-pointer"
                 >
-                  <User className="w-4 h-4 text-[#2A2621] flex-shrink-0" strokeWidth={1.8} />
-                  <span className="hidden sm:inline font-mono">
-                    {user.name.split(" ")[0]}
-                  </span>
-                  <ChevronDown 
-                    className={`w-3 h-3 text-[#5A554C] flex-shrink-0 transition-transform duration-200 ${
-                      isUserOpen ? "rotate-180" : ""
-                    }`} 
-                  />
+                  {(user.name || user.email || "?").charAt(0).toUpperCase()}
                 </button>
-
-                {/* Authenticated User Menu */}
-                {isUserOpen && (
-                  <div className="absolute top-[calc(100%+12px)] right-0 w-60 bg-[#EFEAE0] border border-[rgba(42,38,33,0.14)] rounded-xl shadow-xl p-3 z-50 text-xs font-mono animate-fade-in">
-                    <div className="border-b border-[rgba(42,38,33,0.1)] pb-2 mb-2">
-                      <div className="font-bold text-[#2A2621] text-[13px]">{user.name}</div>
-                      <div className="text-[11px] text-[#5A554C] truncate">{user.email}</div>
-                      <div className="text-[10px] text-[#B5452B] font-bold uppercase mt-0.5">
-                        {user.role.replace(/_/g, " ")}
-                      </div>
+                {openMenu === "user" && (
+                  <div className="absolute right-0 top-[calc(100%+8px)] w-64 card p-2 shadow-[var(--shadow-pop)] animate-scaleUp">
+                    <div className="px-2.5 py-2 border-b border-[var(--rule)] mb-1">
+                      <div className="text-[14px] font-semibold text-[var(--ink)] truncate">{user.name}</div>
+                      <div className="text-[12px] text-[var(--ink-soft)] truncate">{user.email}</div>
                     </div>
-                    {user && !user.onboardingCompleted && (
-                      <Link
-                        href="/onboarding"
-                        onClick={() => setIsUserOpen(false)}
-                        className="flex items-center gap-2 px-2.5 py-2 text-[12px] text-amber-900 bg-[#FFF7E6] border border-[#E0A838] font-bold rounded-lg no-underline transition-colors mb-2"
-                      >
-                        <span className="text-sm">⚠️</span>
-                        <span>Complete Questionnaire</span>
+                    {needsOnboarding && (
+                      <Link href="/onboarding" className="block px-2.5 py-2 rounded-lg text-[13px] text-[var(--ink)] no-underline hover:bg-[var(--paper)]">
+                        Finish your profile
                       </Link>
                     )}
-                    <div className="space-y-1">
-                      <Link
-                        href="/documents"
-                        onClick={() => setIsUserOpen(false)}
-                        className="flex items-center gap-2 px-2 py-1.5 text-[12px] text-[#5A554C] hover:text-[#2A2621] hover:bg-[rgba(42,38,33,0.05)] rounded-lg no-underline transition-colors"
-                      >
-                        <File className="w-3.5 h-3.5" />
-                        <span>Vault Records</span>
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          logout();
-                          setIsUserOpen(false);
-                        }}
-                        className="w-full flex items-center gap-2 px-2 py-1.5 text-[12px] font-semibold text-[#B5452B] hover:bg-red-50/50 rounded-lg cursor-pointer border-none bg-transparent text-left transition-colors"
-                      >
-                        <LogOut className="w-3.5 h-3.5" />
-                        <span>Sign Out</span>
-                      </button>
-                    </div>
+                    <Link href="/documents" className="block px-2.5 py-2 rounded-lg text-[13px] text-[var(--ink)] no-underline hover:bg-[var(--paper)]">
+                      Your documents
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => { logout(); setOpenMenu(null); }}
+                      className="w-full text-left px-2.5 py-2 rounded-lg text-[13px] text-[var(--stamp)] hover:bg-[var(--paper)] flex items-center gap-2 cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" /> Sign out
+                    </button>
                   </div>
                 )}
               </div>
             ) : (
-              <Link
-                href="/login"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-[rgba(42,38,33,0.05)] text-[13px] font-medium text-[#2A2621] cursor-pointer transition-colors no-underline"
-              >
-                <User className="w-4 h-4 text-[#2A2621] flex-shrink-0" strokeWidth={1.8} />
-                <span>Sign in</span>
+              <Link href="/login" className="btn btn-primary btn-sm hidden sm:inline-flex">
+                Sign in
               </Link>
             )}
 
+            {/* Mobile menu button */}
+            <button
+              type="button"
+              aria-label="Open menu"
+              onClick={() => setDrawerOpen(true)}
+              className="lg:hidden w-9 h-9 rounded-lg flex items-center justify-center hover:bg-[var(--paper-hover)] cursor-pointer"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
           </div>
-
         </div>
       </header>
 
-      {/* Slide-out Navigation Drawer for Hamburger Menu */}
-      {isDrawerOpen && (
-        <div className="fixed inset-0 z-50 flex">
-          {/* Backdrop */}
-          <div 
-            className="fixed inset-0 bg-black/30 backdrop-blur-xs transition-opacity"
-            onClick={() => setIsDrawerOpen(false)}
-          />
-
-          {/* Drawer Content */}
-          <div className="relative w-80 max-w-[85vw] bg-[#EFEAE0] border-r border-[rgba(42,38,33,0.14)] h-full shadow-2xl p-6 flex flex-col justify-between z-50 animate-slide-in font-sans">
-            <div className="space-y-6">
-              
-              {/* Header */}
-              <div className="flex items-center justify-between pb-4 border-b border-[rgba(42,38,33,0.12)]">
-                <Link href="/" onClick={() => setIsDrawerOpen(false)} className="flex items-center gap-2.5 no-underline text-[#2A2621]">
-                  <span className="w-8 h-8 rounded-full border border-[#2A2621] flex items-center justify-center font-mono text-xs font-bold bg-[#EAE4D6]">
-                    GP
-                  </span>
-                  <div>
-                    <div className="font-serif font-bold text-lg leading-tight">GrantPulse</div>
-                    <div className="font-mono text-[10px] text-[#5A554C]">Operating System 2026</div>
-                  </div>
+      {/* Mobile drawer */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="absolute inset-0 bg-black/30 animate-fadeIn" onClick={() => setDrawerOpen(false)} />
+          <div className="absolute right-0 top-0 bottom-0 w-[86%] max-w-sm bg-[var(--surface)] shadow-[var(--shadow-pop)] flex flex-col animate-fadeIn">
+            <div className="h-16 px-4 flex items-center justify-between border-b border-[var(--rule)]">
+              <span className="font-serif text-[19px] font-semibold">GrantPulse</span>
+              <button type="button" aria-label="Close menu" onClick={() => setDrawerOpen(false)} className="w-9 h-9 rounded-lg flex items-center justify-center hover:bg-[var(--paper)] cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <nav aria-label="Mobile" className="flex-1 overflow-y-auto p-3 space-y-1">
+              {needsOnboarding && (
+                <Link href="/onboarding" className="flex items-center gap-2 px-3 py-3 rounded-lg bg-[var(--pending-bg)] text-[var(--pending)] text-[14px] font-semibold no-underline mb-2">
+                  <AlertCircle className="w-4 h-4" /> Finish your profile
                 </Link>
-                <button
-                  type="button"
-                  onClick={() => setIsDrawerOpen(false)}
-                  className="p-1 rounded-md text-[#5A554C] hover:text-[#2A2621] hover:bg-[rgba(42,38,33,0.06)] cursor-pointer border-none bg-transparent"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Incomplete profile alert in mobile drawer */}
-              {user && !user.onboardingCompleted && (
-                <div className="mb-2 p-3 bg-[#FFF7E6] border border-[#E0A838] rounded-lg">
-                  <div className="text-[11px] font-bold text-[#734A00] flex items-center gap-1.5 mb-1.5">
-                    <span>⚠️ Profile Incomplete</span>
-                  </div>
-                  <Link
-                    href="/onboarding"
-                    onClick={() => setIsDrawerOpen(false)}
-                    className="block text-center py-1.5 px-2 bg-[#22271F] text-[#FAF7F0] rounded text-xs font-mono font-bold no-underline"
-                  >
-                    Fill Questionnaire →
-                  </Link>
-                </div>
               )}
-
-              {/* Full Section Directory */}
-              <div className="space-y-1 font-sans text-xs">
-                <div className="text-[10px] uppercase font-bold text-[#5A554C] px-3 py-1 font-mono">
-                  Primary Workflow
-                </div>
-
-                <Link
-                  href="/schemes"
-                  onClick={() => setIsDrawerOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#2A2621] hover:bg-[rgba(42,38,33,0.06)] transition-colors no-underline font-medium"
-                >
-                  <FileText className="w-4 h-4 text-[#B5452B]" />
-                  <span>Discover Grants</span>
-                </Link>
-
-                <Link
-                  href="/documents"
-                  onClick={() => setIsDrawerOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#2A2621] hover:bg-[rgba(42,38,33,0.06)] transition-colors no-underline font-medium"
-                >
-                  <File className="w-4 h-4 text-[#B5452B]" />
-                  <span>Document Vault</span>
-                </Link>
-
-                <Link
-                  href="/pipeline"
-                  onClick={() => setIsDrawerOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#2A2621] hover:bg-[rgba(42,38,33,0.06)] transition-colors no-underline font-medium"
-                >
-                  <GitBranch className="w-4 h-4 text-[#B5452B]" />
-                  <span>Application Pipeline</span>
-                </Link>
-
-                <Link
-                  href="/copilot"
-                  onClick={() => setIsDrawerOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#2A2621] hover:bg-[rgba(42,38,33,0.06)] transition-colors no-underline font-medium"
-                >
-                  <Sparkles className="w-4 h-4 text-[#B5452B]" />
-                  <span>Proposal Co-Pilot</span>
-                </Link>
-
-                <div className="pt-3 text-[10px] uppercase font-bold text-[#5A554C] px-3 py-1 font-mono">
-                  Analysis &amp; Compliance
-                </div>
-
-                <Link
-                  href="/eligibility"
-                  onClick={() => setIsDrawerOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#2A2621] hover:bg-[rgba(42,38,33,0.06)] transition-colors no-underline font-medium"
-                >
-                  <Compass className="w-4 h-4 text-[#B5452B]" />
-                  <span>Eligibility Explainer</span>
-                </Link>
-
-                <Link
-                  href="/compliance"
-                  onClick={() => setIsDrawerOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#2A2621] hover:bg-[rgba(42,38,33,0.06)] transition-colors no-underline font-medium"
-                >
-                  <Receipt className="w-4 h-4 text-[#B5452B]" />
-                  <span>GFR 12-A Ledger</span>
-                </Link>
-
-                <Link
-                  href="/counterfactual"
-                  onClick={() => setIsDrawerOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#2A2621] hover:bg-[rgba(42,38,33,0.06)] transition-colors no-underline font-medium"
-                >
-                  <Receipt className="w-4 h-4 text-[#B5452B]" />
-                  <span>What-If Simulator</span>
-                </Link>
-
-                <div className="pt-2">
+              {[{ href: "/", label: "Home" }, ...PRIMARY_NAV, ...MORE_NAV].map(item => {
+                const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/"));
+                return (
                   <Link
-                    href="/ingestion"
-                    onClick={() => setIsDrawerOpen(false)}
-                    className="flex items-center gap-3 px-3 py-2 rounded-lg text-[#8b8579] hover:text-[#2A2621] hover:bg-[rgba(42,38,33,0.06)] transition-colors no-underline text-xs font-mono"
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                      "block px-3 py-3 rounded-lg text-[15px] no-underline",
+                      active ? "bg-[var(--paper)] font-semibold text-[var(--ink)]" : "text-[var(--ink-soft)] hover:bg-[var(--paper)]"
+                    )}
                   >
-                    <Database className="w-3.5 h-3.5 text-[#8b8579]" />
-                    <span>Catalog Harvester (Admin)</span>
+                    {item.label}
                   </Link>
+                );
+              })}
+            </nav>
+            <div className="p-4 border-t border-[var(--rule)]">
+              {user ? (
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex items-center gap-2">
+                    <User className="w-4 h-4 text-[var(--ink-soft)]" />
+                    <span className="truncate text-[14px]">{user.email}</span>
+                  </div>
+                  <button type="button" onClick={() => { logout(); setDrawerOpen(false); }} className="btn btn-secondary btn-sm">
+                    Sign out
+                  </button>
                 </div>
-              </div>
-
+              ) : (
+                <Link href="/login" className="btn btn-primary w-full">Sign in</Link>
+              )}
             </div>
-
-            {/* Drawer Footer */}
-            <div className="pt-4 border-t border-[rgba(42,38,33,0.12)] text-xs font-mono text-[#5A554C]">
-              <div className="font-semibold text-[#2A2621] mb-1">
-                Active: {currentOrg.name}
-              </div>
-              <div>{currentOrg.entityType} · {currentOrg.state}</div>
-            </div>
-
           </div>
         </div>
       )}

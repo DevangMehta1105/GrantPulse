@@ -37,8 +37,8 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       { name: "Dashboard", href: "/", icon: LayoutDashboard },
       { name: "Grant Catalog", href: "/schemes", icon: Layers },
-      { name: "Portal Harvester", href: "/ingestion", icon: DownloadCloud },
-      { name: "AST Reasoner", href: "/eligibility", icon: GitFork },
+      { name: "Catalog & Sources", href: "/ingestion", icon: DownloadCloud },
+      { name: "Eligibility Rules", href: "/eligibility", icon: GitFork },
       { name: "What-If Simulator", href: "/counterfactual", icon: Sparkles }
     ]
   },
@@ -73,7 +73,7 @@ export function Sidebar() {
             GrantPulse
           </span>
         </Link>
-        <span className="text-[10px] font-mono text-[#5e6170] px-1.5 py-0.5 rounded bg-[#14151a] border border-[#1e2029]">
+        <span className="text-[11px] text-[#5e6170] px-1.5 py-0.5 rounded bg-[#14151a] border border-[#1e2029]">
           v3.0
         </span>
       </div>
@@ -82,7 +82,7 @@ export function Sidebar() {
       <div className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
         {NAV_SECTIONS.map((section, sIdx) => (
           <div key={sIdx} className="space-y-1">
-            <div className="px-2.5 pb-1 text-[10px] font-mono font-semibold tracking-wider text-[#5e6170]">
+            <div className="px-2.5 pb-1 text-[11px] font-semibold tracking-wider text-[#5e6170]">
               {section.title}
             </div>
             {section.items.map((item) => {
@@ -105,7 +105,7 @@ export function Sidebar() {
                   </div>
 
                   {item.count && (
-                    <span className="text-[10px] font-mono text-[#5e6170] bg-[#14151a] px-1.5 py-0.2 rounded">
+                    <span className="text-[11px] text-[#5e6170] bg-[#14151a] px-1.5 py-0.2 rounded">
                       {item.count}
                     </span>
                   )}
@@ -118,10 +118,10 @@ export function Sidebar() {
 
       {/* Footer Audit Status */}
       <div className="p-3 border-t border-[#1e2029]">
-        <div className="px-2.5 py-2 rounded-md bg-[#14151a] border border-[#1e2029] flex items-center justify-between text-[11px]">
+        <div className="px-2.5 py-2 rounded-md bg-[#14151a] border border-[#1e2029] flex items-center justify-between text-xs">
           <div className="flex items-center gap-2 text-[#8b8d98]">
             <ShieldCheck className="w-3.5 h-3.5 text-[#2eb88a]" />
-            <span className="font-mono">SHA-256 Provenance</span>
+            <span className="">SHA-256 Provenance</span>
           </div>
           <span className="w-1.5 h-1.5 rounded-full bg-[#2eb88a]" />
         </div>

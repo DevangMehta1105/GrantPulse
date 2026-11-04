@@ -160,8 +160,8 @@ export function synthesizeAstFromCriteria(
     });
   }
 
-  // 5. Check for GSTIN & PAN (Standard baseline)
-  if (conditions.length === 0 || text.includes("gst")) {
+  // 5. GSTIN — only when the text actually mentions GST. Never invent a baseline rule.
+  if (text.includes("gst")) {
     conditions.push({
       field: "complianceFlags.hasGstin",
       operator: "EQUALS",
@@ -170,10 +170,16 @@ export function synthesizeAstFromCriteria(
     });
   }
 
+  if (conditions.length === 0) {
+    throw new Error(
+      "No eligibility rule could be recognised in the eligibility text. Add explicit rules (criteriaObj) instead of relying on keyword inference."
+    );
+  }
+
   return {
     operator: "AND",
     children: conditions,
-    description: "Standard scheme eligibility validation tree"
+    description: "Rules inferred from eligibility text by keyword matching — review against the official guidelines"
   };
 }
 
@@ -297,55 +303,57 @@ export function generateDeterministicSchemeId(sourcePortal: string, title: strin
   return `scheme-${portalPrefix}-${cleanTitleSlug}`;
 }
 
+export interface NormalizeOptions {
+  sourceType: Scheme["sourceType"];
+  dataSource: Scheme["dataSource"];
+  provenance: Scheme["provenance"];
+}
+
 /**
- * Normalizes a raw crawled item into a fully typed and Zod-validated Scheme object
+ * Normalizes a raw catalog / imported item into a typed, Zod-validated Scheme.
+ * Missing values stay missing: no invented funding amounts, deadlines or URLs.
  */
-export function normalizeScrapedItem(
+export function normalizeRawItem(
   raw: RawCrawledItem,
   sourcePortal: string,
-  index: number = 1
+  options: NormalizeOptions
 ): NormalizationResult {
   try {
     const fundingAmount = parseIndianAmount(raw.maxFundingRaw);
     const grantType = mapGrantType(raw.grantTypeStr);
-    const ast = raw.criteriaObj?.operator 
-      ? (raw.criteriaObj as any) 
+    const ast = raw.criteriaObj?.operator
+      ? (raw.criteriaObj as any)
       : synthesizeAstFromCriteria(raw.criteriaObj, raw.eligibilityText || raw.description);
-    
+
     const requiredDocs = inferRequiredDocuments(raw.documentsRequiredRaw, raw.eligibilityText || raw.description);
-    
-    // Generate a 100% deterministic ID (no timestamps)
     const id = generateDeterministicSchemeId(sourcePortal, raw.title, raw.rawId);
 
-    const portalHostname = raw.officialLink?.includes("http") ? new URL(raw.officialLink).hostname : sourcePortal;
-    const sectorArray = [raw.sectorTag || "General MSME & Technology"];
-    const tagsArray = [sourcePortal, grantType, ...(raw.sectorTag ? [raw.sectorTag] : [])];
+    const portalHostname = raw.officialLink?.startsWith("http") ? new URL(raw.officialLink).hostname : sourcePortal;
+    const sectorArray = raw.sectorTag ? [raw.sectorTag] : [];
+    const tagsArray = [grantType, ...(raw.sectorTag ? [raw.sectorTag] : [])];
 
     const candidateScheme: Scheme = {
       id,
-      sourceType: "scraped",
+      sourceType: options.sourceType,
       sourcePortal: portalHostname,
+      dataSource: options.dataSource,
+      provenance: options.provenance,
       title: raw.title.trim(),
-      ministryOrFunder: raw.ministryOrFunder.trim() || "Government of India",
-      description: raw.description.trim() || `${raw.title} providing up to ₹${(fundingAmount / 100000).toFixed(1)}L support.`,
+      ministryOrFunder: raw.ministryOrFunder.trim() || "Not stated",
+      description: raw.description.trim() || raw.title.trim(),
       grantType,
-      maxFundingAmount: fundingAmount > 0 ? fundingAmount : 2500000, // fallback ₹25L
-      deadline: raw.deadlineRaw || "Rolling (Open All Year)",
+      maxFundingAmount: fundingAmount > 0 ? fundingAmount : 0, // 0 = not stated
+      deadline: raw.deadlineRaw || "Not stated",
       sector: sectorArray,
-      officialPortalUrl: raw.officialLink || `https://${sourcePortal}`,
+      officialPortalUrl: raw.officialLink || undefined,
       eligibilityAst: ast,
       requiredDocuments: requiredDocs,
       tags: tagsArray,
       created_at: new Date().toISOString()
     };
 
-    // Validate with Zod
     const validated = NormalizedSchemeSchema.parse(candidateScheme);
-
-    return {
-      success: true,
-      scheme: validated as unknown as Scheme
-    };
+    return { success: true, scheme: validated as unknown as Scheme };
   } catch (err: any) {
     return {
       success: false,

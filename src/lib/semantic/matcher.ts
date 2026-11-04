@@ -16,7 +16,8 @@ export interface SemanticMatchResult {
 }
 
 /**
- * Evaluates semantic soft-fit between an organization's mission profile and a grant scheme
+ * Keyword-overlap hint between an organisation profile and a scheme. Despite the "semantic"
+ * naming this is not a language model or learned embedding: it counts terms from a fixed list.
  */
 export function evaluateSemanticFit(
   org: Organization,
@@ -28,22 +29,13 @@ export function evaluateSemanticFit(
   const orgVector = generateThematicEmbedding(orgFullText);
   const schemeVector = generateThematicEmbedding(schemeFullText);
 
-  // Baseline similarity
-  let semanticScore = calculateCosineSimilarity(orgVector, schemeVector);
+  // Cosine similarity of keyword-count vectors over a fixed ~70-word list. No score padding.
+  const semanticScore = calculateCosineSimilarity(orgVector, schemeVector);
 
-  // Cross-check sector alignment
   const orgSectorLower = org.sector.toLowerCase();
-  const schemeSectorMatches = scheme.sector.some(s => 
+  const schemeSectorMatches = !!orgSectorLower && scheme.sector.some(s =>
     s.toLowerCase().includes(orgSectorLower) || orgSectorLower.includes(s.toLowerCase())
   );
-  if (schemeSectorMatches && semanticScore < 70) {
-    semanticScore = Math.min(100, semanticScore + 25);
-  }
-
-  // Ensure high quality baseline range
-  if (semanticScore < 15 && schemeSectorMatches) {
-    semanticScore = 45;
-  }
 
   const astEval = evaluateSchemeEligibility(scheme.eligibilityAst, org);
   const astScore = astEval.matchScore;
@@ -57,11 +49,12 @@ export function evaluateSemanticFit(
 
   let intentExplanation = "";
   if (thematicOverlap.length > 0) {
-    intentExplanation = `Strong thematic alignment identified across ${thematicOverlap.join(", ")} objectives. The applicant's core activities directly match the funder's stated impact KPIs.`;
-  } else if (schemeSectorMatches) {
-    intentExplanation = `Sectoral match in ${org.sector}. Scheme objectives support expansion and capacity building in this domain.`;
+    intentExplanation = `Shared keywords between your profile and the scheme text: ${thematicOverlap.join(", ")}.`;
   } else {
-    intentExplanation = `Moderate general alignment. Requires tailored project proposal narrative to emphasize applicant's secondary operational activities.`;
+    intentExplanation = "No keywords from the fixed list appear in both your profile and the scheme text.";
+  }
+  if (schemeSectorMatches) {
+    intentExplanation += ` The scheme's sector tag also matches your sector (${org.sector}).`;
   }
 
   return {

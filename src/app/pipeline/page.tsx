@@ -10,45 +10,44 @@ export default function PipelinePage() {
   const { applications } = useApp();
 
   return (
-    <div className="max-w-[1600px] mx-auto px-6 md:px-8 py-8 space-y-6">
+    <div className="page space-y-6">
       <div className="border-b border-[var(--rule)] pb-5">
-        <div className="font-mono text-[11px] tracking-widest uppercase text-[var(--stamp)] mb-1 flex items-center gap-2 font-semibold">
-          <span className="w-2 h-2 rounded-full bg-[var(--stamp)] animate-pulse"></span>
-          Pillar E · Deterministic FSM &amp; Provenance Engine
+        <div className="eyebrow mb-1">
+          Tracker
         </div>
-        <h1 className="text-3xl font-serif font-bold text-[var(--ink)] tracking-tight">
-          Grant Application Pipeline Tracker
+        <h1 className="page-title">
+          Your applications
         </h1>
-        <p className="text-sm text-[var(--ink-soft)] mt-1 max-w-3xl">
-          Advance applications through deterministic FSM state guards with cryptographically chained SHA-256 audit logs.
+        <p className="page-lede mt-2">
+          Track each application from shortlist to sanction. GrantPulse does not submit applications; you submit on the official portal and record the outcome here. Each status change is kept in a hash-linked history.
         </p>
       </div>
 
       <KanbanBoard />
 
       {/* Lifecycle Flow Action Banner */}
-      <div className="mt-8 p-5 bg-[#E6DFD0] border border-[#22271F]/20 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 font-mono">
+      <div className="mt-8 p-5 bg-[var(--paper)] border border-[var(--ink)]/20 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 ">
         {applications.length > 0 ? (
           <>
             <div className="space-y-1 text-center md:text-left">
-              <div className="text-[10px] tracking-widest uppercase text-[var(--stamp)] font-bold flex items-center justify-center md:justify-start gap-1.5">
+              <div className="text-[11px] text-[var(--stamp)] font-bold flex items-center justify-center md:justify-start gap-1.5">
                 <span>Active Application in Pipeline</span>
                 <span>&rarr;</span>
               </div>
               <div className="font-serif font-bold text-base text-[var(--ink)]">
-                Ready to draft your proposal dossier or auto-fill questions?
+                Ready to draft your proposal?
               </div>
               <p className="text-xs text-[var(--ink-soft)]">
-                Use AI Proposal Co-Pilot to synthesize Detailed Project Reports (DPR) and populate official portal questions.
+                The proposal drafter fills a fixed template from your profile and the scheme. It is a starting draft: rewrite it before submitting.
               </p>
             </div>
 
             <div className="flex items-center gap-3">
               <Link
                 href="/copilot"
-                className="px-5 py-2.5 bg-[var(--ink)] hover:bg-[#2D4A3E] text-[var(--paper)] text-xs font-mono font-bold rounded-lg transition-all shadow-sm flex items-center gap-2"
+                className="px-5 py-2.5 bg-[var(--ink)] hover:bg-[var(--ink-hover)] text-[var(--paper)] text-xs font-bold rounded-lg transition-all shadow-sm flex items-center gap-2"
               >
-                <span>Open Proposal Co-Pilot &amp; Autofill</span>
+                <span>Open proposal drafter</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -56,24 +55,24 @@ export default function PipelinePage() {
         ) : (
           <>
             <div className="space-y-1 text-center md:text-left">
-              <div className="text-[10px] tracking-widest uppercase text-[var(--stamp)] font-bold flex items-center justify-center md:justify-start gap-1.5">
+              <div className="text-[11px] text-[var(--stamp)] font-bold flex items-center justify-center md:justify-start gap-1.5">
                 <span>Pipeline Idle</span>
                 <span>&rarr;</span>
               </div>
               <div className="font-serif font-bold text-base text-[var(--ink)]">
-                No active grants enrolled in the pipeline tracker yet
+                No applications being prepared yet
               </div>
               <p className="text-xs text-[var(--ink-soft)]">
-                Explore the grant discovery catalog and click &quot;View Eligibility &amp; Apply&quot; to enroll an application into this FSM board.
+                Open a scheme from the catalog and choose &quot;Prepare application&quot; to add it here.
               </p>
             </div>
 
             <div className="flex items-center gap-3">
               <Link
                 href="/schemes"
-                className="px-5 py-2.5 bg-[var(--ink)] hover:bg-[#2D4A3E] text-[var(--paper)] text-xs font-mono font-bold rounded-lg transition-all shadow-sm flex items-center gap-2"
+                className="px-5 py-2.5 bg-[var(--ink)] hover:bg-[var(--ink-hover)] text-[var(--paper)] text-xs font-bold rounded-lg transition-all shadow-sm flex items-center gap-2"
               >
-                <span>Browse Grant Discovery Catalog</span>
+                <span>Browse the scheme catalog</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>

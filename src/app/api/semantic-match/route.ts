@@ -1,16 +1,20 @@
 import { NextResponse } from "next/server";
 import { fetchOrganizationsFromDb, fetchSchemesFromDb } from "@/lib/supabase/service";
 import { rankSchemesBySemanticFit } from "@/lib/semantic/matcher";
+import { CATALOG } from "@/data/catalog";
 
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
     const { orgId, missionDescription, sector } = body;
 
-    const [orgs, schemes] = await Promise.all([
+    const [orgs, dbSchemes] = await Promise.all([
       fetchOrganizationsFromDb(),
       fetchSchemesFromDb()
     ]);
+    // Curated catalog first, then imported schemes not already in it.
+    const catalogIds = new Set(CATALOG.schemes.map(s => s.id));
+    const schemes = [...CATALOG.schemes, ...dbSchemes.filter(s => !catalogIds.has(s.id))];
 
     let org = orgs.find(o => o.id === orgId);
     if (!org && missionDescription) {
@@ -38,8 +42,10 @@ export async function POST(req: Request) {
         contactEmail: "",
         created_at: new Date().toISOString()
       };
-    } else if (!org && orgs.length > 0) {
-      org = orgs[0];
+    }
+    // Never fall back to some other organisation's profile.
+    if (!org && orgId) {
+      return NextResponse.json({ success: false, error: `Organisation "${orgId}" not found.` }, { status: 404 });
     }
 
     if (!org) {

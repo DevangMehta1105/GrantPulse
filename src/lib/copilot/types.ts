@@ -5,7 +5,6 @@ export interface BudgetItem {
   subItem: string;
   amountInr: number;
   percentage: number;
-  gfrCode: string;
   justification: string;
 }
 
@@ -22,10 +21,16 @@ export interface SroiMetric {
   metric: string;
   baseline: string;
   target24Months: string;
-  monetizedImpactInr: number;
+  /** null = not estimated. GrantPulse does not invent impact valuations. */
+  monetizedImpactInr: number | null;
   esgPillar: "Environmental" | "Social" | "Governance";
 }
 
+/**
+ * A TEMPLATE-BASED draft. Text comes from fixed templates filled with the organisation
+ * profile and scheme; there is no language model. Anything the profile does not contain
+ * is left as a [bracketed placeholder] for the applicant.
+ */
 export interface GrantDossier {
   dossierId: string;
   generatedAt: string;
@@ -54,6 +59,11 @@ export interface GrantDossier {
   budgetTable: BudgetItem[];
   totalBudgetInr: number;
   sroiMetrics: SroiMetric[];
-  sroiRatio: number; // e.g. 3.45 (₹3.45 social return per ₹1 grant)
+  /** null until the applicant supplies real impact valuations. Never computed from placeholders. */
+  sroiRatio: number | null;
   statutoryDeclaration: string;
+  /** Shown with every draft: what this is and what the applicant must do. */
+  draftNotice: string;
+  /** Number of [bracketed] placeholders the applicant still has to fill. */
+  placeholderCount: number;
 }

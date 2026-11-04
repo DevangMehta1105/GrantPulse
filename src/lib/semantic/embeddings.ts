@@ -1,4 +1,5 @@
-// Semantic Vector Embedding & Cosine Similarity Engine
+// Keyword-count vectors over a fixed vocabulary + cosine similarity.
+// Not a learned embedding model: "embedding" here means a term-frequency vector over the list below.
 
 // Expanded domain thematic dictionary for Indian grant ecosystem
 const THEMATIC_VOCABULARY: string[] = [
@@ -29,10 +30,11 @@ export function generateThematicEmbedding(text: string): number[] {
   let sumSquares = 0;
 
   THEMATIC_VOCABULARY.forEach(term => {
-    // Check direct word count or substring inclusion
+    // Exact token count; multi-word terms ("zero defect") match as whole phrases.
+    // Substring matching was removed: it made "st" match every word containing "st".
     let count = tokenCounts[term] || 0;
-    if (count === 0 && clean.includes(term)) {
-      count = 0.5;
+    if (count === 0 && term.includes(" ") && hasWholeTerm(clean, term)) {
+      count = 1;
     }
     vector.push(count);
     sumSquares += count * count;
@@ -67,6 +69,11 @@ export function calculateCosineSimilarity(vecA: number[], vecB: number[]): numbe
 /**
  * Extracts key overlapping thematic keywords between two texts
  */
+function hasWholeTerm(text: string, term: string): boolean {
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`).test(text);
+}
+
 export function extractThematicOverlap(textA: string, textB: string): string[] {
   const cleanA = textA.toLowerCase();
   const cleanB = textB.toLowerCase();
@@ -74,7 +81,7 @@ export function extractThematicOverlap(textA: string, textB: string): string[] {
   const overlapping: string[] = [];
 
   THEMATIC_VOCABULARY.forEach(term => {
-    if (cleanA.includes(term) && cleanB.includes(term)) {
+    if (hasWholeTerm(cleanA, term) && hasWholeTerm(cleanB, term)) {
       overlapping.push(term.charAt(0).toUpperCase() + term.slice(1));
     }
   });

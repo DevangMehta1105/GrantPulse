@@ -1,3 +1,8 @@
+> **Status (Nov 2026): this spec is superseded.** It describes the original plan, not what was built.
+> Live scraping, OCR, an LLM co-pilot and learned semantic embeddings were **not** implemented; earlier
+> code presented hand-written fixtures as live crawls and has been removed. See `README.md` for the
+> current scope, data sources and limits.
+
 # Project Specification v3: GrantPulse (Grant & Compliance Lifecycle Operating System)
 
 **Note on this revision:** Full original scope is retained — scraping, OCR, AST matching, FSM/Kanban, semantic matching, LLM co-pilot, post-sanction compliance are all in. What changes from v2 is *how* it gets built: given the actual remaining timeline is 3 months of weekends-only work (~150-200 hours), several components are built on managed/hosted services instead of from-scratch infrastructure, so scope stays intact without requiring 6 months of full-time-equivalent effort. Where a component is described as "production design" below, it means: implement a working version now, describe the fuller production architecture in the report/documentation.

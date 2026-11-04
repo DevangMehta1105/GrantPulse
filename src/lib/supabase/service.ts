@@ -1,9 +1,23 @@
 import { Organization, Scheme, UserDocument, Application, GrantExpense } from "../types";
 import { getBrowserSupabase } from "./client";
+import { schemeToDbRow, dbRowToScheme } from "./scheme-row";
 
 // Filter out known static seed IDs so they never appear on the website
 const SEED_ORG_IDS = new Set(['org-vidyut-ev', 'org-arogya-trust', 'org-greenroots-ngo']);
 const SEED_SCHEME_IDS = new Set(['scheme-msme-zed-subsidy', 'scheme-tata-wash-csr', 'scheme-sisfs-dpiit']);
+
+// Errors are recorded (not swallowed) so the UI can tell the user the database is unreachable
+// instead of silently showing an empty workspace.
+let lastDbError: string | null = null;
+function recordDbError(message: string) {
+  lastDbError = message;
+}
+export function getLastDbError(): string | null {
+  return lastDbError;
+}
+export function clearLastDbError() {
+  lastDbError = null;
+}
 
 // ==============================================================================
 // 1. ORGANIZATIONS SERVICE
@@ -19,6 +33,7 @@ export async function fetchOrganizationsFromDb(): Promise<Organization[]> {
       .select("*")
       .order("created_at", { ascending: false });
 
+    if (error) recordDbError(error.message);
     if (error || !data || data.length === 0) {
       return [];
     }
@@ -41,7 +56,8 @@ export async function fetchOrganizationsFromDb(): Promise<Organization[]> {
         created_at: row.created_at
       }));
   } catch (e) {
-    console.warn("Supabase fetchOrganizations fallback:", e);
+    console.warn("Supabase fetchOrganizations failed:", e);
+    recordDbError(e instanceof Error ? e.message : String(e));
     return [];
   }
 }
@@ -92,6 +108,7 @@ export async function fetchSchemesFromDb(): Promise<Scheme[]> {
       .select("*")
       .order("created_at", { ascending: false });
 
+    if (error) recordDbError(error.message);
     if (error || !data || data.length === 0) {
       return [];
     }
@@ -106,30 +123,13 @@ export async function fetchSchemesFromDb(): Promise<Scheme[]> {
         continue;
       }
       seenTitles.add(normalizedTitle);
-      uniqueSchemes.push({
-        id: row.id,
-        sourceType: row.source_type,
-        sourcePortal: row.source_portal,
-        title: row.title,
-        ministryOrFunder: row.ministry_or_funder,
-        description: row.description,
-        grantType: row.grant_type,
-        maxFundingAmount: Number(row.max_funding_amount),
-        minFundingAmount: row.min_funding_amount ? Number(row.min_funding_amount) : undefined,
-        subsidyPercentage: row.subsidy_percentage ? Number(row.subsidy_percentage) : undefined,
-        deadline: row.deadline,
-        sector: row.sector || [],
-        officialPortalUrl: row.official_portal_url,
-        eligibilityAst: row.eligibility_ast,
-        requiredDocuments: row.required_documents || [],
-        tags: row.tags || [],
-        created_at: row.created_at
-      });
+      uniqueSchemes.push(dbRowToScheme(row));
     }
 
     return uniqueSchemes;
   } catch (e) {
-    console.warn("Supabase fetchSchemes fallback:", e);
+    console.warn("Supabase fetchSchemes failed:", e);
+    recordDbError(e instanceof Error ? e.message : String(e));
     return [];
   }
 }
@@ -147,25 +147,7 @@ export async function insertSchemesToDb(schemes: Scheme[]): Promise<boolean> {
     }
     const uniqueSchemes = Array.from(dedupedBatch.values());
 
-    const rows = uniqueSchemes.map(s => ({
-      id: s.id,
-      source_type: s.sourceType === "manual" ? "manual" : "scraped",
-      source_portal: s.sourcePortal || "GrantPulse Catalog",
-      title: s.title,
-      ministry_or_funder: s.ministryOrFunder,
-      description: s.description,
-      grant_type: s.grantType,
-      max_funding_amount: Number(s.maxFundingAmount) || 0,
-      min_funding_amount: s.minFundingAmount ? Number(s.minFundingAmount) : null,
-      subsidy_percentage: s.subsidyPercentage ? Number(s.subsidyPercentage) : null,
-      deadline: s.deadline || "Rolling (Open All Year)",
-      sector: s.sector || [],
-      official_portal_url: s.officialPortalUrl || "https://grantpulse.gov.in",
-      eligibility_ast: s.eligibilityAst,
-      required_documents: s.requiredDocuments || [],
-      tags: s.tags || [],
-      created_at: s.created_at || new Date().toISOString()
-    }));
+    const rows = uniqueSchemes.map(schemeToDbRow);
 
     const { error } = await supabase
       .from("schemes")
@@ -196,6 +178,7 @@ export async function fetchUserDocumentsFromDb(): Promise<UserDocument[]> {
       .select("*")
       .order("uploaded_at", { ascending: false });
 
+    if (error) recordDbError(error.message);
     if (error || !data || data.length === 0) {
       return [];
     }
@@ -212,11 +195,13 @@ export async function fetchUserDocumentsFromDb(): Promise<UserDocument[]> {
         uploadedAt: row.uploaded_at,
         verificationStatus: row.verification_status,
         ocrExtractedData: row.ocr_extracted_data,
+        textSource: row.ocr_extracted_data?.textSource,
         validationErrors: row.validation_errors,
         verifiedAt: row.verified_at
       }));
   } catch (e) {
-    console.warn("Supabase fetchUserDocuments fallback:", e);
+    console.warn("Supabase fetchUserDocuments failed:", e);
+    recordDbError(e instanceof Error ? e.message : String(e));
     return [];
   }
 }
@@ -235,7 +220,8 @@ export async function insertUserDocumentToDb(doc: UserDocument): Promise<boolean
       file_url: doc.fileUrl,
       uploaded_at: doc.uploadedAt,
       verification_status: doc.verificationStatus,
-      ocr_extracted_data: doc.ocrExtractedData,
+      // textSource lives inside the JSONB column so no schema change is needed
+      ocr_extracted_data: { ...(doc.ocrExtractedData || {}), textSource: doc.textSource },
       validation_errors: doc.validationErrors,
       verified_at: doc.verifiedAt
     });
@@ -282,6 +268,7 @@ export async function fetchApplicationsFromDb(): Promise<Application[]> {
       .select("*")
       .order("updated_at", { ascending: false });
 
+    if (error) recordDbError(error.message);
     if (error || !data || data.length === 0) {
       return [];
     }
@@ -304,7 +291,8 @@ export async function fetchApplicationsFromDb(): Promise<Application[]> {
         updated_at: row.updated_at
       }));
   } catch (e) {
-    console.warn("Supabase fetchApplications fallback:", e);
+    console.warn("Supabase fetchApplications failed:", e);
+    recordDbError(e instanceof Error ? e.message : String(e));
     return [];
   }
 }
@@ -351,6 +339,7 @@ export async function fetchGrantExpensesFromDb(): Promise<GrantExpense[]> {
       .select("*")
       .order("timestamp", { ascending: false });
 
+    if (error) recordDbError(error.message);
     if (error || !data || data.length === 0) {
       return [];
     }
@@ -370,7 +359,8 @@ export async function fetchGrantExpensesFromDb(): Promise<GrantExpense[]> {
         timestamp: row.timestamp
       }));
   } catch (e) {
-    console.warn("Supabase fetchGrantExpenses fallback:", e);
+    console.warn("Supabase fetchGrantExpenses failed:", e);
+    recordDbError(e instanceof Error ? e.message : String(e));
     return [];
   }
 }

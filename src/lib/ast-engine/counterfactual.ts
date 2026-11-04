@@ -5,6 +5,7 @@ export interface SimulationModifier {
   key: string;
   label: string;
   apply: (org: Organization) => Organization;
+  /** Rough, unsourced guess shown as such in the UI. Not professional advice. */
   costEstimateInr?: number;
   timeframeWeeks?: number;
 }

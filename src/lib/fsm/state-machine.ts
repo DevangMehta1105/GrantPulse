@@ -40,7 +40,7 @@ export function canTransition(
   if (!allowedTargets.includes(targetState)) {
     return {
       allowed: false,
-      reason: `Direct transition from "${currentState}" to "${targetState}" is not permitted in the compliance FSM.`
+      reason: `Moving from "${currentState}" straight to "${targetState}" is not allowed.`
     };
   }
 
@@ -49,7 +49,7 @@ export function canTransition(
     if (context?.documentReadinessScore !== undefined && context.documentReadinessScore < 75) {
       return {
         allowed: false,
-        reason: `Document readiness score is ${context.documentReadinessScore}%. Minimum 75% verified documents required before advancing.`
+        reason: `Only ${context.documentReadinessScore}% of this scheme's mandatory documents are saved. At least 75% are needed before marking documents ready.`
       };
     }
   }
@@ -59,7 +59,17 @@ export function canTransition(
     if (!context?.externalAppId || context.externalAppId.trim() === '') {
       return {
         allowed: false,
-        reason: `Application cannot be marked as Applied without an official Government/Portal Acknowledgement or Reference ID.`
+        reason: `Enter the acknowledgement / reference number the portal gave you when you submitted. GrantPulse does not submit applications itself.`
+      };
+    }
+  }
+
+  // Guard: -> Sanctioned needs the amount from the sanction letter (used by the utilization ledger)
+  if (targetState === 'Sanctioned') {
+    if (!context?.sanctionedAmount || context.sanctionedAmount <= 0) {
+      return {
+        allowed: false,
+        reason: `Enter the sanctioned amount exactly as stated in your sanction letter.`
       };
     }
   }

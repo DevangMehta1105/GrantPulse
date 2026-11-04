@@ -16,18 +16,18 @@ import {
 } from "@dnd-kit/core";
 import { Application, ApplicationState, Scheme } from "@/lib/types";
 import { useApp } from "@/context/AppContext";
-import { formatINR, formatDate } from "@/lib/utils";
+import { formatINR, formatDate, formatFunding } from "@/lib/utils";
 import { verifyAuditChainIntegrity } from "@/lib/fsm/state-machine";
 import { Hash, X, ChevronRight, GripVertical, ShieldCheck, AlertCircle, Sparkles, Award } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const COLUMNS: { state: ApplicationState; label: string; desc: string }[] = [
-  { state: "Discovered", label: "Discovered", desc: "Matched by AST Engine" },
-  { state: "Docs Verified", label: "Docs Verified", desc: "Readiness ≥ 70%" },
-  { state: "Drafting", label: "Drafting", desc: "Co-Pilot Proposal in progress" },
-  { state: "Applied", label: "Applied", desc: "Portal Ref ID logged" },
-  { state: "Under Review", label: "Under Review", desc: "Ministry inspection" },
-  { state: "Sanctioned", label: "Sanctioned", desc: "GFR 12-A ledger active" }
+  { state: "Discovered", label: "Shortlisted", desc: "Eligibility rules checked" },
+  { state: "Docs Verified", label: "Documents ready", desc: "≥ 75% of mandatory docs saved" },
+  { state: "Drafting", label: "Preparing application", desc: "Drafting your proposal" },
+  { state: "Applied", label: "Submitted (by you)", desc: "You submitted on the portal" },
+  { state: "Under Review", label: "Under review", desc: "As reported by you" },
+  { state: "Sanctioned", label: "Sanctioned", desc: "Amount from sanction letter" }
 ];
 
 function getNextAllowedStates(current: ApplicationState): ApplicationState[] {
@@ -81,19 +81,19 @@ function DraggableCard({
       )}
     >
       {/* Header with Grip and Timestamp */}
-      <div className="flex items-center justify-between text-[11px] font-mono text-[var(--ink-soft)] pb-2 border-b border-[var(--rule)]/50">
+      <div className="flex items-center justify-between text-xs text-[var(--ink-soft)] pb-2 border-b border-[var(--rule)]/50">
         <div className="flex items-center gap-1.5">
           <button
             {...attributes}
             {...listeners}
             className="cursor-grab active:cursor-grabbing p-1 -ml-1 text-[var(--ink-soft)]/50 hover:text-[var(--ink)] hover:bg-[var(--paper-deep)] rounded transition-colors"
-            title="Drag card to transition lifecycle state"
+            title="Drag to another stage" aria-label="Drag to another stage"
           >
             <GripVertical className="w-3.5 h-3.5" />
           </button>
-          <span className="font-bold text-[var(--ink)] tracking-tight">{app.id}</span>
+          <span className="font-semibold text-[var(--ink-soft)]">{scheme?.grantType || "Application"}</span>
         </div>
-        <span className="text-[10px] text-[var(--ink-soft)]">{formatDate(app.updated_at)}</span>
+        <span className="text-[11px] text-[var(--ink-soft)]">{formatDate(app.updated_at)}</span>
       </div>
 
       {/* Scheme Title */}
@@ -101,20 +101,20 @@ function DraggableCard({
         <h4 className="font-serif font-bold text-[13px] text-[var(--ink)] leading-snug line-clamp-2">
           {scheme?.title || app.schemeId}
         </h4>
-        <div className="text-[10px] font-mono text-[var(--ink-soft)] mt-0.5">
+        <div className="text-[11px] text-[var(--ink-soft)] mt-0.5">
           {scheme?.ministryOrFunder || "Central/State Grant Registry"}
         </div>
       </div>
 
       {/* Financials & Funding */}
       <div className="space-y-1.5 pt-0.5">
-        <div className="px-2.5 py-1.5 bg-[var(--paper-deep)] rounded border border-[var(--rule)]/60 flex items-center justify-between font-mono text-[11px]">
+        <div className="px-2.5 py-1.5 bg-[var(--paper-deep)] rounded border border-[var(--rule)]/60 flex items-center justify-between text-xs">
           <span className="text-[var(--ink-soft)]">Requested:</span>
-          <span className="font-bold text-[var(--ink)]">{formatINR(app.requestedAmount, true)}</span>
+          <span className="font-bold text-[var(--ink)]">{formatFunding(app.requestedAmount, true)}</span>
         </div>
 
         {app.sanctionedAmount && (
-          <div className="px-2.5 py-1.5 bg-[var(--verified-bg)] rounded border border-[var(--verified)]/30 flex items-center justify-between font-mono text-[11px] text-[var(--verified)] font-bold">
+          <div className="px-2.5 py-1.5 bg-[var(--verified-bg)] rounded border border-[var(--verified)]/30 flex items-center justify-between text-xs text-[var(--verified)] font-bold">
             <span>Sanctioned:</span>
             <span>{formatINR(app.sanctionedAmount, true)}</span>
           </div>
@@ -123,11 +123,11 @@ function DraggableCard({
 
       {/* Document Readiness Score */}
       {readiness && (
-        <div className="flex items-center justify-between text-[10px] font-mono pt-1">
+        <div className="flex items-center justify-between text-[11px] pt-1">
           <span className="text-[var(--ink-soft)]">Docs Readiness:</span>
           <span className={cn(
             "font-semibold px-1.5 py-0.2 rounded",
-            readiness.score >= 70 
+            readiness.score >= 75 
               ? "bg-[var(--verified-bg)] text-[var(--verified)]" 
               : "bg-[var(--pending-bg)] text-[var(--pending)]"
           )}>
@@ -138,7 +138,7 @@ function DraggableCard({
 
       {/* External Ref ID */}
       {app.externalApplicationId && (
-        <div className="text-[10px] font-mono text-[var(--ink-soft)] bg-[var(--paper-deep)] px-2 py-1 rounded border border-[var(--rule)]/70 truncate">
+        <div className="text-[11px] text-[var(--ink-soft)] bg-[var(--paper-deep)] px-2 py-1 rounded border border-[var(--rule)]/70 truncate">
           <span className="text-[var(--stamp)] font-bold">Ref:</span> {app.externalApplicationId}
         </div>
       )}
@@ -146,25 +146,25 @@ function DraggableCard({
       {/* Direct Proposal Drafting Link */}
       <Link
         href={`/copilot?schemeId=${app.schemeId}&appId=${app.id}`}
-        className="w-full py-1.5 px-2 bg-[#E4DCCB] hover:bg-[#D8CEB8] text-[var(--ink)] font-mono text-[11px] font-bold rounded flex items-center justify-center gap-1.5 transition-colors no-underline border border-[var(--rule)]/60 my-1"
+        className="w-full py-1.5 px-2 bg-[var(--paper-hover)] hover:bg-[var(--rule)] text-[var(--ink)] text-xs font-bold rounded flex items-center justify-center gap-1.5 transition-colors no-underline border border-[var(--rule)]/60 my-1"
       >
         <Sparkles className="w-3.5 h-3.5 text-[var(--stamp)]" />
-        <span>Draft Proposal with Co-Pilot →</span>
+        <span>Draft proposal from template →</span>
       </Link>
 
       {/* Action Footer */}
-      <div className="pt-2 border-t border-[var(--rule)] flex items-center justify-between gap-2 font-mono">
+      <div className="pt-2 border-t border-[var(--rule)] flex items-center justify-between gap-2 ">
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
             onAudit(app);
           }}
-          className="text-[11px] text-[var(--ink-soft)] hover:text-[var(--ink)] flex items-center gap-1.5 px-2 py-1 rounded hover:bg-[var(--paper-deep)] cursor-pointer whitespace-nowrap transition-colors"
-          title="View Cryptographic SHA-256 Provenance Log"
+          className="text-xs text-[var(--ink-soft)] hover:text-[var(--ink)] flex items-center gap-1.5 px-2 py-1 rounded hover:bg-[var(--paper-deep)] cursor-pointer whitespace-nowrap transition-colors"
+          title="View status history"
         >
           <Hash className="w-3.5 h-3.5 text-[var(--stamp)]" />
-          <span>Audit Log</span>
+          <span>History</span>
         </button>
 
         {nextStates.length > 0 && nextStates[0] !== "Rejected" && (
@@ -174,7 +174,7 @@ function DraggableCard({
               e.stopPropagation();
               onAdvance(app, nextStates[0]);
             }}
-            className="px-2.5 py-1 bg-[var(--ink)] hover:bg-[#2D4A3E] text-[var(--paper)] text-[11px] font-mono font-medium rounded flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-xs transition-colors"
+            className="px-2.5 py-1 bg-[var(--ink)] hover:bg-[var(--ink-hover)] text-[var(--paper)] text-xs font-medium rounded flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-xs transition-colors"
           >
             <span>Advance</span>
             <ChevronRight className="w-3.5 h-3.5" />
@@ -214,21 +214,21 @@ function DroppableColumn({
     <div
       ref={setNodeRef}
       className={cn(
-        "w-[275px] min-w-[275px] flex-shrink-0 bg-[var(--paper-deep)] border rounded p-3.5 flex flex-col min-h-[540px] text-xs transition-all",
+        "min-w-0 bg-[var(--paper-deep)] border rounded-[var(--radius)] p-3.5 flex flex-col min-h-[260px] text-xs transition-all",
         highlighted 
-          ? "border-[var(--stamp)] bg-[#E4DCCB] ring-2 ring-[var(--stamp)]/20 shadow-md" 
+          ? "border-[var(--stamp)] bg-[var(--paper-hover)] ring-2 ring-[var(--stamp)]/20 shadow-md" 
           : "border-[var(--rule)]"
       )}
     >
       {/* Column Header */}
-      <div className="pb-2.5 mb-3 border-b border-[var(--rule)] flex items-start justify-between font-mono">
+      <div className="pb-2.5 mb-3 border-b border-[var(--rule)] flex items-start justify-between ">
         <div>
           <div className="font-bold text-[13px] text-[var(--ink)] flex items-center gap-1.5">
             {column.label}
           </div>
-          <div className="text-[10px] text-[var(--ink-soft)] mt-0.5 leading-tight">{column.desc}</div>
+          <div className="text-[11px] text-[var(--ink-soft)] mt-0.5 leading-tight">{column.desc}</div>
         </div>
-        <span className="text-[11px] text-[var(--ink)] bg-[var(--paper)] px-2 py-0.5 rounded border border-[var(--rule)] font-bold">
+        <span className="text-xs text-[var(--ink)] bg-[var(--paper)] px-2 py-0.5 rounded border border-[var(--rule)] font-bold">
           {apps.length}
         </span>
       </div>
@@ -252,12 +252,12 @@ function DroppableColumn({
 
         {apps.length === 0 && (
           <div className={cn(
-            "flex-1 min-h-[140px] border border-dashed rounded flex flex-col items-center justify-center text-[11px] font-mono transition-colors p-4 text-center",
+            "flex-1 min-h-[140px] border border-dashed rounded flex flex-col items-center justify-center text-xs transition-colors p-4 text-center",
             highlighted 
               ? "border-[var(--stamp)] text-[var(--stamp)] bg-white/40 font-bold" 
               : "border-[var(--rule)] text-[var(--ink-soft)]/60"
           )}>
-            <span>Drop card here to transition</span>
+            <span>Drag a card here</span>
           </div>
         )}
       </div>
@@ -277,6 +277,7 @@ export function KanbanBoard() {
   const [transitioningApp, setTransitioningApp] = useState<{ app: Application; targetState: ApplicationState } | null>(null);
   const [actionNote, setActionNote] = useState("");
   const [extAppIdInput, setExtAppIdInput] = useState("");
+  const [sanctionInput, setSanctionInput] = useState("");
   const [transitionError, setTransitionError] = useState<string | null>(null);
 
   const sensors = useSensors(
@@ -300,6 +301,7 @@ export function KanbanBoard() {
     setTransitioningApp({ app, targetState });
     setActionNote(`Advancing ${app.id} to ${targetState}`);
     setExtAppIdInput(app.externalApplicationId || "");
+    setSanctionInput(app.sanctionedAmount ? String(app.sanctionedAmount) : "");
     setTransitionError(null);
   };
 
@@ -309,13 +311,15 @@ export function KanbanBoard() {
       transitioningApp.app.id,
       transitioningApp.targetState,
       actionNote,
-      extAppIdInput
+      extAppIdInput,
+      sanctionInput ? Number(sanctionInput) : undefined
     );
 
     if (res.success) {
       setTransitioningApp(null);
       setActionNote("");
       setExtAppIdInput("");
+      setSanctionInput("");
     } else {
       setTransitionError(res.error || "Transition blocked by guard");
     }
@@ -341,8 +345,8 @@ export function KanbanBoard() {
     const app = orgApps.find(a => a.id === appId);
     if (!app || app.currentState === targetState) return;
 
-    // Check if transition requires external Ref ID or explicit note
-    if (targetState === "Applied" && !app.externalApplicationId) {
+    // These stages need details from the user (portal reference / sanctioned amount)
+    if ((targetState === "Applied" && !app.externalApplicationId) || (targetState === "Sanctioned" && !app.sanctionedAmount)) {
       handleInitiateTransition(app, targetState);
       return;
     }
@@ -351,14 +355,14 @@ export function KanbanBoard() {
     const res = await moveApplicationState(
       app.id,
       targetState,
-      `Drag-and-drop transition: ${app.currentState} → ${targetState}`,
+      `Moved from ${app.currentState} to ${targetState}`,
       app.externalApplicationId
     );
 
     if (!res.success) {
       setTransitioningApp({ app, targetState });
-      setTransitionError(res.error || "Deterministic guard validation failed.");
-      setActionNote(`Manual override for ${targetState}`);
+      setTransitionError(res.error || "This status change is not allowed yet.");
+      setActionNote(`Moved to ${targetState}`);
     }
   };
 
@@ -372,19 +376,8 @@ export function KanbanBoard() {
       onDragEnd={handleDragEnd}
     >
       <div className="space-y-6">
-        {/* Instructions banner */}
-        <div className="p-3.5 bg-[var(--paper-deep)] border border-[var(--rule)] rounded flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono text-[var(--ink-soft)] shadow-xs">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[var(--stamp)] animate-pulse flex-shrink-0"></span>
-            <span>Drag cards across columns to advance lifecycle states. Every transition generates a verifiable SHA-256 state hash.</span>
-          </div>
-          <span className="text-[11px] text-[var(--ink)] font-bold whitespace-nowrap">
-            {orgApps.length} Applications for {currentOrg?.name || "Your Organization"}
-          </span>
-        </div>
-
         {/* Board Columns Grid with Horizontal Scroll and Generous Width */}
-        <div className="flex gap-4 overflow-x-auto pb-6 pt-1 items-start">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 items-stretch">
           {COLUMNS.map(col => {
             const colApps = orgApps.filter(a => a.currentState === col.state);
             return (
@@ -426,9 +419,9 @@ export function KanbanBoard() {
                   <span className="seal">GP</span>
                   <div>
                     <h3 className="font-bold serif text-sm text-[var(--ink)]">
-                      Official Application Audit &amp; Provenance Certificate
+                      Status history
                     </h3>
-                    <div className="font-mono text-[10px] text-[var(--ink-soft)]">
+                    <div className="text-[11px] text-[var(--ink-soft)]">
                       Application ID: {selectedAppForAudit.id} · Organization: {currentOrg.name}
                     </div>
                   </div>
@@ -446,7 +439,7 @@ export function KanbanBoard() {
                 auditVerification?.isValid
                   ? "bg-[var(--verified-bg)] border-[var(--rule)] text-[var(--verified)] font-medium"
                   : auditVerification === null
-                  ? "bg-[var(--paper-deep)] border-[var(--rule)] text-[var(--ink-soft)] font-mono"
+                  ? "bg-[var(--paper-deep)] border-[var(--rule)] text-[var(--ink-soft)] "
                   : "bg-red-50 border-red-200 text-red-700"
               )}>
                 <ShieldCheck className="w-5 h-5 flex-shrink-0" />
@@ -455,25 +448,25 @@ export function KanbanBoard() {
                     {auditVerification === null
                       ? "Verifying audit chain integrity..."
                       : auditVerification.isValid
-                      ? "Cryptographic Verification: 100% Intact & Untampered"
-                      : "Integrity Warning"}
+                      ? "Hash chain is consistent"
+                      : "Hash chain is broken"}
                   </div>
-                  <div className="text-[11px] opacity-90">
+                  <div className="text-xs opacity-90">
                     {auditVerification?.isValid
-                      ? `All ${selectedAppForAudit.stateHistory.length} lifecycle transitions are cryptographically sealed. Zero post-facto alteration detected.`
+                      ? `All ${selectedAppForAudit.stateHistory.length} entries link correctly. This catches accidental or partial edits; it is stored in this browser/database, so someone with write access could rebuild the whole chain. It is not a tamper-proof audit trail.`
                       : auditVerification?.error}
                   </div>
                 </div>
               </div>
 
               <div className="flex-1 overflow-y-auto p-5 space-y-3 font-sans">
-                <div className="text-[10px] font-mono uppercase text-[var(--ink-soft)] font-bold mb-1">
+                <div className="text-[11px] text-[var(--ink-soft)] font-bold mb-1">
                   Chronological State Transition Ledger:
                 </div>
 
                 {selectedAppForAudit.stateHistory.map((entry, idx) => (
                   <div key={idx} className="bg-[var(--paper-deep)] border border-[var(--rule)] rounded p-3.5 space-y-1.5">
-                    <div className="flex items-center justify-between text-xs font-mono">
+                    <div className="flex items-center justify-between text-xs ">
                       <span className="text-[var(--ink)] font-bold">
                         Step #{idx + 1}: {entry.fromState} → {entry.toState}
                       </span>
@@ -482,10 +475,10 @@ export function KanbanBoard() {
                     <p className="text-[12px] text-[var(--ink-soft)]">{entry.actionNote}</p>
                     
                     <details className="pt-1">
-                      <summary className="font-mono text-[10px] text-[var(--ink-soft)] cursor-pointer hover:text-[var(--ink)] select-none">
-                        View SHA-256 cryptographic seal
+                      <summary className="text-[11px] text-[var(--ink-soft)] cursor-pointer hover:text-[var(--ink)] select-none">
+                        Show SHA-256 hash
                       </summary>
-                      <div className="mt-1 font-mono text-[10px] text-[var(--ink-soft)] bg-black/5 p-1.5 rounded break-all select-all">
+                      <div className="mt-1 font-mono text-[11px] text-[var(--ink-soft)] bg-black/5 p-1.5 rounded break-all select-all">
                         <span className="text-[var(--stamp)] font-bold">Hash:</span> {entry.hash}
                       </div>
                     </details>
@@ -501,7 +494,7 @@ export function KanbanBoard() {
           <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
             <div className="bg-[var(--paper)] border border-[var(--ink)] max-w-md w-full p-6 shadow-2xl rounded space-y-4 text-xs">
               <div className="flex items-center justify-between border-b border-[var(--rule)] pb-3">
-                <h3 className="font-bold serif text-base text-[var(--ink)]">Transition State Guard</h3>
+                <h3 className="font-bold serif text-base text-[var(--ink)]">Update status</h3>
                 <button 
                   onClick={() => setTransitioningApp(null)} 
                   className="text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer p-1"
@@ -512,30 +505,51 @@ export function KanbanBoard() {
 
               <div className="space-y-3">
                 <div>
-                  <span className="text-[var(--ink-soft)] text-[11px] font-mono">Advancing To:</span>
-                  <div className="font-bold text-[var(--ink)] text-sm font-mono mt-0.5">{transitioningApp.targetState}</div>
+                  <span className="text-[var(--ink-soft)] text-xs ">Moving to:</span>
+                  <div className="font-bold text-[var(--ink)] text-sm mt-0.5">
+                    {COLUMNS.find(c => c.state === transitioningApp.targetState)?.label || transitioningApp.targetState}
+                  </div>
                 </div>
 
                 {transitioningApp.targetState === "Applied" && (
                   <div>
                     <label className="block text-[var(--ink)] font-semibold mb-1">
-                      Portal Filing Reference ID <span className="text-[var(--stamp)]">*</span>
+                      Portal acknowledgement / reference number <span className="text-[var(--stamp)]">*</span>
                     </label>
                     <input
                       type="text"
                       value={extAppIdInput}
                       onChange={(e) => setExtAppIdInput(e.target.value)}
                       placeholder="e.g. ZED/2026/MH/99241 or SISFS/APP/402"
-                      className="w-full bg-[var(--paper-deep)] border border-[var(--rule)] px-3 py-2 text-xs text-[var(--ink)] font-mono focus:border-[var(--ink)] focus:outline-none rounded"
+                      className="w-full bg-[var(--paper-deep)] border border-[var(--rule)] px-3 py-2 text-xs text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none rounded"
                     />
-                    <p className="text-[10px] text-[var(--ink-soft)] mt-1 font-mono">
-                      Required by FSM state guard to prove actual submission before entering Under Review.
+                    <p className="text-[11px] text-[var(--ink-soft)] mt-1 ">
+                      Submit on the official portal yourself, then enter the number it gave you. GrantPulse cannot check this number.
+                    </p>
+                  </div>
+                )}
+
+                {transitioningApp.targetState === "Sanctioned" && (
+                  <div>
+                    <label className="block text-[var(--ink)] font-semibold mb-1">
+                      Sanctioned amount (INR) <span className="text-[var(--stamp)]">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={sanctionInput}
+                      onChange={(e) => setSanctionInput(e.target.value)}
+                      placeholder="As stated in the sanction letter"
+                      className="w-full bg-[var(--paper-deep)] border border-[var(--rule)] px-3 py-2 text-xs text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none rounded"
+                    />
+                    <p className="text-[11px] text-[var(--ink-soft)] mt-1 ">
+                      Used by the utilization ledger. Put the sanction letter number in the reference field or the note.
                     </p>
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-[var(--ink)] font-semibold mb-1">Action Note / Sign-off</label>
+                  <label className="block text-[var(--ink)] font-semibold mb-1">Note</label>
                   <textarea
                     value={actionNote}
                     onChange={(e) => setActionNote(e.target.value)}
@@ -545,7 +559,7 @@ export function KanbanBoard() {
                 </div>
 
                 {transitionError && (
-                  <div className="p-3 bg-red-50 border border-red-200 text-red-800 text-[11px] font-mono flex items-start gap-2 rounded">
+                  <div className="p-3 bg-red-50 border border-red-200 text-red-800 text-xs flex items-start gap-2 rounded">
                     <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
                     <div>{transitionError}</div>
                   </div>
@@ -565,7 +579,7 @@ export function KanbanBoard() {
                   onClick={handleConfirmTransition}
                   className="btn-ink text-xs py-1.5 px-4"
                 >
-                  Sign &amp; Advance
+                  Record status change
                 </button>
               </div>
             </div>

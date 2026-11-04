@@ -176,16 +176,21 @@ export function normalizeDocType(docType: string): string {
 }
 
 /**
- * Runs OCR regex validation on raw document text.
+ * Checks whether text supplied for a document contains the registration-number FORMAT
+ * expected for its type (a regex check). This is not OCR and not verification with the
+ * issuing authority: a correctly formatted but fake number will pass.
+ *
+ * confidenceScore is 100 when the pattern was found and 0 when it was not. It is not a
+ * statistical confidence.
  */
 export function validateDocumentOcr(docType: string, rawText: string) {
   const rule = INDIAN_REG_REGEXES[docType] || INDIAN_REG_REGEXES[normalizeDocType(docType)];
   if (!rule) {
     return {
-      isValid: true,
-      extractedId: "DOC-VERIFIED",
-      confidenceScore: 85,
-      errors: []
+      isValid: false,
+      extractedId: undefined,
+      confidenceScore: 0,
+      errors: [`No format rule exists for document type "${docType}", so it cannot be checked automatically.`]
     };
   }
 
@@ -194,13 +199,13 @@ export function validateDocumentOcr(docType: string, rawText: string) {
 
   const errors: string[] = [];
   if (!isValid) {
-    errors.push(`Document failed syntax check: Expected pattern for ${rule.description}`);
+    errors.push(`Expected format not found: ${rule.description}`);
   }
 
   return {
     isValid,
     extractedId: extractedId || undefined,
-    confidenceScore: isValid ? 97 : 25,
+    confidenceScore: isValid ? 100 : 0,
     errors
   };
 }

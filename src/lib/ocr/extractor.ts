@@ -76,7 +76,9 @@ export function extractIndianDate(text: string): string | undefined {
 }
 
 /**
- * Performs full OCR extraction and verification against target organization
+ * Reads text from a TEXT-based upload and runs format checks on it.
+ * Despite the historical "ocr" naming, there is no optical character recognition:
+ * scanned PDFs and images yield no usable text.
  */
 export function processDocumentOcr(
   docType: DocumentType,
@@ -89,7 +91,8 @@ export function processDocumentOcr(
   const validation = validateDocumentOcr(docType, extractedText);
   const dateFound = extractIndianDate(extractedText);
   
-  let nameScore = 100;
+  // Unknown until checked; do not report a 100% match when there was nothing to compare.
+  let nameScore = 0;
   if (targetOrgName && extractedText.length > 20) {
     nameScore = calculateNameSimilarity(targetOrgName, extractedText);
   }
@@ -102,7 +105,7 @@ export function processDocumentOcr(
 
   // Extract possible entity name string
   const nameLineMatch = extractedText.match(/(?:name|legal name|entity|trust|company|firm|assigned to)[\s:]+([A-Z0-9\s.,\-_]{4,50})/i);
-  const entityNameFound = nameLineMatch ? nameLineMatch[1].trim() : targetOrgName;
+  const entityNameFound = nameLineMatch ? nameLineMatch[1].trim() : undefined;
 
   return {
     docType,
@@ -113,7 +116,7 @@ export function processDocumentOcr(
     issueDateFound: dateFound,
     confidenceScore: validation.confidenceScore,
     isValid: validation.isValid,
-    rawText: extractedText || `Sample ${docType} certificate text for ${targetOrgName || "GrantPulse applicant"}`,
+    rawText: extractedText,
     errors,
     nameMatchScore: nameScore
   };

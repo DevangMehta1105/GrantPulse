@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { TraceNode } from "@/lib/types";
-import { ChevronRight, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface AstNodeVisualizerProps {
@@ -10,98 +10,82 @@ interface AstNodeVisualizerProps {
   level?: number;
 }
 
-function formatRuleValue(val: any): string {
+/** Formats rule values. Only large numbers are money; small ones (e.g. years) are shown as-is. */
+function formatRuleValue(val: unknown): string {
   if (typeof val === "number") {
-    if (val >= 10000000) return `₹${(val / 10000000).toFixed(1)} Cr`;
-    if (val >= 100000) return `₹${(val / 100000).toFixed(1)} Lakh`;
-    return `₹${val.toLocaleString("en-IN")}`;
+    if (val >= 10000000) return `₹${(val / 10000000).toFixed(1).replace(/\.0$/, "")} Cr`;
+    if (val >= 100000) return `₹${(val / 100000).toFixed(1).replace(/\.0$/, "")} L`;
+    if (val >= 1000) return `₹${val.toLocaleString("en-IN")}`;
+    return String(val);
   }
-  if (typeof val === "boolean") return val ? "Verified / Registered" : "Pending / Missing";
+  if (typeof val === "boolean") return val ? "Yes" : "No";
   if (Array.isArray(val)) return val.join(", ");
+  if (val === undefined || val === null || val === "") return "Not provided";
   return String(val);
 }
 
-function formatOperatorLabel(op: string): string {
-  switch (op) {
-    case "EQUALS": return "Requirement";
-    case "LTE": return "Upper Ceiling";
-    case "GTE": return "Minimum Threshold";
-    case "IN": return "Eligible Entities";
-    case "CONTAINS": return "Includes";
-    case "AND": return "Mandatory Condition";
-    case "OR": return "Alternate Pathway";
-    default: return op;
-  }
-}
+const GROUP_LABEL: Record<string, string> = {
+  AND: "All of these must pass",
+  OR: "Any one of these must pass",
+  NOT: "None of these may pass"
+};
 
 export function AstNodeVisualizer({ trace, level = 0 }: AstNodeVisualizerProps) {
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [open, setOpen] = useState(true);
+  const isGroup = trace.type === "group" && !!trace.children?.length;
 
-  const isGroup = trace.type === "group" && trace.children && trace.children.length > 0;
-
-  return (
-    <div className={cn("transition-all text-xs", level > 0 && "ml-5 pl-4 border-l border-[var(--rule)] my-2")}>
-      <div 
-        className={cn(
-          "flex items-start justify-between p-3.5 border transition-colors bg-[var(--paper)] rounded-xs",
-          trace.passed 
-            ? "border-[var(--rule)]" 
-            : "border-[var(--stamp)]/30 bg-[#FAF4ED]"
-        )}
-      >
-        <div className="flex items-start gap-3 flex-1 min-w-0">
-          {/* Mark */}
-          <span className={cn("mark", trace.passed ? "yes" : "no")}>
-            {trace.passed ? "✓" : "✕"}
-          </span>
-
-          {/* Node Details */}
-          <div className="flex-1 min-w-0 space-y-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-sans text-[11px] font-semibold text-[var(--ink-soft)] px-2 py-0.5 bg-[var(--paper-deep)] border border-[var(--rule)] rounded-xs">
-                {formatOperatorLabel(trace.operator)}
-              </span>
-              <span className="font-medium text-sm text-[var(--ink)]">
-                {trace.description}
-              </span>
-            </div>
-
-            <p className="text-[13px] text-[var(--ink-soft)] leading-snug">
-              {trace.reason}
-            </p>
-
-            {/* Condition Values */}
-            {trace.type === "condition" && trace.targetValue !== undefined && (
-              <div className="font-sans text-[12px] text-[var(--ink-soft)] pt-1 flex items-center gap-2 flex-wrap">
-                <span>Rule: <strong className="text-[var(--ink)] font-semibold">{formatRuleValue(trace.targetValue)}</strong></span>
-                <span>·</span>
-                <span>Your Record: <strong className={trace.passed ? "text-[var(--verified)] font-semibold" : "text-[var(--stamp)] font-semibold"}>
-                  {trace.actualValue !== undefined ? formatRuleValue(trace.actualValue) : "Not Provided"}
-                </strong></span>
-              </div>
-            )}
+  if (isGroup) {
+    return (
+      <div className={cn(level > 0 && "ml-4 pl-4 border-l-2 border-[var(--rule)]")}>
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          className="flex items-center gap-2 py-2 text-[13px] font-semibold text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer"
+        >
+          {open ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          {GROUP_LABEL[trace.operator] || trace.operator}
+          <span className={cn("pill", trace.passed ? "pill-ok" : "pill-accent")}>{trace.passed ? "Passes" : "Fails"}</span>
+        </button>
+        {open && (
+          <div className="space-y-2">
+            {trace.children!.map(child => (
+              <AstNodeVisualizer key={child.id} trace={child} level={level + 1} />
+            ))}
           </div>
-        </div>
-
-        {/* Collapsible toggle */}
-        {isGroup && (
-          <button
-            onClick={() => setIsExpanded(!isExpanded)}
-            className="p-1 text-[var(--ink-soft)] hover:text-[var(--ink)] transition-colors ml-2 cursor-pointer flex-shrink-0"
-          >
-            {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-          </button>
         )}
       </div>
+    );
+  }
 
-      {/* Children */}
-      {isGroup && isExpanded && trace.children && (
-        <div className="mt-1.5 space-y-1.5">
-          {trace.children.map((child) => (
-            <AstNodeVisualizer key={child.id} trace={child} level={level + 1} />
-          ))}
-        </div>
+  return (
+    <div
+      className={cn(
+        "flex items-start gap-3 p-4 rounded-lg border bg-[var(--surface)]",
+        trace.passed ? "border-[var(--rule)]" : "border-[var(--stamp)]/30 bg-[var(--stamp-bg)]/40"
       )}
+    >
+      <span className={cn("mark", trace.passed ? "yes" : "no")} aria-label={trace.passed ? "Passes" : "Fails"}>
+        {trace.passed ? <Check className="w-3.5 h-3.5" /> : <X className="w-3.5 h-3.5" />}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="text-[14px] font-semibold text-[var(--ink)]">{trace.description}</div>
+        <div className="text-[13px] text-[var(--ink-soft)] mt-0.5">{trace.reason}</div>
+        {trace.targetValue !== undefined && (
+          <div className="mt-2 grid grid-cols-2 gap-3 text-[13px] max-w-md">
+            <div>
+              <div className="text-[var(--ink-muted)] text-[12px]">Rule requires</div>
+              <div className="font-medium text-[var(--ink)]">{formatRuleValue(trace.targetValue)}</div>
+            </div>
+            <div>
+              <div className="text-[var(--ink-muted)] text-[12px]">Your profile</div>
+              <div className={cn("font-medium", trace.passed ? "text-[var(--verified)]" : "text-[var(--stamp)]")}>
+                {formatRuleValue(trace.actualValue)}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

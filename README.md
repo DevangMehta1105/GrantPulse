@@ -1,88 +1,69 @@
-# GrantPulse (Grant & Compliance Lifecycle Operating System)
+# GrantPulse
 
-> **GrantPulse** is an end-to-end Grant & Compliance Lifecycle Operating System designed for Indian MSMEs and NGOs. Its core differentiator is an explainable decision-support layer: a transparent, explainable Abstract Syntax Tree (AST) eligibility engine that tells an organization not just whether it qualifies for a grant, but why, what's missing, and what regulatory steps would unlock higher funding.
+A readiness portal for Indian MSMEs and NGOs. It tells an organisation how ready it is for each government scheme or CSR category, explains every eligibility rule it passes or fails, and lists what is missing.
 
----
-
-## 🏛️ Architectural Pillars
-
-1. **Ingestion Layer:** Ingests government and CSR schemes (`myScheme.gov.in`, `csrxchange.gov.in`, BIRAC, Startup India, KVIC, MoMSME).
-2. **Explainable AST Eligibility Engine (Core Differentiator #1):** Recursive evaluator (`AND`, `OR`, `NOT`, `GTE`, `LTE`, `EQUALS`, `IN`) comparing applicant profiles against scheme syntax trees with full reasoning traces.
-3. **Counterfactual Simulation Engine (Core Differentiator #2):** "What-if" analysis calculating newly unlocked schemes and exact INR delta funding value from compliance additions (12A/80G, Udyam, NGO Darpan, FCRA, CSR-1).
-4. **Document Audit & OCR Pipeline:** Hosted OCR regex engine validating GSTIN, PAN, Udyam, 12A/80G, NGO Darpan, CSR-1, and FCRA identifiers with a Document Readiness Score (0-100%).
-5. **Deterministic FSM Kanban Workspace:** Lifecycle state transitions (`Discovered` → `Docs Verified` → `Drafting` → `Applied` → `Under Review` → `Sanctioned` / `Rejected`) with transition guards and cryptographically verified **SHA-256 hash chains**.
-6. **AI Proposal Co-Pilot & Dossier Exporter:** Synthesizes AST evaluation rules, regulatory parameters, and applicant profile to draft executive summaries and GFR milestone budget tables.
-7. **Post-Sanction Ledger & Compliance:** Vouched expense ledger, category cap enforcement, and auto-generated **Utilization Certificate (Form GFR 12-A)**.
+**What GrantPulse does not do:** it does not crawl government or CSR portals, it does not submit applications anywhere, and it does not verify registration numbers with issuing authorities.
 
 ---
 
-## 🛠️ Tech Stack
+## Data sources
 
-- **Framework:** Next.js 16 (App Router, TypeScript)
-- **Styling:** Tailwind CSS v4, Lucide Icons, Glassmorphic Dark Design System
-- **State & Flow:** React Context, `@dnd-kit`, Recharts
-- **Cryptography:** Native Web Crypto API SHA-256 state chain verification
-- **Validation:** Regex & AST evaluation engines
+Every record on screen carries one of these labels:
+
+| Label | Meaning |
+|---|---|
+| **Curated catalog** | Typed in by hand from official guidelines, in [`src/data/catalog.ts`](src/data/catalog.ts). Each entry links to its official source and shows its "last verified" date, or "not yet verified". |
+| **Uploaded file** | Imported by a user from CSV/JSON. Not checked by GrantPulse. |
+| **Live sandbox** | Reserved for the NIC e-invoice sandbox (test data only). **Not connected yet.** |
+| **Synthetic demo** | Made-up data for demos and tests, including legacy rows from the old fixture data. |
+
+Why there is no live scheme data: Indian government portals have no public scheme APIs, use CAPTCHAs and sessions, and publish rules in PDF notifications. An earlier version presented hand-written fixtures as "live crawls"; that code has been removed.
+
+### Verifying a catalog entry
+
+1. Open the entry's `sourceUrl` and compare the amounts, deadline and eligibility rules.
+2. Correct the entry in `src/data/catalog.ts`.
+3. Set `lastVerifiedAt` (ISO date) and `verifiedBy`, and bump `CATALOG_VERSION`.
+
+Never set `lastVerifiedAt` without actually checking the source.
 
 ---
 
-## 🚀 Getting Started
+## Modules and their limits
 
-### 1. Install Dependencies
+| Module | What it does | Limits |
+|---|---|---|
+| Eligibility rules (`src/lib/ast-engine`) | Evaluates AND/OR/NOT rule trees against the organisation profile, with a reason for every rule. | Profile data is self-declared. Rules are only as good as the catalog entry. |
+| What-if simulator | Shows which entries would pass if you held more registrations. | The total is a sum of listed maximums, not a forecast. Cost/time figures are rough, unsourced guesses. |
+| Document vault | Checks that a registration number has the expected **format** (regex). | No OCR: scanned PDFs and images cannot be read; the user types the details. A well-formed fake number passes. Files are not stored. |
+| Keyword overlap | Counts shared terms from a fixed ~70-word list. | Not a language model or learned embedding. |
+| Application tracker | Records status from shortlist to sanction, in a SHA-256 hash-linked history. | You submit on the official portal yourself. The hash chain catches partial edits but is not tamper-proof: anyone with write access can rebuild it. |
+| Proposal drafter | Fills a fixed template with profile facts. | Not AI-generated, not ready to file. Unknowns are `[placeholders]`; the budget split is illustrative. |
+| Utilization ledger | Records expenses against a sanctioned amount and prints a **draft** UC in the Form GFR 12-A layout. | Does not audit. The draft must be certified by the authorised signatory. Budget-head percentages are illustrative, not from GFR. |
+| Form field mapper (`src/lib/autofill`) | Maps profile fields onto form fields. | Tested only on synthetic forms with fictional funders. Leaves registration numbers, declarations and file uploads for the applicant; never invents values. |
+
+---
+
+## Getting started
+
 ```bash
 npm install
+npm run dev        # http://localhost:3000
+npm run build && npm run start
 ```
 
-### 2. Run Development Server
-```bash
-npm run dev
-```
+### Supabase (optional)
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Without Supabase, data is kept in the browser (localStorage) and the catalog is built in.
 
-### 3. Production Build
-```bash
-npm run build
-npm run start
-```
+1. Run `supabase/schema.sql` in the Supabase SQL editor.
+2. **Existing databases:** also run `supabase/migrations/20261104_honest_source_type.sql`. It relabels old `scraped` rows as `legacy_fixture` and allows the `curated` source type. Writes fail until it has been run.
+3. Put the project URL and anon key in `.env.local` (see `.env.example`).
+
+If the database cannot be reached, the app shows a banner saying so.
 
 ---
 
-## 📁 Repository Structure
+## Tech stack
 
-```
-GrantPulse/
-├── Spec_v3.md                        # Original Project Specification
-├── README.md                         # Project documentation
-├── src/
-│   ├── app/
-│   │   ├── layout.tsx                # Root layout with Sidebar & Header
-│   │   ├── page.tsx                  # Executive Analytics Dashboard
-│   │   ├── schemes/                  # Schemes Catalog & Search
-│   │   │   ├── page.tsx
-│   │   │   └── [id]/page.tsx         # AST Node Tree Inspector & Requirements
-│   │   ├── eligibility/page.tsx      # AST Eligibility Reasoning Trace Inspector
-│   │   ├── counterfactual/page.tsx   # "What-If" Delta Funding Simulator
-│   │   ├── documents/page.tsx        # Document Vault & OCR Regex Validator
-│   │   ├── pipeline/page.tsx         # FSM Kanban Pipeline with SHA-256 Hash Chain
-│   │   ├── copilot/page.tsx          # AI Proposal Co-Pilot & Budget Generator
-│   │   ├── compliance/page.tsx       # Post-Sanction Ledger & Form GFR 12-A
-│   │   └── api/                      # Backend API Endpoints (Schemes, Evaluate, Pipeline)
-│   ├── components/
-│   │   ├── layout/                   # Sidebar, Header
-│   │   ├── ast/                      # Recursive AST Node Visualizer
-│   │   └── kanban/                   # Kanban Board & SHA-256 Audit Modal
-│   ├── context/
-│   │   └── AppContext.tsx            # Global state for Active Org, Schemes, Applications, Docs
-│   ├── data/
-│   │   ├── seed-organizations.ts     # Sample MSMEs & NGOs
-│   │   ├── seed-schemes.ts           # Authentic Indian grant schemes with AST trees
-│   │   ├── seed-documents.ts         # OCR-extracted document records
-│   │   └── seed-applications.ts      # Kanban applications & audit history
-│   └── lib/
-│       ├── types.ts                  # Domain TypeScript types
-│       ├── utils.ts                  # INR currency formatter, dates, SHA-256 hasher
-│       ├── ast-engine/               # Recursive AST evaluator & Counterfactual simulator
-│       ├── fsm/                      # Deterministic FSM state machine & SHA-256 logger
-│       └── ocr/                      # Indian regulatory regex patterns & validators
-```
+Next.js 16 (App Router, TypeScript), Tailwind CSS v4, React Context, `@dnd-kit`, Zod, Supabase, Web Crypto SHA-256.

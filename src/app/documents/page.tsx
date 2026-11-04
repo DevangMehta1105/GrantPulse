@@ -4,7 +4,9 @@ import React, { useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { DocumentType, UserDocument } from "@/lib/types";
 import { INDIAN_REG_REGEXES } from "@/lib/ocr/validator";
-import { formatDate } from "@/lib/utils";
+import { processDocumentOcr } from "@/lib/ocr/extractor";
+import { formatDate, documentStatusLabel } from "@/lib/utils";
+import { SourceBadge } from "@/components/provenance/SourceBadge";
 import { 
   FileCheck2, 
   Upload, 
@@ -30,6 +32,8 @@ import {
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
+// SYNTHETIC samples with fictional organisations and numbers, for demos only.
+// Anything saved from a sample is labelled "Synthetic demo" in the vault.
 const CERTIFICATE_PRESETS: Record<DocumentType, { fileName: string; sampleText: string; desc: string }> = {
   GSTIN_CERTIFICATE: {
     fileName: "GST_REG06_Certificate.pdf",
@@ -83,11 +87,26 @@ const CERTIFICATE_PRESETS: Record<DocumentType, { fileName: string; sampleText: 
   }
 };
 
+
+type TextSource = NonNullable<UserDocument["textSource"]>;
+
+const TEXT_SOURCE_LABEL: Record<TextSource, string> = {
+  extracted_from_text_file: "Read from text file",
+  typed_by_user: "Typed by user",
+  synthetic_demo: "Synthetic sample"
+};
+
+const isTextFile = (file: File) =>
+  file.type.startsWith("text") || /\.(txt|json|csv)$/i.test(file.name);
+
 export default function DocumentsPage() {
   const { documents, currentOrg, addDocument, deleteDocument, schemes, getOrgDocumentReadiness } = useApp();
   const [selectedDocType, setSelectedDocType] = useState<DocumentType>("GSTIN_CERTIFICATE");
-  const [fileNameInput, setFileNameInput] = useState(CERTIFICATE_PRESETS["GSTIN_CERTIFICATE"].fileName);
-  const [ocrTextInput, setOcrTextInput] = useState(CERTIFICATE_PRESETS["GSTIN_CERTIFICATE"].sampleText);
+  const [fileNameInput, setFileNameInput] = useState("");
+  const [fileSize, setFileSize] = useState(0);
+  const [ocrTextInput, setOcrTextInput] = useState("");
+  const [textSource, setTextSource] = useState<TextSource>("typed_by_user");
+  const [fileNotice, setFileNotice] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [selectedDocForInspect, setSelectedDocForInspect] = useState<UserDocument | null>(null);
   const [uploadSuccessAlert, setUploadSuccessAlert] = useState<string | null>(null);
@@ -97,11 +116,16 @@ export default function DocumentsPage() {
 
   const handleDocTypeChange = (type: DocumentType) => {
     setSelectedDocType(type);
-    const preset = CERTIFICATE_PRESETS[type];
-    if (preset) {
-      setFileNameInput(preset.fileName);
-      setOcrTextInput(preset.sampleText);
-    }
+    // Do not pre-fill sample text: the user must supply the certificate's real text.
+  };
+
+  const loadSyntheticSample = () => {
+    const preset = CERTIFICATE_PRESETS[selectedDocType];
+    setOcrTextInput(preset.sampleText);
+    setFileNameInput(`SAMPLE_${preset.fileName}`);
+    setFileSize(0);
+    setTextSource("synthetic_demo");
+    setFileNotice("Loaded a synthetic sample with a fictional organisation. It will be saved as a Synthetic demo document.");
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -109,93 +133,82 @@ export default function DocumentsPage() {
     if (!file) return;
 
     setFileNameInput(file.name);
-    setIsScanning(true);
+    setFileSize(file.size);
+    setUploadErrorAlert(null);
 
+    if (!isTextFile(file)) {
+      // No OCR: we cannot read scanned PDFs or images. Say so instead of inventing text.
+      setOcrTextInput("");
+      setTextSource("typed_by_user");
+      setFileNotice(
+        "GrantPulse cannot read text from PDFs or images (there is no OCR). Type the registration number and name exactly as printed on the certificate below."
+      );
+      return;
+    }
+
+    setIsScanning(true);
     const reader = new FileReader();
     reader.onload = (event) => {
-      const content = event.target?.result as string;
-      // If it's a text-based file or has readable string, use it; otherwise auto-compose OCR text with company name
-      const isReadable = content && content.length > 50 && !content.includes("\x00");
-      if (isReadable) {
-        setOcrTextInput(content.slice(0, 1000));
-      } else {
-        // Compose realistic text matching the selected type and current org name
-        const preset = CERTIFICATE_PRESETS[selectedDocType];
-        const composed = preset.sampleText.replace(/VIDYUT MICRO MOBILITY PRIVATE LIMITED|AROGYA RURAL HEALTHCARE TRUST/g, currentOrg.name.toUpperCase());
-        setOcrTextInput(composed);
-      }
+      const content = (event.target?.result as string) || "";
+      setOcrTextInput(content.slice(0, 5000));
+      setTextSource("extracted_from_text_file");
+      setFileNotice(content.trim() ? "Text read from the file. Check it before saving." : "The file contained no text.");
       setIsScanning(false);
     };
-
-    if (file.type.includes("text") || file.name.endsWith(".txt") || file.name.endsWith(".json")) {
-      reader.readAsText(file);
-    } else {
-      reader.readAsDataURL(file);
-    }
+    reader.onerror = () => {
+      setFileNotice("The file could not be read.");
+      setIsScanning(false);
+    };
+    reader.readAsText(file);
   };
 
-  const handleUploadSubmit = async (e: React.FormEvent) => {
+  const handleUploadSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsScanning(true);
     setUploadSuccessAlert(null);
     setUploadErrorAlert(null);
 
-    try {
-      const res = await fetch("/api/ocr/extract", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          docType: selectedDocType,
-          fileName: fileNameInput,
-          content: ocrTextInput,
-          targetOrgName: currentOrg.name
-        })
-      });
+    const name = fileNameInput || `${selectedDocType}_typed_details`;
+    const nameCheck = processDocumentOcr(selectedDocType, name, ocrTextInput, currentOrg.name, fileSize);
+    const result = addDocument(selectedDocType, name, ocrTextInput, { fileSize, textSource });
+    const label = selectedDocType.replace(/_/g, " ");
 
-      const data = await res.json();
-      const extraction = data.extraction;
-
-      const result = addDocument(selectedDocType, fileNameInput, ocrTextInput);
-      if (result.success) {
-        setUploadSuccessAlert(`✓ Verified & Vaulted: ${selectedDocType.replace(/_/g, ' ')} for ${currentOrg.name}! ID: ${result.document.ocrExtractedData?.extractedId || extraction?.extractedId || "VERIFIED"}`);
-        setTimeout(() => setUploadSuccessAlert(null), 5000);
-      } else {
-        setUploadErrorAlert(`Verification Failed: ${result.error || "Document does not match statutory pattern. File was rejected and not stored in vault."}`);
-      }
-    } catch (err: any) {
-      const result = addDocument(selectedDocType, fileNameInput, ocrTextInput);
-      if (result.success) {
-        setUploadSuccessAlert(`✓ Verified: ${selectedDocType.replace(/_/g, ' ')}`);
-        setTimeout(() => setUploadSuccessAlert(null), 5000);
-      } else {
-        setUploadErrorAlert(`Verification Failed: ${result.error || "File could not be verified."}`);
-      }
-    } finally {
-      setIsScanning(false);
+    if (result.success) {
+      const warnings = nameCheck.errors.filter(err => err.startsWith("Warning"));
+      setUploadSuccessAlert(
+        `Format check passed for ${label}${result.document.ocrExtractedData?.extractedId ? ` (${result.document.ocrExtractedData.extractedId})` : ""}. ` +
+        `This only confirms the number's format, not that it is genuine or active.` +
+        (warnings.length ? ` ${warnings.join(" ")}` : "")
+      );
+      setOcrTextInput("");
+      setFileNameInput("");
+      setFileSize(0);
+      setTextSource("typed_by_user");
+      setFileNotice(null);
+    } else {
+      setUploadErrorAlert(`Not saved: ${result.error || "the expected number format was not found."}`);
     }
   };
 
   return (
-    <div className="max-w-[1600px] mx-auto px-6 md:px-8 py-8 space-y-8 font-sans">
+    <div className="page space-y-8">
       {/* Header Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--rule)] pb-6">
         <div>
-          <div className="font-mono text-[11px] tracking-widest uppercase text-[var(--stamp)] mb-1 flex items-center gap-2 font-semibold">
-            <span className="w-2 h-2 rounded-full bg-[var(--stamp)] animate-pulse"></span>
-            Pillar D · Document Audit &amp; OCR Regex Pipeline
+          <div className="eyebrow mb-1">
+            Documents
           </div>
-          <h1 className="text-3xl font-serif font-bold text-[var(--ink)] tracking-tight">
-            Regulatory Document Vault
+          <h1 className="page-title">
+            Your documents
           </h1>
-          <p className="text-sm text-[var(--ink-soft)] mt-1 max-w-3xl">
-            Upload statutory certificates once. GrantPulse parses OCR streams, verifies Indian regulatory regex patterns (GSTIN, PAN, Udyam, 12A/80G, CSR-1, FCRA), and computes scheme document readiness in real time.
+          <p className="page-lede mt-2">
+            Record your registration certificates once. GrantPulse checks that each registration number has the right format (GSTIN, PAN, Udyam, 12A/80G, CSR-1, FCRA) and shows which scheme documents are still missing. It does not confirm numbers with the issuing authority, cannot read scanned PDFs or images, and does not store the file itself yet.
           </p>
         </div>
 
-        <div className="p-3 bg-[var(--paper-deep)] border border-[var(--rule)] rounded font-mono text-xs flex items-center gap-3">
+        <div className="p-3 bg-[var(--paper-deep)] border border-[var(--rule)] rounded text-xs flex items-center gap-3">
           <Building2 className="w-4 h-4 text-[var(--stamp)]" />
           <div>
-            <div className="text-[10px] text-[var(--ink-soft)] uppercase">Active Applicant Profile:</div>
+            <div className="text-[11px] text-[var(--ink-soft)] ">Active Applicant Profile:</div>
             <div className="font-bold text-[var(--ink)] truncate max-w-[220px]">{currentOrg.name}</div>
           </div>
         </div>
@@ -203,7 +216,7 @@ export default function DocumentsPage() {
 
       {/* Upload Notification Alerts */}
       {uploadSuccessAlert && (
-        <div className="p-4 bg-[var(--verified-bg)] border border-[var(--verified)] text-[var(--verified)] text-xs font-mono rounded flex items-center justify-between shadow-sm animate-fade-in">
+        <div className="p-4 bg-[var(--verified-bg)] border border-[var(--verified)] text-[var(--verified)] text-xs rounded flex items-center justify-between shadow-sm animate-fade-in">
           <div className="flex items-center gap-2 font-semibold">
             <CheckCircle2 className="w-4 h-4 text-[var(--verified)]" />
             <span>{uploadSuccessAlert}</span>
@@ -215,7 +228,7 @@ export default function DocumentsPage() {
       )}
 
       {uploadErrorAlert && (
-        <div className="p-4 bg-red-100 border border-red-300 text-red-800 text-xs font-mono rounded flex items-center justify-between shadow-sm animate-fade-in">
+        <div className="p-4 bg-red-100 border border-red-300 text-red-800 text-xs rounded flex items-center justify-between shadow-sm animate-fade-in">
           <div className="flex items-center gap-2 font-semibold">
             <XCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
             <span>{uploadErrorAlert}</span>
@@ -229,26 +242,26 @@ export default function DocumentsPage() {
       {/* Main Grid: Upload Scanner (Left) & Document Vault Matrix (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
-        {/* LEFT: File Upload & Live OCR Scanner */}
+        {/* LEFT: Add a certificate */}
         <div className="lg:col-span-5 bg-[var(--paper-deep)] border border-[var(--rule)] rounded p-6 space-y-5 shadow-xs">
-          <div className="border-b border-[var(--rule)] pb-3 flex items-center justify-between font-mono">
-            <h2 className="text-xs uppercase font-bold text-[var(--ink)] flex items-center gap-2">
+          <div className="border-b border-[var(--rule)] pb-3 flex items-center justify-between ">
+            <h2 className="text-xs font-bold text-[var(--ink)] flex items-center gap-2">
               <Upload className="w-4 h-4 text-[var(--stamp)]" />
-              <span>Certificate Scanner &amp; OCR Engine</span>
+              <span>Add a certificate</span>
             </h2>
-            <span className="text-[10px] text-[var(--verified)] font-bold">● OCR READY</span>
+            <span className="text-[11px] text-[var(--ink-soft)] font-bold">Format check only · no OCR</span>
           </div>
 
           <form onSubmit={handleUploadSubmit} className="space-y-4 text-xs">
             {/* Document Type Dropdown */}
             <div>
-              <label className="block font-semibold text-[var(--ink)] mb-1 font-mono text-[11px]">
-                1. SELECT COMPLIANCE CERTIFICATE TYPE:
+              <label className="block font-semibold text-[var(--ink)] mb-1 text-xs">
+                Certificate type
               </label>
               <select
                 value={selectedDocType}
                 onChange={(e) => handleDocTypeChange(e.target.value as DocumentType)}
-                className="w-full bg-[var(--paper)] border border-[var(--rule)] px-3 py-2 text-[var(--ink)] font-mono text-xs rounded focus:outline-none focus:ring-1 focus:ring-[var(--stamp)] cursor-pointer"
+                className="w-full bg-[var(--paper)] border border-[var(--rule)] px-3 py-2 text-[var(--ink)] text-xs rounded focus:outline-none focus:ring-1 focus:ring-[var(--stamp)] cursor-pointer"
               >
                 {Object.keys(CERTIFICATE_PRESETS).map(type => (
                   <option key={type} value={type}>
@@ -256,25 +269,25 @@ export default function DocumentsPage() {
                   </option>
                 ))}
               </select>
-              <p className="text-[10px] font-mono text-[var(--ink-soft)] mt-1">
+              <p className="text-[11px] text-[var(--ink-soft)] mt-1">
                 {CERTIFICATE_PRESETS[selectedDocType]?.desc}
               </p>
             </div>
 
             {/* Drag and Drop Zone */}
             <div>
-              <label className="block font-semibold text-[var(--ink)] mb-1 font-mono text-[11px]">
-                2. UPLOAD FILE (.PDF, .PNG, .JPG):
+              <label className="block font-semibold text-[var(--ink)] mb-1 text-xs">
+                File (optional — text is read only from .txt, .json or .csv)
               </label>
               <label className="border-2 border-dashed border-[var(--rule)] hover:border-[var(--stamp)] bg-[var(--paper)] rounded p-5 flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors group">
                 <Upload className="w-6 h-6 text-[var(--ink-soft)] group-hover:text-[var(--stamp)] transition-colors" />
-                <div className="text-center font-mono text-[11px]">
+                <div className="text-center text-xs">
                   <span className="font-bold text-[var(--ink)]">Click to browse</span> or drag &amp; drop certificate
-                  <div className="text-[10px] text-[var(--ink-soft)] mt-0.5">Selected: {fileNameInput}</div>
+                  <div className="text-[11px] text-[var(--ink-soft)] mt-0.5">Selected: {fileNameInput || "none"}</div>
                 </div>
                 <input
                   type="file"
-                  accept=".pdf,.png,.jpg,.jpeg,.txt,.json"
+                  accept=".pdf,.png,.jpg,.jpeg,.txt,.json,.csv"
                   className="hidden"
                   onChange={handleFileUpload}
                 />
@@ -283,54 +296,52 @@ export default function DocumentsPage() {
 
             {/* Scanned OCR Text Stream */}
             <div>
-              <div className="flex items-center justify-between mb-1 font-mono text-[11px]">
+              <div className="flex items-center justify-between mb-1 text-xs">
                 <label className="font-semibold text-[var(--ink)]">
-                  3. VERIFIED OCR TEXT STREAM / METADATA PAYLOAD:
+                  Certificate text to check · {TEXT_SOURCE_LABEL[textSource].toLowerCase()}
                 </label>
                 <button
                   type="button"
-                  onClick={() => {
-                    const preset = CERTIFICATE_PRESETS[selectedDocType];
-                    setOcrTextInput(
-                      preset.sampleText
-                        .replace(/VIDYUT MICRO MOBILITY PRIVATE LIMITED/g, currentOrg.name.toUpperCase())
-                        .replace(/AROGYA RURAL HEALTHCARE TRUST/g, currentOrg.name.toUpperCase())
-                        .replace(/GREENROOTS AGRO FOUNDATION/g, currentOrg.name.toUpperCase())
-                    );
-                  }}
-                  className="text-[10px] text-[var(--ink-soft)] hover:text-[var(--stamp)] hover:underline flex items-center gap-1 font-medium transition-colors"
-                  title="Load standard regulatory template format"
+                  onClick={loadSyntheticSample}
+                  className="text-[11px] text-[var(--ink-soft)] hover:text-[var(--stamp)] hover:underline flex items-center gap-1 font-medium transition-colors"
+                  title="Fill in a fictional sample certificate for demos. Saved documents are labelled Synthetic demo."
                 >
                   <Sparkles className="w-3 h-3 text-[var(--stamp)]" />
-                  <span>Load Standard Template</span>
+                  <span>Load synthetic sample</span>
                 </button>
               </div>
 
               <textarea
                 value={ocrTextInput}
-                onChange={(e) => setOcrTextInput(e.target.value)}
-                placeholder="Upload certificate above to automatically extract text stream, or paste government-issued certificate details..."
+                onChange={(e) => {
+                  setOcrTextInput(e.target.value);
+                  if (textSource !== "synthetic_demo") setTextSource("typed_by_user");
+                }}
+                placeholder="Type or paste the certificate details, e.g. the registration number and the organisation name as printed."
                 rows={5}
-                className="w-full bg-[var(--paper)] border border-[var(--rule)] p-3 text-[var(--ink)] font-mono text-[11px] leading-relaxed rounded focus:outline-none focus:ring-1 focus:ring-[var(--stamp)] shadow-inner"
+                className="w-full bg-[var(--paper)] border border-[var(--rule)] p-3 text-[var(--ink)] text-xs leading-relaxed rounded focus:outline-none focus:ring-1 focus:ring-[var(--stamp)] shadow-inner"
                 required
               />
+              {fileNotice && (
+                <p className="text-[11px] text-[var(--pending)] mt-1 leading-relaxed">{fileNotice}</p>
+              )}
             </div>
 
             {/* Submit Button */}
             <button
               type="submit"
               disabled={isScanning || !ocrTextInput.trim()}
-              className="w-full py-2.5 bg-[var(--ink)] hover:bg-[#2D4A3E] text-[var(--paper)] font-mono text-xs font-bold rounded flex items-center justify-center gap-2 transition-colors disabled:opacity-50 shadow-sm"
+              className="w-full py-2.5 bg-[var(--ink)] hover:bg-[var(--ink-hover)] text-[var(--paper)] text-xs font-bold rounded flex items-center justify-center gap-2 transition-colors disabled:opacity-50 shadow-sm"
             >
               {isScanning ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin text-[var(--stamp)]" />
-                  <span>Scanning &amp; Verifying OCR Patterns...</span>
+                  <span>Reading file...</span>
                 </>
               ) : (
                 <>
                   <ShieldCheck className="w-4 h-4 text-[var(--stamp)]" />
-                  <span>PARSE OCR &amp; VERIFY IN VAULT</span>
+                  <span>Check format &amp; save</span>
                 </>
               )}
             </button>
@@ -345,14 +356,14 @@ export default function DocumentsPage() {
             <div className="flex items-center justify-between border-b border-[var(--rule)] pb-3">
               <div>
                 <h3 className="font-serif font-bold text-lg text-[var(--ink)]">
-                  Vaulted Certificates ({orgDocs.length})
+                  Saved Certificates ({orgDocs.length})
                 </h3>
-                <p className="text-xs text-[var(--ink-soft)] font-mono">
-                  Cryptographically audited registration documents for {currentOrg.name}
+                <p className="text-xs text-[var(--ink-soft)] ">
+                  Certificates for {currentOrg.name} whose number format was found. Not confirmed with the issuing authority.
                 </p>
               </div>
-              <span className="px-2 py-0.5 bg-[var(--verified-bg)] text-[var(--verified)] border border-[var(--verified)]/30 text-[11px] font-mono font-bold rounded">
-                {orgDocs.filter(d => d.verificationStatus === "VERIFIED").length} Verified
+              <span className="pill pill-ok flex-shrink-0">
+                {orgDocs.filter(d => d.verificationStatus === "VERIFIED").length} Format OK
               </span>
             </div>
 
@@ -368,27 +379,29 @@ export default function DocumentsPage() {
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className={cn(
-                          "px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase",
+                          "px-2 py-0.5 rounded text-[11px] font-bold ",
                           isVerified 
                             ? "bg-[var(--verified-bg)] text-[var(--verified)] border border-[var(--verified)]/30" 
                             : "bg-[var(--pending-bg)] text-[var(--pending)] border border-[var(--pending)]/30"
                         )}>
-                          {doc.verificationStatus}
+                          {documentStatusLabel(doc.verificationStatus)}
                         </span>
-                        <span className="font-mono text-[11px] text-[var(--ink-soft)]">{doc.fileName}</span>
+                        {doc.textSource === "synthetic_demo" && <SourceBadge source="synthetic_demo" />}
+                        <span className="text-xs text-[var(--ink-soft)]">{doc.fileName}</span>
                       </div>
 
                       <h4 className="font-serif font-bold text-sm text-[var(--ink)]">
                         {doc.docType.replace(/_/g, ' ')}
                       </h4>
 
-                      <div className="font-mono text-[11px] text-[var(--ink-soft)] flex items-center gap-3">
+                      <div className="text-xs text-[var(--ink-soft)] flex items-center gap-3">
                         {doc.ocrExtractedData?.extractedId && (
-                          <span className="font-semibold text-[var(--ink)] bg-[var(--paper-deep)] px-1.5 py-0.2 rounded border border-[var(--rule)]/60">
-                            ID: {doc.ocrExtractedData.extractedId}
+                          <span className="font-mono font-semibold text-[var(--ink)] bg-[var(--paper)] px-1.5 py-0.5 rounded border border-[var(--rule)]">
+                            {doc.ocrExtractedData.extractedId}
                           </span>
                         )}
-                        <span>Uploaded: {formatDate(doc.uploadedAt)}</span>
+                        <span>Added: {formatDate(doc.uploadedAt)}</span>
+                        {doc.textSource && <span>{TEXT_SOURCE_LABEL[doc.textSource]}</span>}
                       </div>
                     </div>
 
@@ -396,16 +409,16 @@ export default function DocumentsPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedDocForInspect(doc)}
-                        className="px-3 py-1.5 bg-[var(--paper-deep)] hover:bg-[var(--paper)] text-[var(--ink)] border border-[var(--rule)] hover:border-[var(--ink)] font-mono text-xs rounded flex items-center gap-1.5 cursor-pointer transition-colors"
+                        className="px-3 py-1.5 bg-[var(--paper-deep)] hover:bg-[var(--paper)] text-[var(--ink)] border border-[var(--rule)] hover:border-[var(--ink)] text-xs rounded flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <Eye className="w-3.5 h-3.5 text-[var(--stamp)]" />
-                        <span>Inspect Dossier</span>
+                        <span>Details</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => deleteDocument(doc.id)}
-                        className="px-2.5 py-1.5 text-xs font-mono text-[var(--stamp)] hover:bg-[var(--stamp)]/10 border border-transparent hover:border-[var(--stamp)]/30 rounded flex items-center gap-1 cursor-pointer transition-colors"
+                        className="px-2.5 py-1.5 text-xs text-[var(--stamp)] hover:bg-[var(--stamp)]/10 border border-transparent hover:border-[var(--stamp)]/30 rounded flex items-center gap-1 cursor-pointer transition-colors"
                         title="Delete certificate from vault"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -417,8 +430,8 @@ export default function DocumentsPage() {
               })}
 
               {orgDocs.length === 0 && (
-                <div className="p-8 border border-dashed border-[var(--rule)] text-center font-mono text-xs text-[var(--ink-soft)] rounded">
-                  No documents in vault for this organization. Upload a certificate on the left.
+                <div className="p-8 border border-dashed border-[var(--rule)] text-center text-xs text-[var(--ink-soft)] rounded">
+                  No documents saved for this organisation yet. Add a certificate on the left.
                 </div>
               )}
             </div>
@@ -429,15 +442,15 @@ export default function DocumentsPage() {
             <div className="flex items-center justify-between border-b border-[var(--rule)] pb-3">
               <div>
                 <h3 className="font-serif font-bold text-lg text-[var(--ink)]">
-                  Scheme Document Readiness Matrix
+                  Document Checklist by Scheme
                 </h3>
-                <p className="text-xs text-[var(--ink-soft)] font-mono">
-                  Live evaluation of mandatory compliance requirements across active grant schemes
+                <p className="text-xs text-[var(--ink-soft)] ">
+                  Share of each scheme&apos;s mandatory documents that you have saved with a valid number format
                 </p>
               </div>
               <Link
                 href="/schemes"
-                className="text-xs font-mono text-[var(--stamp)] hover:underline font-bold flex items-center gap-1"
+                className="text-xs text-[var(--stamp)] hover:underline font-bold flex items-center gap-1"
               >
                 <span>Grant Catalog</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -455,11 +468,11 @@ export default function DocumentsPage() {
                       <h4 className="font-serif font-bold text-sm text-[var(--ink)]">
                         {scheme.title}
                       </h4>
-                      <div className="font-mono text-xs font-bold flex items-center gap-2">
+                      <div className="text-xs font-bold flex items-center gap-2">
                         <span className={isReady ? "text-[var(--verified)]" : "text-[var(--pending)]"}>
-                          {readiness.score}% Readiness
+                          {readiness.score}% of mandatory docs
                         </span>
-                        <span className="text-[10px] text-[var(--ink-soft)] font-normal">
+                        <span className="text-[11px] text-[var(--ink-soft)] font-normal">
                           ({readiness.mandatoryVerified}/{readiness.mandatoryTotal} docs)
                         </span>
                       </div>
@@ -471,7 +484,7 @@ export default function DocumentsPage() {
                         className={cn(
                           "h-full transition-all duration-500",
                           readiness.score === 100 ? "bg-[var(--verified)]" :
-                          readiness.score >= 60 ? "bg-[#3F6B52]" : "bg-[var(--pending)]"
+                          readiness.score >= 60 ? "bg-[var(--verified)]" : "bg-[var(--pending)]"
                         )}
                         style={{ width: `${readiness.score}%` }}
                       />
@@ -479,7 +492,7 @@ export default function DocumentsPage() {
 
                     {/* Missing requirements tag */}
                     {readiness.missingMandatory.length > 0 ? (
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px] font-mono text-[var(--stamp)]">
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-[var(--stamp)]">
                         <span className="font-semibold">Missing:</span>
                         {readiness.missingMandatory.map(m => (
                           <span key={m.docType} className="px-1.5 py-0.2 bg-[var(--paper-deep)] border border-[var(--rule)] rounded text-[var(--ink)]">
@@ -488,9 +501,9 @@ export default function DocumentsPage() {
                         ))}
                       </div>
                     ) : (
-                      <div className="text-[10px] font-mono text-[var(--verified)] font-bold pt-1 flex items-center gap-1">
+                      <div className="text-[11px] text-[var(--verified)] font-bold pt-1 flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>All mandatory documents verified. Ready for Co-Pilot submission!</span>
+                        <span>All mandatory documents saved (format checked). Review originals before applying.</span>
                       </div>
                     )}
                   </div>
@@ -498,8 +511,8 @@ export default function DocumentsPage() {
               })}
 
               {schemes.length === 0 && (
-                <div className="p-8 border border-dashed border-[var(--rule)] text-center font-mono text-xs text-[var(--ink-soft)] rounded">
-                  No active schemes found in catalog. Ingest schemes from official portals to evaluate document readiness.
+                <div className="p-8 border border-dashed border-[var(--rule)] text-center text-xs text-[var(--ink-soft)] rounded">
+                  No schemes in the catalog.
                 </div>
               )}
             </div>
@@ -509,9 +522,9 @@ export default function DocumentsPage() {
       </div>
 
       {/* Lifecycle Flow Action Banner */}
-      <div className="p-5 bg-[#E6DFD0] border border-[#22271F]/20 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 font-mono">
+      <div className="p-5 bg-[var(--paper)] border border-[var(--ink)]/20 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 ">
         <div className="space-y-1 text-center md:text-left">
-          <div className="text-[10px] tracking-widest uppercase text-[var(--stamp)] font-bold flex items-center justify-center md:justify-start gap-1.5">
+          <div className="text-[11px] text-[var(--stamp)] font-bold flex items-center justify-center md:justify-start gap-1.5">
             <span>Next Stage of Grant Application</span>
             <span>&rarr;</span>
           </div>
@@ -519,14 +532,14 @@ export default function DocumentsPage() {
             Ready to find matching government &amp; CSR grants?
           </div>
           <p className="text-xs text-[var(--ink-soft)]">
-            Your uploaded documents will be evaluated against AST boolean criteria and Zod eligibility rules.
+            Your organisation profile is checked against each scheme&apos;s eligibility rules, with the reasoning shown.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <Link
             href="/schemes"
-            className="px-5 py-2.5 bg-[var(--ink)] hover:bg-[#2D4A3E] text-[var(--paper)] text-xs font-mono font-bold rounded-lg transition-all shadow-sm flex items-center gap-2"
+            className="px-5 py-2.5 bg-[var(--ink)] hover:bg-[var(--ink-hover)] text-[var(--paper)] text-xs font-bold rounded-lg transition-all shadow-sm flex items-center gap-2"
           >
             <span>Advance to Step 2: Grant Discovery &amp; Match</span>
             <ArrowRight className="w-4 h-4" />
@@ -544,9 +557,9 @@ export default function DocumentsPage() {
                 <span className="seal">GP</span>
                 <div>
                   <h3 className="font-bold serif text-base text-[var(--ink)]">
-                    Certificate Inspection Dossier
+                    Document details
                   </h3>
-                  <div className="font-mono text-[10px] text-[var(--ink-soft)]">{selectedDocForInspect.id} · {selectedDocForInspect.fileName}</div>
+                  <div className="font-mono text-[11px] text-[var(--ink-soft)]">{selectedDocForInspect.id} · {selectedDocForInspect.fileName}</div>
                 </div>
               </div>
               <button 
@@ -560,36 +573,36 @@ export default function DocumentsPage() {
             {/* Modal Content */}
             <div className="flex-1 overflow-y-auto p-6 space-y-5">
               {/* Certificate Summary Card */}
-              <div className="p-4 bg-[var(--paper-deep)] border border-[var(--rule)] rounded space-y-3 font-mono">
+              <div className="p-4 bg-[var(--paper-deep)] border border-[var(--rule)] rounded space-y-3 ">
                 <div className="flex items-center justify-between border-b border-[var(--rule)]/60 pb-2">
-                  <span className="text-[11px] text-[var(--ink-soft)] uppercase">Document Type:</span>
+                  <span className="text-xs text-[var(--ink-soft)] ">Document Type:</span>
                   <span className="font-bold text-[var(--ink)] text-sm">{selectedDocForInspect.docType.replace(/_/g, ' ')}</span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 text-[11px]">
+                <div className="grid grid-cols-2 gap-4 text-xs">
                   <div>
-                    <span className="text-[var(--ink-soft)]">Extracted Identifier:</span>
+                    <span className="text-[var(--ink-soft)]">Number found in text:</span>
                     <div className="font-bold text-[var(--stamp)] text-xs mt-0.5">
                       {selectedDocForInspect.ocrExtractedData?.extractedId || "N/A"}
                     </div>
                   </div>
 
                   <div>
-                    <span className="text-[var(--ink-soft)]">OCR Confidence Score:</span>
-                    <div className="font-bold text-[var(--verified)] text-xs mt-0.5">
-                      {selectedDocForInspect.ocrExtractedData?.confidenceScore || 96}% High Reliability
+                    <span className="text-[var(--ink-soft)]">Format check:</span>
+                    <div className="font-bold text-[var(--ink)] text-xs mt-0.5">
+                      {documentStatusLabel(selectedDocForInspect.verificationStatus)}
                     </div>
                   </div>
 
                   <div>
-                    <span className="text-[var(--ink-soft)]">Target Entity Cross-Match:</span>
+                    <span className="text-[var(--ink-soft)]">Text source:</span>
                     <div className="font-bold text-[var(--ink)] text-xs mt-0.5 truncate">
-                      {currentOrg.name}
+                      {selectedDocForInspect.textSource ? TEXT_SOURCE_LABEL[selectedDocForInspect.textSource] : "Not recorded"}
                     </div>
                   </div>
 
                   <div>
-                    <span className="text-[var(--ink-soft)]">Verification Timestamp:</span>
+                    <span className="text-[var(--ink-soft)]">Checked on:</span>
                     <div className="font-bold text-[var(--ink)] text-xs mt-0.5">
                       {formatDate(selectedDocForInspect.uploadedAt)}
                     </div>
@@ -598,21 +611,24 @@ export default function DocumentsPage() {
               </div>
 
               {/* Regulatory Pattern Details */}
-              <div className="p-4 bg-white/40 border border-[var(--rule)] rounded space-y-2 font-mono text-[11px]">
+              <div className="p-4 bg-white/40 border border-[var(--rule)] rounded space-y-2 text-xs">
                 <div className="font-bold text-[var(--ink)] flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-[var(--verified)]" />
-                  <span>Indian Regulatory Regex Syntax Rule</span>
+                  <span>Format rule that was checked</span>
                 </div>
                 <div className="text-[var(--ink-soft)]">
-                  {INDIAN_REG_REGEXES[selectedDocForInspect.docType]?.description || "Standard statutory certificate format"}
+                  {INDIAN_REG_REGEXES[selectedDocForInspect.docType]?.description || "No format rule for this document type"}
+                </div>
+                <div className="text-[var(--ink-soft)] pt-1">
+                  A matching format does not prove the number is genuine or currently active. The original file is not stored by GrantPulse.
                 </div>
               </div>
 
               {/* Raw OCR Text Snippet */}
-              <div className="space-y-1.5 font-mono">
-                <div className="text-[11px] font-bold text-[var(--ink)] uppercase">Raw Scanned OCR Text Stream:</div>
-                <div className="p-3 bg-[var(--paper-deep)] border border-[var(--rule)] rounded text-[11px] text-[var(--ink)] leading-relaxed max-h-40 overflow-y-auto whitespace-pre-wrap shadow-inner">
-                  {selectedDocForInspect.ocrExtractedData?.rawTextSnippet || "No raw text stream stored."}
+              <div className="space-y-1.5 ">
+                <div className="text-xs font-bold text-[var(--ink)] ">Text that was checked:</div>
+                <div className="p-3 bg-[var(--paper)] border border-[var(--rule)] rounded-lg font-mono text-xs text-[var(--ink)] leading-relaxed max-h-40 overflow-y-auto whitespace-pre-wrap">
+                  {selectedDocForInspect.ocrExtractedData?.rawTextSnippet || "No text stored."}
                 </div>
               </div>
             </div>
@@ -625,7 +641,7 @@ export default function DocumentsPage() {
                   deleteDocument(selectedDocForInspect.id);
                   setSelectedDocForInspect(null);
                 }}
-                className="px-3 py-1.5 bg-red-100 hover:bg-red-200 text-red-800 border border-red-300 font-mono text-xs font-bold rounded flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="px-3 py-1.5 bg-red-100 hover:bg-red-200 text-red-800 border border-red-300 text-xs font-bold rounded flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5 text-red-600" />
                 <span>Delete from Vault</span>
@@ -636,7 +652,7 @@ export default function DocumentsPage() {
                 onClick={() => setSelectedDocForInspect(null)}
                 className="btn-ink text-xs py-1.5 px-4"
               >
-                Close Dossier
+                Close
               </button>
             </div>
           </div>

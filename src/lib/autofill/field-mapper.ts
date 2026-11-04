@@ -43,6 +43,17 @@ function matchClosestOption(targetValue: string, options: string[]): string {
   return options[0];
 }
 
+/**
+ * Leave a field for the applicant. Used whenever the profile has no real value:
+ * the mapper must never invent registration numbers, contacts, figures or declarations.
+ */
+function needsApplicant(field: FormFieldDefinition, suggestion: string) {
+  return {
+    mapped: null,
+    unmapped: { field, reason: "requires_manual_input" as const, suggestion }
+  };
+}
+
 export function mapFormField(
   field: FormFieldDefinition,
   ctx: MappingContext
@@ -118,7 +129,8 @@ export function mapFormField(
     normLabel.includes("mca registration") ||
     normLabel.includes("csr registration number")
   ) {
-    const val = org.complianceFlags.csr1Number || "CSR00049281";
+    const val = org.complianceFlags.csr1Number;
+    if (!val) return needsApplicant(field, "No CSR-1 registration number in the profile. Enter it yourself.");
     return {
       mapped: {
         field,
@@ -138,7 +150,8 @@ export function mapFormField(
     normLabel.includes("12ab") ||
     normLabel.includes("form 10ac 12a")
   ) {
-    const val = org.complianceFlags.reg12ANumber || "AABTA4921KE20214";
+    const val = org.complianceFlags.reg12ANumber;
+    if (!val) return needsApplicant(field, "No 12A/12AB registration number in the profile. Enter it yourself.");
     return {
       mapped: {
         field,
@@ -158,7 +171,8 @@ export function mapFormField(
     normLabel.includes("donor tax exemption") ||
     normLabel.includes("form 10ac 80g")
   ) {
-    const val = org.complianceFlags.reg80GNumber || "AABTA4921KG20218";
+    const val = org.complianceFlags.reg80GNumber;
+    if (!val) return needsApplicant(field, "No 80G registration number in the profile. Enter it yourself.");
     return {
       mapped: {
         field,
@@ -178,7 +192,8 @@ export function mapFormField(
     normLabel.includes("ngo darpan") ||
     normLabel.includes("niti aayog")
   ) {
-    const val = org.complianceFlags.ngoDarpanId || "MH/2021/0289141";
+    const val = org.complianceFlags.ngoDarpanId;
+    if (!val) return needsApplicant(field, "No NGO Darpan ID in the profile. Enter it yourself.");
     return {
       mapped: {
         field,
@@ -198,7 +213,8 @@ export function mapFormField(
     normLabel.includes("pan") ||
     normLabel.includes("permanent account number")
   ) {
-    const val = org.complianceFlags.pan || "AAACG0567K";
+    const val = org.complianceFlags.pan;
+    if (!val) return needsApplicant(field, "No PAN in the profile. Enter it yourself.");
     return {
       mapped: {
         field,
@@ -218,7 +234,8 @@ export function mapFormField(
     normLabel.includes("gst number") ||
     normLabel.includes("gst registration")
   ) {
-    const val = org.complianceFlags.gstin || (org.complianceFlags.hasGstin ? "27AAATA4921K1Z9" : "Not Applicable");
+    const val = org.complianceFlags.gstin || (org.complianceFlags.hasGstin ? "" : "Not Applicable");
+    if (!val) return needsApplicant(field, "The profile says you have a GSTIN but does not record it. Enter it yourself.");
     return {
       mapped: {
         field,
@@ -238,7 +255,8 @@ export function mapFormField(
     normLabel.includes("msme tier") ||
     normLabel.includes("msme registration")
   ) {
-    const val = org.complianceFlags.udyamNumber || (org.complianceFlags.hasUdyam ? "UDYAM-KR-03-0048192" : "Exempt Non-Profit");
+    const val = org.complianceFlags.udyamNumber || (org.complianceFlags.hasUdyam ? "" : "Not Applicable");
+    if (!val) return needsApplicant(field, "The profile says you have Udyam registration but does not record the number. Enter it yourself.");
     return {
       mapped: {
         field,
@@ -284,18 +302,7 @@ export function mapFormField(
     normLabel.includes("project lead") ||
     normLabel.includes("full name")
   ) {
-    const val = "Authorized Signatory Officer";
-    return {
-      mapped: {
-        field,
-        sourceKey: "officer_name",
-        sourceCategory: "org_profile",
-        fillValue: val,
-        displayValue: val,
-        confidenceScore: 0.88
-      },
-      unmapped: null
-    };
+    return needsApplicant(field, "The profile does not store a contact person / signatory name. Enter it yourself.");
   }
 
   // 13. Official Email Address
@@ -304,7 +311,8 @@ export function mapFormField(
     normLabel.includes("mail id") ||
     normLabel.includes("contact email")
   ) {
-    const val = org.contactEmail || "projects@grantpulse.org";
+    const val = org.contactEmail;
+    if (!val) return needsApplicant(field, "No contact email in the profile. Enter it yourself.");
     return {
       mapped: {
         field,
@@ -348,7 +356,8 @@ export function mapFormField(
     normLabel.includes("thematic area") ||
     normLabel.includes("focus area")
   ) {
-    const sectorVal = org.sector || "Healthcare, WASH & Community Livelihoods";
+    const sectorVal = org.sector;
+    if (!sectorVal) return needsApplicant(field, "No sector in the profile. Choose one yourself.");
     const selectedOption = field.options
       ? matchClosestOption(sectorVal, field.options)
       : sectorVal;
@@ -377,7 +386,8 @@ export function mapFormField(
     normLabel.includes("total cost") ||
     normLabel.includes("amount in inr")
   ) {
-    const amountVal = scheme ? scheme.maxFundingAmount : 8500000;
+    const amountVal = scheme ? scheme.maxFundingAmount : 0;
+    if (!amountVal) return needsApplicant(field, "No funding amount available. Enter the amount you are requesting.");
     const isNumberField = field.elementType === "number";
     const val = isNumberField ? amountVal : `${amountVal}`;
     return {
@@ -387,7 +397,8 @@ export function mapFormField(
         sourceCategory: "computed",
         fillValue: val,
         displayValue: `₹${(amountVal / 100000).toFixed(2)} Lakhs (INR ${amountVal.toLocaleString("en-IN")})`,
-        confidenceScore: 0.95
+        confidenceScore: 0.95,
+        adaptationNote: "Pre-filled with the scheme's stated maximum. Replace it with the amount your budget actually needs."
       },
       unmapped: null
     };
@@ -467,18 +478,7 @@ export function mapFormField(
     normLabel.includes("number of lives") ||
     normLabel.includes("target population")
   ) {
-    const val = field.elementType === "number" ? 14500 : "14,500 Direct Beneficiaries across 40 tribal villages";
-    return {
-      mapped: {
-        field,
-        sourceKey: "dossier.sroiMetrics",
-        sourceCategory: "copilot_proposal",
-        fillValue: val,
-        displayValue: "14,500 Beneficiaries",
-        confidenceScore: 0.89
-      },
-      unmapped: null
-    };
+    return needsApplicant(field, "Beneficiary numbers must come from your own project plan. GrantPulse will not estimate them.");
   }
 
   // 21. Compliance / Legal Self-Declarations (Checkboxes & Radios)
@@ -494,33 +494,18 @@ export function mapFormField(
     normLabel.includes("gfr") ||
     normLabel.includes("conflict of interest")
   ) {
-    const val = field.elementType === "checkbox" ? true : "Yes";
-    return {
-      mapped: {
-        field,
-        sourceKey: "compliance_affirmation",
-        sourceCategory: "computed",
-        fillValue: val,
-        displayValue: "Affirmed (Verified Compliance)",
-        confidenceScore: 0.97
-      },
-      unmapped: null
-    };
+    return needsApplicant(field, "Declarations must be read and accepted by the applicant. GrantPulse never ticks them for you.");
   }
 
   // 22. Document Attachment Uploads (File inputs)
   if (field.elementType === "file") {
     return {
-      mapped: {
+      mapped: null,
+      unmapped: {
         field,
-        sourceKey: "vault_document_link",
-        sourceCategory: "vault_document",
-        fillValue: `https://vault.grantpulse.org/docs/${org.id}/${field.name || 'certificate'}.pdf`,
-        displayValue: `Verified Vault Document Hash (${field.label})`,
-        confidenceScore: 0.82,
-        adaptationNote: "File upload input: Provides encrypted vault download URL or automated file transfer via browser extension."
-      },
-      unmapped: null
+        reason: "file_upload_token_required",
+        suggestion: "Attach the original file yourself. GrantPulse does not store files or upload them to portals."
+      }
     };
   }
 

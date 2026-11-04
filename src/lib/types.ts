@@ -90,15 +90,38 @@ export interface RequiredDocumentDef {
   description: string;
 }
 
+/**
+ * Where a record came from. Every record shown on screen must carry one of these
+ * so users can tell real data from demo data. Never default to 'curated_catalog'
+ * or 'live_sandbox' for data that did not actually come from there.
+ */
+export type DataSource = 'curated_catalog' | 'uploaded_file' | 'live_sandbox' | 'synthetic_demo';
+
+export interface SchemeProvenance {
+  /** Catalog release this entry belongs to (only for curated_catalog). */
+  catalogVersion?: string;
+  /** Official page the entry should be checked against. */
+  sourceUrl?: string;
+  /** ISO date a person last checked this entry against sourceUrl. null = never verified. */
+  lastVerifiedAt: string | null;
+  verifiedBy?: string;
+  /** Known caveats: what was changed, what still needs checking. */
+  notes?: string;
+}
+
 export interface Scheme {
   id: string;
-  sourceType: 'scraped' | 'manual' | 'csv';
+  /** 'scraped' is legacy (rows written by the old fixture "crawler"); treat as unverified curated data. */
+  sourceType: 'curated' | 'manual' | 'csv' | 'scraped';
   sourcePortal: string; // e.g. 'myScheme.gov.in', 'csrxchange.gov.in', 'birac.nic.in'
+  dataSource: DataSource;
+  provenance: SchemeProvenance;
   title: string;
   ministryOrFunder: string;
   description: string;
   grantType: GrantType;
-  maxFundingAmount: number; // in INR
+  /** in INR. 0 means the amount is not stated / varies — never substitute a guess. */
+  maxFundingAmount: number;
   minFundingAmount?: number;
   subsidyPercentage?: number;
   deadline: string;
@@ -165,7 +188,14 @@ export interface UserDocument {
   fileSize: number;
   fileUrl: string;
   uploadedAt: string;
+  /**
+   * Result of an automatic FORMAT check (regex on text the user supplied).
+   * 'VERIFIED' means "the ID pattern was found", NOT that the issuing authority confirmed it.
+   * Use documentStatusLabel() for user-facing text.
+   */
   verificationStatus: 'VERIFIED' | 'FAILED' | 'PENDING_REVIEW';
+  /** How the text that was checked was obtained. */
+  textSource?: 'extracted_from_text_file' | 'typed_by_user' | 'synthetic_demo';
   ocrExtractedData?: {
     extractedId?: string;
     extractedName?: string;
@@ -178,14 +208,27 @@ export interface UserDocument {
   verifiedAt?: string;
 }
 
+export type ExpenseCategory =
+  | 'Capital Equipment'
+  | 'Manpower & Salaries'
+  | 'Testing, Audits & Certification'
+  | 'Travel & Field Operations'
+  | 'Consumables & Supplies'
+  | 'Overheads / Admin';
+
 export interface GrantExpense {
   id: string;
   applicationId: string;
-  category: 'Capital Equipment' | 'Manpower & Salaries' | 'Travel & Field Operations' | 'Consumables & Supplies' | 'Overheads / Admin';
+  category: ExpenseCategory;
   amount: number;
   invoiceNumber: string;
   vendorName: string;
+  /** Link to the voucher in the document vault. Empty string = no voucher attached. */
   invoiceUrl: string;
+  /**
+   * True only when a voucher is attached AND the expense is within its budget head.
+   * GrantPulse does not audit expenses; this is a bookkeeping flag, not a compliance certification.
+   */
   isCompliant: boolean;
   complianceNotes?: string;
   timestamp: string;

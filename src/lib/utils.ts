@@ -65,3 +65,18 @@ export async function calculateSha256(data: string): Promise<string> {
     return Math.abs(hash).toString(16).padStart(64, "0");
   }
 }
+
+/** Funding amount for display. 0 means "not stated" and must not be shown as ₹0 or guessed. */
+export function formatFunding(amount: number, compact: boolean = false): string {
+  if (!amount || amount <= 0) return "Amount not stated";
+  return formatINR(amount, compact);
+}
+
+/** User-facing label for a document's automatic check. The check is a format (regex) check only. */
+export function documentStatusLabel(status: "VERIFIED" | "FAILED" | "PENDING_REVIEW"): string {
+  switch (status) {
+    case "VERIFIED": return "Format OK";
+    case "FAILED": return "Format not found";
+    default: return "Not checked";
+  }
+}

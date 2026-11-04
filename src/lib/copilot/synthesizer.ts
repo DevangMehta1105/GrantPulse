@@ -1,170 +1,168 @@
 import { Organization, Scheme } from "../types";
 import { GrantDossier, ProposalTone, BudgetItem, MilestoneItem, SroiMetric } from "./types";
 
+/**
+ * Template-based proposal draft.
+ *
+ * This is NOT AI generation: it fills fixed templates with facts from the organisation
+ * profile and the scheme. Rules:
+ *  - Only state facts the profile actually contains (registrations, amounts, IDs).
+ *  - Anything else — impact figures, beneficiary counts, project specifics — is left as a
+ *    [bracketed placeholder] for the applicant.
+ *  - Budget percentages are an illustrative starting split, labelled as such.
+ */
+
+const P = (what: string) => `[${what}]`;
+
+function registrationsSentence(org: Organization): string {
+  const f = org.complianceFlags;
+  const held = [
+    f.has12A && "Section 12A/12AB",
+    f.has80G && "Section 80G",
+    f.hasCsr1 && "MCA Form CSR-1",
+    f.hasNgoDarpan && "NGO Darpan",
+    f.hasFcra && "FCRA",
+    f.hasUdyam && "Udyam",
+    f.hasGstin && "GST"
+  ].filter(Boolean) as string[];
+  return held.length > 0
+    ? `The organisation's profile records the following registrations: ${held.join(", ")}.`
+    : `${P("List your statutory registrations")}`;
+}
+
+function amountText(amount: number): string {
+  return amount > 0
+    ? `₹${(amount / 100000).toFixed(2)} Lakhs (INR ${amount.toLocaleString("en-IN")})`
+    : P("amount requested");
+}
+
 export function synthesizeGrantDossier(
   org: Organization,
   scheme: Scheme,
   tone: ProposalTone = "formal_gov",
   customNotes: string = ""
 ): GrantDossier {
-  const amount = scheme.maxFundingAmount;
-  const isCleanTech = org.sector.toLowerCase().includes("clean") || org.sector.toLowerCase().includes("energy") || scheme.sector.some(s => s.toLowerCase().includes("clean"));
-  const isHealthWash = org.sector.toLowerCase().includes("health") || org.sector.toLowerCase().includes("wash") || scheme.sector.some(s => s.toLowerCase().includes("wash") || s.toLowerCase().includes("health"));
+  // Starting point only: the scheme's stated maximum (0 if not stated). The applicant should replace it.
+  const amount = scheme.maxFundingAmount > 0 ? scheme.maxFundingAmount : 0;
+  const sector = org.sector || P("sector");
 
-  // 1. Executive Summary & Narrative
+  // 1. Narrative — built only from profile facts plus placeholders
+  const header =
+    `Application for: ${scheme.title}\n` +
+    `Applicant: ${org.name} (${org.entityType}, ${org.state})\n` +
+    `Funder: ${scheme.ministryOrFunder}\n` +
+    `Amount requested: ${amountText(amount)}${amount > 0 ? " — set to the scheme's stated maximum; replace with your budget total" : ""}\n\n`;
+
   let executiveSummary = "";
   let problemStatement = "";
   let proposedSolution = "";
 
   if (tone === "deeptech_rd") {
-    executiveSummary = `Grant Application for ${scheme.title}:\n\n` +
-      `${org.name} (${org.entityType}, incorporated in ${org.state}) respectfully submits this technical proposal requesting financial grant assistance of ₹${(amount / 100000).toFixed(2)} Lakhs under ${scheme.ministryOrFunder}.\n\n` +
-      `The core objective is the accelerated engineering validation, prototyping, and commercial scale-up of our proprietary indigenous hardware/software architecture. With an established operational baseline and certified MSME credentials, this intervention directly aligns with national technological sovereignty and import substitution mandates.`;
-
-    problemStatement = `High capital expenditure for advanced prototyping, testing jigs, and industrial pilot trials poses a severe barrier to commercial scale-up. Existing commercial debt facilities lack the risk-tolerance required for pre-commercial deep-tech hardware iterations.`;
-
-    proposedSolution = `${org.name} will deploy a 3-phase milestone engineering cycle: Phase 1 establishes bench-scale validation; Phase 2 executes field prototype stress-testing; Phase 3 completes third-party certification and pilot commercialization with end-users in ${org.state}.`;
+    executiveSummary = header +
+      `${org.name} proposes to ${P("describe the technology and what the grant will validate or build")}. ` +
+      `${registrationsSentence(org)}`;
+    problemStatement = `${P("Describe the technical problem, who faces it, and evidence of the need")}.`;
+    proposedSolution = `${P("Describe your development plan, e.g. proof of concept, prototype, field trials, certification")}.`;
   } else if (tone === "csr_philanthropic") {
-    executiveSummary = `Grant Dossier for ${scheme.title}:\n\n` +
-      `${org.name} (${org.entityType}, ${org.state}) requests catalytic philanthropic grant capital of ₹${(amount / 100000).toFixed(2)} Lakhs from ${scheme.ministryOrFunder} to deliver direct grassroots impact in underserved communities.\n\n` +
-      `Leveraging our active Section 12A, 80G, and MCA Form CSR-1 registrations, this program will deliver verifiable social infrastructure, empowering vulnerable families through structured, measurable community-led interventions.`;
-
-    problemStatement = `Grassroots communities face persistent infrastructural deficits, lack of accessible clean utilities/healthcare, and inadequate localized capacity. Without grant-backed catalytic funding, vulnerable households remain excluded from quality-of-life improvements.`;
-
-    proposedSolution = `Community-managed decentralization model deploying low-cost, high-reliability infrastructure coupled with intensive localized stakeholder training, maternal health tracking, and digital governance reporting.`;
+    executiveSummary = header +
+      `${org.name} works in ${sector} and seeks CSR support to ${P("describe the programme and the community it serves")}. ` +
+      `${registrationsSentence(org)}`;
+    problemStatement = `${P("Describe the community need, with local data and its source")}.`;
+    proposedSolution = `${P("Describe the intervention, delivery model and how outcomes will be measured")}.`;
   } else {
-    // formal_gov (Default)
-    executiveSummary = `Comprehensive Grant Application Dossier for ${scheme.title}:\n\n` +
-      `Submitted by: ${org.name}\n` +
-      `Entity Classification: ${org.entityType} (${org.udyamTier} MSME)\n` +
-      `State of Operation: ${org.state}\n` +
-      `Requested Grant Assistance: ₹${(amount / 100000).toFixed(2)} Lakhs (INR ${amount.toLocaleString("en-IN")})\n` +
-      `Funder / Ministry: ${scheme.ministryOrFunder}\n\n` +
-      `Project Abstract:\n` +
-      `${org.name} undertakes this comprehensive project to expand manufacturing and operational capabilities in ${org.sector}. The intervention satisfies all eligibility conditions under ${scheme.title}, demonstrating complete statutory compliance with active GSTIN, PAN, and Udyam registrations.`;
-
-    problemStatement = `The applicant unit requires capital and technical upgradation to meet international quality standards (ZED/ISO), reduce unit manufacturing costs, and expand market access in Tier-2/Tier-3 supply chains.`;
-
-    proposedSolution = `Procurement of advanced capital machinery, deployment of standardized quality control systems, skill upgradation of technical personnel, and third-party audit verification in strict adherence to General Financial Rules (GFR 12-A).`;
+    executiveSummary = header +
+      `Entity: ${org.entityType}${org.udyamTier !== "None" ? ` (${org.udyamTier} enterprise)` : ""}, operating in ${sector}.\n\n` +
+      `${org.name} seeks support to ${P("describe the project objective")}. ${registrationsSentence(org)}`;
+    problemStatement = `${P("Describe the business problem the project addresses and why grant support is needed")}.`;
+    proposedSolution = `${P("Describe the activities, equipment or services the funds will pay for")}.`;
   }
 
-  // 2. GFR 12-A Compliant Budget Allocation Table
-  const budgetTable: BudgetItem[] = [
-    {
-      category: "Capital Assets & Plant Machinery",
-      subItem: isCleanTech ? "Solar Inverters, Battery Testing Racks & Diagnostic Controllers" : isHealthWash ? "Community Water Filtration Units & Diagnostic Test Kits" : "Precision Tooling, CNC Machining & Automation Equipment",
-      amountInr: Math.round(amount * 0.45),
-      percentage: 45,
-      gfrCode: "GFR-CAP-31",
-      justification: "Primary capital investment directly required for capacity expansion and physical deliverable creation."
-    },
-    {
-      category: "Technical Personnel & Skilled Engineering",
-      subItem: "Lead Systems Engineer, Quality Auditor, Field Deployment Technicians",
-      amountInr: Math.round(amount * 0.25),
-      percentage: 25,
-      gfrCode: "GFR-MAN-32",
-      justification: "Direct contractual personnel dedicated 100% to project milestones over 12-month execution window."
-    },
-    {
-      category: "Testing, Quality Audits & Certification",
-      subItem: "NABL Accredited Lab Testing, ZED Silver/Gold Audit & ISO Inspection",
-      amountInr: Math.round(amount * 0.15),
-      percentage: 15,
-      gfrCode: "GFR-AUD-33",
-      justification: "Mandatory third-party verification to satisfy statutory sanction conditions."
-    },
-    {
-      category: "Consumables & Raw Materials",
-      subItem: "Electronic Sub-components, Pilot Batches & Chemical Reagents",
-      amountInr: Math.round(amount * 0.10),
-      percentage: 10,
-      gfrCode: "GFR-CON-34",
-      justification: "Batch materials utilized exclusively for prototype validation and initial trial runs."
-    },
-    {
-      category: "Administrative Overheads & Reporting",
-      subItem: "GFR 12-A CA Utilization Audit, Impact Documentation & Project MIS",
-      amountInr: Math.round(amount * 0.05),
-      percentage: 5,
-      gfrCode: "GFR-ADM-35",
-      justification: "Statutory CA certification and compliance ledger maintenance (capped under 5% GFR limit)."
-    }
-  ];
+  if (customNotes.trim()) {
+    proposedSolution += `\n\nApplicant notes: ${customNotes.trim()}`;
+  }
 
-  // 3. Three-Phase Milestones
+  // 2. Illustrative budget split (not prescribed by GFR or by the scheme)
+  const split: [string, number, string][] = [
+    ["Capital equipment", 45, "Equipment needed to deliver the project"],
+    ["Personnel", 25, "Staff time directly on the project"],
+    ["Testing, audits & certification", 15, "Third-party testing or certification, if required"],
+    ["Consumables & materials", 10, "Materials used during the project"],
+    ["Administration & reporting", 5, "Accounts, utilization reporting and audit fees"]
+  ];
+  const budgetTable: BudgetItem[] = split.map(([category, pct, justification]) => ({
+    category,
+    subItem: P("itemise"),
+    amountInr: Math.round(amount * (pct / 100)),
+    percentage: pct,
+    justification: `${justification}. Illustrative ${pct}% — replace with your real budget and the heads your funder requires.`
+  }));
+
+  // 3. Milestone skeleton
   const milestones: MilestoneItem[] = [
     {
-      phase: "Phase 1: Mobilization & Procurement",
-      quarter: "Months 1 - 3 (Q1)",
-      title: "Statutory Baseline, Vendor Onboarding & Equipment Procurement",
-      deliverables: [
-        "Final technical specification document approved",
-        "Purchase orders placed for capital equipment",
-        "Baseline ESG and operational audit logged"
-      ],
-      budgetAllocationInr: Math.round(amount * 0.40),
-      acceptanceCriteria: "Submission of Form GFR 12-A Tranche 1 Utilization Certificate & Vendor Invoices."
+      phase: "Phase 1",
+      quarter: P("months"),
+      title: P("milestone title"),
+      deliverables: [P("deliverable"), P("deliverable")],
+      budgetAllocationInr: Math.round(amount * 0.4),
+      acceptanceCriteria: P("how completion will be evidenced")
     },
     {
-      phase: "Phase 2: Deployment & Pilot Operations",
-      quarter: "Months 4 - 8 (Q2-Q3)",
-      title: "System Integration, Installation & Controlled Pilot Testing",
-      deliverables: [
-        "Capital equipment installed and commissioned at principal premises",
-        "Initial pilot batch of 500 units / beneficiaries completed",
-        "Interim progress report submitted to Project Monitoring Unit"
-      ],
-      budgetAllocationInr: Math.round(amount * 0.40),
-      acceptanceCriteria: "Commissioning certificate signed by Empaneled Technical Agency."
+      phase: "Phase 2",
+      quarter: P("months"),
+      title: P("milestone title"),
+      deliverables: [P("deliverable"), P("deliverable")],
+      budgetAllocationInr: Math.round(amount * 0.4),
+      acceptanceCriteria: P("how completion will be evidenced")
     },
     {
-      phase: "Phase 3: Final Certification & Handover",
-      quarter: "Months 9 - 12 (Q4)",
-      title: "NABL Certification, SROI Assessment & Final Sanction Closure",
-      deliverables: [
-        "Final NABL / ZED Gold certification awarded",
-        "Independent Social Return on Investment (SROI) audit report",
-        "Final Form GFR 12-A audited closure certificate with UDIN"
-      ],
-      budgetAllocationInr: Math.round(amount * 0.20),
-      acceptanceCriteria: "Final external audit completion and release of performance guarantee."
+      phase: "Phase 3",
+      quarter: P("months"),
+      title: P("milestone title"),
+      deliverables: [P("deliverable"), "Utilization certificate for funds received, as required by the sanction"],
+      budgetAllocationInr: Math.round(amount * 0.2),
+      acceptanceCriteria: P("how completion will be evidenced")
     }
   ];
 
-  // 4. SROI & ESG Impact Metrics
+  // 4. Impact metrics — structure only; no invented numbers or valuations
   const sroiMetrics: SroiMetric[] = [
     {
-      metric: isCleanTech ? "Clean Energy Generated / CO2 Offset" : isHealthWash ? "Beneficiary Lives Reached with Clean Water" : "Direct & Indirect Jobs Created",
-      baseline: isCleanTech ? "12 Tons CO2 / yr" : isHealthWash ? "250 Households" : "14 Personnel",
-      target24Months: isCleanTech ? "280 Tons CO2 / yr" : isHealthWash ? "4,500 Households" : "48 Direct Jobs",
-      monetizedImpactInr: Math.round(amount * 2.1),
-      esgPillar: isCleanTech ? "Environmental" : "Social"
-    },
-    {
-      metric: "Economic Value Added (EVA) / Gross Value Output",
-      baseline: `₹${(org.turnoverInr / 10000000).toFixed(2)} Cr Annual Turnover`,
-      target24Months: `₹${((org.turnoverInr * 1.6) / 10000000).toFixed(2)} Cr (+60% Expansion)`,
-      monetizedImpactInr: Math.round(amount * 1.35),
+      metric: P("primary outcome, e.g. households served, jobs created, emissions avoided"),
+      baseline: P("current value and data source"),
+      target24Months: P("target value"),
+      monetizedImpactInr: null,
       esgPillar: "Social"
     }
   ];
 
-  const totalMonetizedImpact = sroiMetrics.reduce((acc, m) => acc + m.monetizedImpactInr, 0);
-  const sroiRatio = parseFloat((totalMonetizedImpact / amount).toFixed(2));
+  // 5. Declaration — real IDs only; missing ones are placeholders
+  const f = org.complianceFlags;
+  const idLine = (label: string, value: string | undefined, held: boolean) =>
+    held || value ? `• ${label}: ${value || P(`${label} not recorded in profile`)}\n` : "";
+  const statutoryDeclaration =
+    `I/We declare that the particulars furnished above are true and complete to the best of my/our knowledge.\n\n` +
+    `Registrations on record:\n` +
+    idLine("PAN", f.pan, f.hasPan) +
+    idLine("GSTIN", f.gstin, f.hasGstin) +
+    idLine("Udyam Registration", f.udyamNumber, f.hasUdyam) +
+    idLine("12A/12AB URN", f.reg12ANumber, f.has12A) +
+    idLine("80G URN", f.reg80GNumber, f.has80G) +
+    idLine("CSR-1 Registration", f.csr1Number, f.hasCsr1) +
+    `\n${P("Name, designation and signature of authorised signatory")}`;
 
-  // 5. Statutory Declaration
-  const statutoryDeclaration = `I/We hereby solemnly declare that all particulars furnished above by ${org.name} are true, complete, and verified against statutory registrations.\n\n` +
-    `Statutory Credentials on Record:\n` +
-    `• PAN: ${org.complianceFlags.pan || "AAACG0567K"}\n` +
-    `• GSTIN: ${org.complianceFlags.gstin || "29AABCV9821K1Z3"}\n` +
-    `• Udyam Registration: ${org.complianceFlags.udyamNumber || "UDYAM-KR-03-0048192"} (${org.udyamTier})\n` +
-    `• 12A/80G URN: ${org.complianceFlags.reg80GNumber || "AABTA4921KG20218"}\n` +
-    `• MCA CSR-1 No: ${org.complianceFlags.csr1Number || "CSR00049281"}\n\n` +
-    `We undertake to maintain the Grant Ledger in accordance with General Financial Rules (GFR 12-A) and submit audited utilization certificates within the stipulated quarterly schedule.`;
+  const draftNotice =
+    "Template-based draft, not AI-generated and not ready to file. It contains only facts from your profile; " +
+    "every [bracketed] item must be completed by you. Budget percentages are illustrative. " +
+    "Check the funder's own format and guidelines before submitting.";
+
+  const dossierText = [executiveSummary, problemStatement, proposedSolution, statutoryDeclaration,
+    ...budgetTable.map(b => b.subItem), ...milestones.flatMap(m => [m.quarter, m.title, ...m.deliverables, m.acceptanceCriteria]),
+    ...sroiMetrics.flatMap(m => [m.metric, m.baseline, m.target24Months])].join("\n");
+  const placeholderCount = (dossierText.match(/\[[^\]]+\]/g) || []).length;
 
   return {
-    dossierId: `DOSSIER-${scheme.id.slice(0, 10).toUpperCase()}-${Date.now().toString().slice(-4)}`,
+    dossierId: `DRAFT-${scheme.id.slice(0, 10).toUpperCase()}-${Date.now().toString().slice(-4)}`,
     generatedAt: new Date().toISOString(),
     tone,
     schemeId: scheme.id,
@@ -177,12 +175,12 @@ export function synthesizeGrantDossier(
       state: org.state,
       incorporationDate: org.incorporationDate,
       udyamTier: org.udyamTier,
-      pan: org.complianceFlags.pan || "AAACG0567K",
-      gstin: org.complianceFlags.gstin,
-      reg12A: org.complianceFlags.reg12ANumber,
-      reg80G: org.complianceFlags.reg80GNumber,
-      ngoDarpanId: org.complianceFlags.ngoDarpanId,
-      csr1Number: org.complianceFlags.csr1Number
+      pan: f.pan || "",
+      gstin: f.gstin,
+      reg12A: f.reg12ANumber,
+      reg80G: f.reg80GNumber,
+      ngoDarpanId: f.ngoDarpanId,
+      csr1Number: f.csr1Number
     },
     executiveSummary,
     problemStatement,
@@ -191,7 +189,9 @@ export function synthesizeGrantDossier(
     budgetTable,
     totalBudgetInr: amount,
     sroiMetrics,
-    sroiRatio,
-    statutoryDeclaration
+    sroiRatio: null,
+    statutoryDeclaration,
+    draftNotice,
+    placeholderCount
   };
 }

@@ -134,8 +134,8 @@ export default function AuthCallbackPage() {
   return (
     <div className="min-h-screen bg-[var(--paper)] flex items-center justify-center p-4 font-sans">
       <div className="bg-[var(--paper-deep)] border border-[var(--rule)] rounded-xl p-8 max-w-md w-full text-center space-y-4 shadow-sm">
-        <div className="w-12 h-12 rounded-full border border-[var(--rule)] flex items-center justify-center mx-auto text-sm font-serif font-bold text-[var(--ink)]">
-          GP
+        <div className="w-12 h-12 rounded-xl bg-[var(--ink)] text-[var(--paper-deep)] flex items-center justify-center mx-auto font-serif text-[20px] font-semibold">
+          G
         </div>
 
         {status === "processing" && (
@@ -144,7 +144,7 @@ export default function AuthCallbackPage() {
             <h2 className="text-lg font-serif font-bold text-[var(--ink)]">
               Verifying Google Credentials...
             </h2>
-            <p className="text-xs font-mono text-[var(--ink-soft)]">
+            <p className="text-xs text-[var(--ink-soft)]">
               Establishing cryptographically secured clearance with Supabase Auth...
             </p>
           </div>
@@ -156,7 +156,7 @@ export default function AuthCallbackPage() {
             <h2 className="text-lg font-serif font-bold text-[var(--ink)]">
               Authentication Approved
             </h2>
-            <p className="text-xs font-mono text-[var(--ink-soft)]">
+            <p className="text-xs text-[var(--ink-soft)]">
               {statusMessage}
             </p>
           </div>
@@ -168,13 +168,13 @@ export default function AuthCallbackPage() {
             <h2 className="text-lg font-serif font-bold text-red-800">
               Authentication Failed
             </h2>
-            <p className="text-xs font-mono text-red-700">
+            <p className="text-xs text-red-700">
               {errorMessage || "Could not complete Google authentication."}
             </p>
             <div className="pt-2">
               <Link
                 href="/login"
-                className="px-4 py-2 bg-[var(--ink)] text-[var(--paper)] rounded text-xs font-mono font-bold inline-block"
+                className="px-4 py-2 bg-[var(--ink)] text-[var(--paper)] rounded text-xs font-bold inline-block"
               >
                 Return to Officer Login
               </Link>

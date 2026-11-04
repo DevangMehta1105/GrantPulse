@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS organizations (
 -- 3. Schemes Table
 CREATE TABLE IF NOT EXISTS schemes (
     id TEXT PRIMARY KEY,
-    source_type TEXT NOT NULL CHECK (source_type IN ('scraped', 'manual', 'csv')),
+    source_type TEXT NOT NULL CHECK (source_type IN ('curated', 'manual', 'csv', 'legacy_fixture')), -- 'curated' = catalog entry (src/data/catalog.ts); 'legacy_fixture' = old fake-crawler rows
     source_portal TEXT NOT NULL,
     title TEXT NOT NULL,
     ministry_or_funder TEXT NOT NULL,

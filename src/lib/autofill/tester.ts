@@ -1,4 +1,10 @@
-// Automated Test Suite & Benchmarking Harness for CSR Form Auto-Fill Engine
+// Test harness for the form field-mapping engine.
+//
+// ALL FORMS BELOW ARE SYNTHETIC. They are invented forms modelled loosely on common
+// grant-application layouts, with fictional funders and placeholder URLs. They are not
+// copies of any real foundation's or ministry's form. The "fill rate" therefore measures
+// how many fields of these synthetic forms the mapper could fill — not performance on
+// real portals, which GrantPulse does not access.
 import { ExternalCsrFormFixture, FormAutofillResult } from "./types";
 import { executeFormAutofill } from "./field-mapper";
 import { generateClientInjectionScript, generateGoogleFormsPrefillUrl } from "./script-generator";
@@ -7,11 +13,11 @@ import { Organization, Scheme } from "../types";
 
 // Test Fixture 1: Standard Indian CSR Google Form (Grassroots Philanthropy EOI)
 export const FIXTURE_GOOGLE_FORM_CSR: ExternalCsrFormFixture = {
-  id: "fixture-google-form-tata-csr",
+  id: "fixture-google-form-csr",
   portalPlatform: "google_forms",
-  foundationName: "Tata Trusts Allied Philanthropies",
-  formTitle: "Community Water & Healthcare Grant 2026 - Expression of Interest",
-  formUrl: "https://docs.google.com/forms/d/e/1FAIpQLScX_sample_tata_grant/viewform",
+  foundationName: "Example Community Foundation (fictional)",
+  formTitle: "Synthetic test form: Community Water & Health Grant EOI",
+  formUrl: "https://docs.google.com/forms/d/e/EXAMPLE_SYNTHETIC_FORM_ID/viewform",
   fields: [
     {
       fieldId: "q1_ngo_name",
@@ -137,13 +143,13 @@ export const FIXTURE_GOOGLE_FORM_CSR: ExternalCsrFormFixture = {
   ]
 };
 
-// Test Fixture 2: Corporate Foundation Custom Web Portal (Infosys Foundation STEM Grant)
+// Test Fixture 2: Synthetic corporate-foundation web form (fictional funder)
 export const FIXTURE_CORPORATE_PORTAL_CSR: ExternalCsrFormFixture = {
-  id: "fixture-corporate-portal-infosys",
+  id: "fixture-corporate-portal-csr",
   portalPlatform: "custom_web_portal",
-  foundationName: "Infosys Foundation CSR Portal",
-  formTitle: "Rural STEM Laboratories & Digital Literacy Grant Application",
-  formUrl: "https://csr.infosys.org/grants/apply/stem-2026",
+  foundationName: "Example Corporate Foundation (fictional)",
+  formTitle: "Synthetic test form: Rural STEM Labs Grant Application",
+  formUrl: "https://example.org/synthetic-csr-portal/apply",
   fields: [
     {
       fieldId: "inp_applicant_name",
@@ -282,9 +288,9 @@ export const FIXTURE_CORPORATE_PORTAL_CSR: ExternalCsrFormFixture = {
 export const FIXTURE_GOV_MSME_SCHEME: ExternalCsrFormFixture = {
   id: "fixture-gov-myscheme-zed",
   portalPlatform: "custom_web_portal",
-  foundationName: "Ministry of MSME / myScheme.gov.in",
-  formTitle: "MSME Sustainable (ZED) Certification 2.0 Subsidy Application",
-  formUrl: "https://zed.msme.gov.in/registration/apply",
+  foundationName: "Synthetic government-style form (not an official form)",
+  formTitle: "Synthetic test form: MSME certification subsidy application",
+  formUrl: "https://example.org/synthetic-gov-form/apply",
   fields: [
     {
       fieldId: "zed_org_name",
@@ -383,12 +389,14 @@ export function runAutofillBenchmarkTest(
   totalFixturesTested: number;
   overallFillRatePercent: number;
   averageLatencyMs: number;
+  dataSource: "synthetic_demo";
+  note: string;
   results: FormAutofillResult[];
 } {
   // Setup sample test organization (Grassroots NGO with full compliance)
   const org: Organization = sampleOrg || {
     id: "org-test-arogya",
-    name: "Arogya Rural Healthcare & Water Trust",
+    name: "Arogya Rural Healthcare & Water Trust (fictional)",
     entityType: "Trust",
     turnoverInr: 18500000,
     incorporationDate: "2019-04-12",
@@ -416,25 +424,26 @@ export function runAutofillBenchmarkTest(
       isGreenfield: false
     },
     missionDescription: "Providing point-of-use solar UV water filtration and maternal diagnostic care.",
-    contactEmail: "director@arogyatrust.org",
+    contactEmail: "director@example.org",
     created_at: new Date().toISOString()
   };
 
   const scheme: Scheme = sampleScheme || {
     id: "scheme-test-csr",
-    sourceType: "scraped",
-    sourcePortal: "csrxchange.gov.in",
-    title: "Tata Trusts Community Safe Drinking Water & Health Grant 2026",
-    ministryOrFunder: "Tata Trusts & Allied Philanthropies",
-    description: "Multi-year CSR grant support for grassroots community water filtration and healthcare.",
+    sourceType: "manual",
+    sourcePortal: "Synthetic test data",
+    dataSource: "synthetic_demo",
+    provenance: { lastVerifiedAt: null, notes: "Fictional scheme used only by the autofill test harness." },
+    title: "Synthetic CSR Water & Health Grant (fictional)",
+    ministryOrFunder: "Example Community Foundation (fictional)",
+    description: "Fictional CSR grant used to exercise the form field mapper.",
     grantType: "CSR Grant",
     maxFundingAmount: 12500000,
-    deadline: "2026-10-15",
-    sector: ["WASH, Healthcare & Rural Livelihoods"],
-    officialPortalUrl: "https://www.csrxchange.gov.in",
+    deadline: "Not applicable (synthetic)",
+    sector: ["WASH & Health"],
     eligibilityAst: { operator: "AND", children: [] },
     requiredDocuments: [],
-    tags: ["CSR", "Tata Trusts"],
+    tags: ["CSR", "Synthetic"],
     created_at: new Date().toISOString()
   };
 
@@ -469,6 +478,8 @@ export function runAutofillBenchmarkTest(
     totalFixturesTested: fixtures.length,
     overallFillRatePercent,
     averageLatencyMs,
+    dataSource: "synthetic_demo",
+    note: "Fill rate is measured on synthetic forms with fictional funders. It says nothing about real portals, which GrantPulse does not access or submit to.",
     results
   };
 }

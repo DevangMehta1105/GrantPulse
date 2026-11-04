@@ -30,8 +30,16 @@ export const RequiredDocumentDefSchema = z.object({
 
 export const NormalizedSchemeSchema = z.object({
   id: z.string().min(1),
-  sourceType: z.enum(["scraped", "manual", "csv"]),
+  sourceType: z.enum(["curated", "manual", "csv", "scraped"]),
   sourcePortal: z.string().min(1),
+  dataSource: z.enum(["curated_catalog", "uploaded_file", "live_sandbox", "synthetic_demo"]),
+  provenance: z.object({
+    catalogVersion: z.string().optional(),
+    sourceUrl: z.string().optional(),
+    lastVerifiedAt: z.string().nullable(),
+    verifiedBy: z.string().optional(),
+    notes: z.string().optional()
+  }),
   title: z.string().min(3, "Title must be at least 3 characters"),
   ministryOrFunder: z.string().min(2, "Ministry or funder name is required"),
   description: z.string().min(10, "Description must be at least 10 characters"),

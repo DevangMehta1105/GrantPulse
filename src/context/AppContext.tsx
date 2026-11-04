@@ -26,8 +26,65 @@ import {
   insertUserDocumentToDb,
   deleteUserDocumentFromDb,
   saveApplicationToDb,
-  insertGrantExpenseToDb
+  insertGrantExpenseToDb,
+  getLastDbError,
+  clearLastDbError
 } from "../lib/supabase/service";
+import { CATALOG } from "../data/catalog";
+import { LEGACY_FIXTURE_NOTE } from "../lib/supabase/scheme-row";
+
+/**
+ * The curated catalog (static code) is always the base set. Other schemes (user uploads,
+ * legacy rows) are added only if they don't collide with a catalog entry by id or title.
+ * Anything without a provenance label (e.g. old localStorage copies of the fixture
+ * "crawler" output) is labelled synthetic_demo, never presented as real catalog data.
+ */
+function titleKey(s: { title?: string }) {
+  return (s.title || "").toLowerCase().replace(/[^a-z0-9]/g, "").trim();
+}
+
+function labelUnlabelledScheme(s: Scheme): Scheme {
+  if (s.dataSource && s.provenance) return s;
+  const isUpload = s.sourceType === "csv";
+  return {
+    ...s,
+    dataSource: isUpload ? "uploaded_file" : "synthetic_demo",
+    provenance: {
+      sourceUrl: s.officialPortalUrl,
+      lastVerifiedAt: null,
+      notes: isUpload ? "Imported from a file supplied by a user. Not checked by GrantPulse." : LEGACY_FIXTURE_NOTE
+    }
+  };
+}
+
+function mergeWithCatalog(extra: Scheme[]): Scheme[] {
+  const ids = new Set(CATALOG.schemes.map(s => s.id));
+  const titles = new Set(CATALOG.schemes.map(titleKey));
+  const out = [...CATALOG.schemes];
+  for (const raw of extra) {
+    if (!raw || !raw.title) continue;
+    const s = labelUnlabelledScheme(raw);
+    const key = titleKey(s);
+    if (ids.has(s.id) || titles.has(key)) continue;
+    ids.add(s.id);
+    titles.add(key);
+    out.push(s);
+  }
+  return out;
+}
+
+function cacheNonCatalogSchemes(all: Scheme[]) {
+  const catalogIds = new Set(CATALOG.schemes.map(s => s.id));
+  try {
+    localStorage.setItem("grantpulse_schemes", JSON.stringify(all.filter(s => !catalogIds.has(s.id))));
+  } catch {}
+}
+
+/** Describes where the text checked for a document came from. */
+export interface AddDocumentOptions {
+  fileSize: number;
+  textSource: NonNullable<UserDocument["textSource"]>;
+}
 
 interface AppContextType {
   organizations: Organization[];
@@ -38,21 +95,25 @@ interface AppContextType {
   addScheme: (scheme: Scheme) => void;
   batchAddSchemes: (newSchemes: Scheme[]) => void;
   documents: UserDocument[];
-  addDocument: (docType: DocumentType, fileName: string, rawOcrText?: string) => { success: boolean; document: UserDocument; error?: string };
+  addDocument: (docType: DocumentType, fileName: string, rawText: string, options: AddDocumentOptions) => { success: boolean; document: UserDocument; error?: string };
   deleteDocument: (docId: string) => void;
   applications: Application[];
   moveApplicationState: (
     appId: string, 
     targetState: ApplicationState, 
-    actionNote: string, 
-    externalAppId?: string
+    actionNote: string,
+    externalAppId?: string,
+    sanctionedAmount?: number
   ) => Promise<{ success: boolean; error?: string }>;
   createNewApplication: (schemeId: string, requestedAmount: number) => Promise<Application>;
   expenses: GrantExpense[];
   addExpense: (expense: Omit<GrantExpense, "id" | "timestamp">) => void;
   getOrgEvaluation: (schemeId: string) => EvaluationResult | null;
   getOrgDocumentReadiness: (schemeId: string) => ReturnType<typeof calculateDocumentReadiness>;
+  /** True only when Supabase is configured AND the last load succeeded. */
   isCloudConnected: boolean;
+  /** Last database error, shown to the user instead of silently falling back. */
+  cloudError: string | null;
   isHydrating: boolean;
 }
 
@@ -86,25 +147,13 @@ export const EMPTY_ORGANIZATION: Organization = {
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [currentOrgId, setCurrentOrgId] = useState<string>("");
-  const [schemes, setSchemes] = useState<Scheme[]>([]);
+  const [schemes, setSchemes] = useState<Scheme[]>(CATALOG.schemes);
   const [documents, setDocuments] = useState<UserDocument[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
   const [expenses, setExpenses] = useState<GrantExpense[]>([]);
-  const [isCloudConnected, setIsCloudConnected] = useState<boolean>(isSupabaseConfigured);
+  const [isCloudConnected, setIsCloudConnected] = useState<boolean>(false);
+  const [cloudError, setCloudError] = useState<string | null>(null);
   const [isHydrating, setIsHydrating] = useState<boolean>(true);
-
-function deduplicateSchemes(schemes: Scheme[]): Scheme[] {
-  const map = new Map<string, Scheme>();
-  for (const s of schemes) {
-    if (!s || !s.title) continue;
-    const key = s.title.toLowerCase().replace(/[^a-z0-9]/g, "").trim();
-    if (!key) continue;
-    if (!map.has(key)) {
-      map.set(key, s);
-    }
-  }
-  return Array.from(map.values());
-}
 
   // Initialize immediately from localStorage cache on browser mount, then hydrate fresh from Supabase
   useEffect(() => {
@@ -113,9 +162,8 @@ function deduplicateSchemes(schemes: Scheme[]): Scheme[] {
       if (cachedSchemes) {
         const parsed = JSON.parse(cachedSchemes);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const clean = deduplicateSchemes(parsed);
-          setSchemes(clean);
-          try { localStorage.setItem("grantpulse_schemes", JSON.stringify(clean)); } catch {}
+          // The cache only holds non-catalog schemes; the catalog always comes from code.
+          setSchemes(mergeWithCatalog(parsed));
         }
       }
       const cachedOrgs = localStorage.getItem("grantpulse_orgs");
@@ -151,6 +199,7 @@ function deduplicateSchemes(schemes: Scheme[]): Scheme[] {
     }
 
     async function hydrateFromSupabase() {
+      clearLastDbError();
       try {
         const [orgs, dbSchemes, docs, apps, exps] = await Promise.all([
           fetchOrganizationsFromDb(),
@@ -173,11 +222,9 @@ function deduplicateSchemes(schemes: Scheme[]): Scheme[] {
         }
 
         if (dbSchemes.length > 0) {
-          const clean = deduplicateSchemes(dbSchemes);
-          setSchemes(clean);
-          try {
-            localStorage.setItem("grantpulse_schemes", JSON.stringify(clean));
-          } catch {}
+          const merged = mergeWithCatalog(dbSchemes);
+          setSchemes(merged);
+          cacheNonCatalogSchemes(merged);
         }
 
         if (docs.length > 0) {
@@ -202,10 +249,16 @@ function deduplicateSchemes(schemes: Scheme[]): Scheme[] {
         }
 
         if (isSupabaseConfigured) {
-          setIsCloudConnected(true);
+          const dbErr = getLastDbError();
+          setIsCloudConnected(!dbErr);
+          setCloudError(dbErr);
         }
       } catch (e) {
         console.warn("Could not hydrate from Supabase:", e);
+        if (isSupabaseConfigured) {
+          setIsCloudConnected(false);
+          setCloudError(e instanceof Error ? e.message : String(e));
+        }
       } finally {
         setIsHydrating(false);
       }
@@ -237,10 +290,8 @@ function deduplicateSchemes(schemes: Scheme[]): Scheme[] {
 
   const addScheme = (newScheme: Scheme) => {
     setSchemes(prev => {
-      const key = (newScheme.title || "").toLowerCase().replace(/[^a-z0-9]/g, "").trim();
-      const filtered = prev.filter(s => (s.title || "").toLowerCase().replace(/[^a-z0-9]/g, "").trim() !== key);
-      const updated = [newScheme, ...filtered];
-      try { localStorage.setItem("grantpulse_schemes", JSON.stringify(updated)); } catch {}
+      const updated = mergeWithCatalog([newScheme, ...prev.filter(s => titleKey(s) !== titleKey(newScheme))]);
+      cacheNonCatalogSchemes(updated);
       return updated;
     });
     if (isSupabaseConfigured) {
@@ -250,19 +301,9 @@ function deduplicateSchemes(schemes: Scheme[]): Scheme[] {
 
   const batchAddSchemes = async (newSchemes: Scheme[]) => {
     setSchemes(prev => {
-      const map = new Map<string, Scheme>();
-      // Index existing schemes by normalized title
-      for (const s of prev) {
-        const key = (s.title || "").toLowerCase().replace(/[^a-z0-9]/g, "").trim();
-        if (key) map.set(key, s);
-      }
-      // Upsert new schemes by normalized title (overwriting existing entry instead of duplicating)
-      for (const s of newSchemes) {
-        const key = (s.title || "").toLowerCase().replace(/[^a-z0-9]/g, "").trim();
-        if (key) map.set(key, s);
-      }
-      const updated = Array.from(map.values());
-      try { localStorage.setItem("grantpulse_schemes", JSON.stringify(updated)); } catch {}
+      const incoming = new Set(newSchemes.map(titleKey));
+      const updated = mergeWithCatalog([...newSchemes, ...prev.filter(s => !incoming.has(titleKey(s)))]);
+      cacheNonCatalogSchemes(updated);
       return updated;
     });
     if (isSupabaseConfigured) {
@@ -271,31 +312,35 @@ function deduplicateSchemes(schemes: Scheme[]): Scheme[] {
   };
 
   const addDocument = (
-    docType: DocumentType, 
-    fileName: string, 
-    rawOcrText: string = ""
+    docType: DocumentType,
+    fileName: string,
+    rawText: string,
+    options: AddDocumentOptions
   ): { success: boolean; document: UserDocument; error?: string } => {
-    const ocrResult = validateDocumentOcr(docType, rawOcrText);
+    // Format check only (regex on the supplied text). Not OCR, not authority verification.
+    const check = validateDocumentOcr(docType, rawText);
     const newDoc: UserDocument = {
       id: `doc-${Date.now()}`,
       orgId: currentOrg.id,
       docType,
       fileName,
-      fileSize: Math.floor(Math.random() * 400000) + 150000,
-      fileUrl: "/docs/user-upload.pdf",
+      fileSize: options.fileSize,
+      // The file itself is not uploaded to storage yet; only the checked metadata is kept.
+      fileUrl: "",
       uploadedAt: new Date().toISOString(),
-      verificationStatus: ocrResult.isValid ? "VERIFIED" : "FAILED",
+      verificationStatus: check.isValid ? "VERIFIED" : "FAILED",
+      textSource: options.textSource,
       ocrExtractedData: {
-        extractedId: ocrResult.extractedId,
-        confidenceScore: ocrResult.confidenceScore,
-        rawTextSnippet: rawOcrText.slice(0, 300) || `${docType} certificate text snippet for ${currentOrg.name}`
+        extractedId: check.extractedId,
+        confidenceScore: check.confidenceScore,
+        rawTextSnippet: rawText.slice(0, 300)
       },
-      validationErrors: ocrResult.errors,
-      verifiedAt: ocrResult.isValid ? new Date().toISOString() : undefined
+      validationErrors: check.errors,
+      verifiedAt: check.isValid ? new Date().toISOString() : undefined
     };
 
-    // Only vault statutory certificates that pass verification
-    if (ocrResult.isValid) {
+    // Only keep documents whose format check passed
+    if (check.isValid) {
       setDocuments(prev => {
         const updated = [newDoc, ...prev];
         try { localStorage.setItem("grantpulse_docs", JSON.stringify(updated)); } catch {}
@@ -305,13 +350,12 @@ function deduplicateSchemes(schemes: Scheme[]): Scheme[] {
         insertUserDocumentToDb(newDoc);
       }
       return { success: true, document: newDoc };
-    } else {
-      return { 
-        success: false, 
-        document: newDoc, 
-        error: ocrResult.errors?.join("; ") || `Certificate validation failed for ${docType.replace(/_/g, ' ')}. Expected regulatory pattern was not found in the uploaded file.`
-      };
     }
+    return {
+      success: false,
+      document: newDoc,
+      error: check.errors?.join("; ") || `The expected ${docType.replace(/_/g, " ")} number format was not found in the text.`
+    };
   };
 
   const deleteDocument = (docId: string) => {
@@ -344,8 +388,9 @@ function deduplicateSchemes(schemes: Scheme[]): Scheme[] {
   const moveApplicationState = async (
     appId: string, 
     targetState: ApplicationState, 
-    actionNote: string, 
-    externalAppId?: string
+    actionNote: string,
+    externalAppId?: string,
+    sanctionedAmount?: number
   ): Promise<{ success: boolean; error?: string }> => {
     const app = applications.find(a => a.id === appId);
     if (!app) return { success: false, error: "Application not found" };
@@ -356,7 +401,7 @@ function deduplicateSchemes(schemes: Scheme[]): Scheme[] {
     const guardCheck = canTransition(app.currentState, targetState, {
       documentReadinessScore: readiness?.score,
       externalAppId: externalAppId || app.externalApplicationId,
-      sanctionedAmount: app.sanctionedAmount
+      sanctionedAmount: sanctionedAmount ?? app.sanctionedAmount
     });
 
     if (!guardCheck.allowed) {
@@ -369,8 +414,8 @@ function deduplicateSchemes(schemes: Scheme[]): Scheme[] {
     const newLog = await createTransitionLog(
       app.currentState,
       targetState,
-      "Compliance Officer",
-      actionNote || `Transitioned to ${targetState}`,
+      "Workspace user",
+      actionNote || `Moved to ${targetState}`,
       prevHash
     );
 
@@ -383,6 +428,7 @@ function deduplicateSchemes(schemes: Scheme[]): Scheme[] {
             ...a,
             currentState: targetState,
             externalApplicationId: externalAppId || a.externalApplicationId,
+            sanctionedAmount: sanctionedAmount ?? a.sanctionedAmount,
             updated_at: new Date().toISOString(),
             stateHistory: [...a.stateHistory, newLog]
           };
@@ -408,8 +454,8 @@ function deduplicateSchemes(schemes: Scheme[]): Scheme[] {
     const genesisLog = await createTransitionLog(
       "Genesis",
       "Discovered",
-      "Auto-Discovery Matcher",
-      `Discovered scheme "${scheme?.title || schemeId}" with match score ${evalResult?.matchScore || 0}%`,
+      "GrantPulse rule engine",
+      `Started preparing "${scheme?.title || schemeId}" (rules passed: ${evalResult?.matchScore || 0}%)`,
       "0000000000000000000000000000000000000000000000000000000000000000"
     );
 
@@ -432,7 +478,10 @@ function deduplicateSchemes(schemes: Scheme[]): Scheme[] {
       return updated;
     });
     if (isSupabaseConfigured) {
-      saveApplicationToDb(newApp);
+      // applications.scheme_id references schemes(id): make sure catalog entries exist in the DB first.
+      if (scheme) await insertSchemesToDb([scheme]);
+      const saved = await saveApplicationToDb(newApp);
+      if (!saved) setCloudError(getLastDbError() || "Could not save the application to the database. It is kept in this browser only.");
     }
 
     return newApp;
@@ -475,6 +524,7 @@ function deduplicateSchemes(schemes: Scheme[]): Scheme[] {
         getOrgEvaluation,
         getOrgDocumentReadiness,
         isCloudConnected,
+        cloudError,
         isHydrating
       }}
     >

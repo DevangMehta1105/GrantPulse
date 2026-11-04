@@ -22,7 +22,7 @@ export function generateClientInjectionScript(
  * GrantPulse Autonomous CSR Form Auto-Filler
  * Target Portal: ${fixture.foundationName} - ${fixture.formTitle}
  * Total Mapped Fields: ${result.mappedCount}/${result.totalFields} (${result.fillRatePercent}% Fill Rate)
- * Run this snippet via GrantPulse Chrome Extension or DevTools Console on ${fixture.formUrl}
+ * Review before use. Paste into the DevTools console on ${fixture.formUrl} to pre-fill fields; nothing is submitted.
  */
 (function grantPulseAutoFill() {
   console.log("%c[GrantPulse]%c Initializing Autonomous CSR Form Auto-Fill...", "color:#B5452B;font-weight:bold", "color:inherit");

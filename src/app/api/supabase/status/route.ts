@@ -8,7 +8,7 @@ export async function GET() {
     return NextResponse.json({
       connected: false,
       status: "UNCONFIGURED",
-      message: "Supabase environment variables (NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY) are not set. The app is running in resilient in-memory mode.",
+      message: "Supabase environment variables (NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY) are not set. Data is stored in this browser only (localStorage); the curated catalog is built in.",
       config: {
         hasUrl: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL),
         hasAnonKey: Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
