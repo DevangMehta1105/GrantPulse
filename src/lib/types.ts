@@ -1,3 +1,5 @@
+import type { CheckResult } from "./docs/checks.ts";
+import type { DocStatus } from "./docs/analyze.ts";
 // Core Domain Types for GrantPulse Operating System
 
 export type EntityType = 'Private Limited' | 'LLP' | 'Trust' | 'Society' | 'Section 8' | 'Proprietorship' | 'Partnership';
@@ -195,7 +197,7 @@ export interface UserDocument {
    */
   verificationStatus: 'VERIFIED' | 'FAILED' | 'PENDING_REVIEW';
   /** How the text that was checked was obtained. */
-  textSource?: 'extracted_from_text_file' | 'typed_by_user' | 'synthetic_demo';
+  textSource?: 'extracted_from_text_file' | 'typed_by_user' | 'synthetic_demo' | 'pdf_text_layer' | 'ocr';
   ocrExtractedData?: {
     extractedId?: string;
     extractedName?: string;
@@ -203,6 +205,12 @@ export interface UserDocument {
     expiryDate?: string;
     rawTextSnippet?: string;
     confidenceScore: number;
+    /** Results of the offline checks in src/lib/docs (absent on documents saved before Phase 2). */
+    checks?: CheckResult[];
+    docStatus?: DocStatus;
+    validity?: { fromAy: string; toAy: string; expiresOn: string };
+    /** Mean OCR word confidence 0-100, when the text came from OCR. */
+    ocrConfidence?: number;
   };
   validationErrors?: string[];
   verifiedAt?: string;

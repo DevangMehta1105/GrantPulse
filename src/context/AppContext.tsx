@@ -1,5 +1,6 @@
 "use client";
 
+import type { DocAnalysis } from "@/lib/docs/analyze";
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { 
   Organization, 
@@ -84,6 +85,9 @@ function cacheNonCatalogSchemes(all: Scheme[]) {
 export interface AddDocumentOptions {
   fileSize: number;
   textSource: NonNullable<UserDocument["textSource"]>;
+  /** Result of the offline document checks (src/lib/docs). When given, it replaces the old regex check. */
+  analysis?: DocAnalysis;
+  ocrConfidence?: number;
 }
 
 interface AppContextType {
@@ -317,7 +321,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     rawText: string,
     options: AddDocumentOptions
   ): { success: boolean; document: UserDocument; error?: string } => {
-    // Format check only (regex on the supplied text). Not OCR, not authority verification.
+    if (options.analysis) return addAnalyzedDocument(docType, fileName, rawText, options, options.analysis);
+    // Types without offline checks (FCRA, NGO Darpan, financials, proposal): format check only.
     const check = validateDocumentOcr(docType, rawText);
     const newDoc: UserDocument = {
       id: `doc-${Date.now()}`,
@@ -356,6 +361,58 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       document: newDoc,
       error: check.errors?.join("; ") || `The expected ${docType.replace(/_/g, " ")} number format was not found in the text.`
     };
+  };
+
+  const addAnalyzedDocument = (
+    docType: DocumentType,
+    fileName: string,
+    rawText: string,
+    options: AddDocumentOptions,
+    analysis: DocAnalysis
+  ): { success: boolean; document: UserDocument; error?: string } => {
+    const usable = analysis.status === "valid" || analysis.status === "expiring";
+    const problems = analysis.checks.filter(c => c.status !== "pass").map(c => `${c.label}: ${c.detail}`);
+    const newDoc: UserDocument = {
+      id: `doc-${Date.now()}`,
+      orgId: currentOrg.id,
+      docType,
+      fileName,
+      fileSize: options.fileSize,
+      fileUrl: "",
+      uploadedAt: new Date().toISOString(),
+      verificationStatus: usable ? "VERIFIED" : "FAILED",
+      textSource: options.textSource,
+      ocrExtractedData: {
+        extractedId: analysis.fields.id,
+        extractedName: analysis.fields.name,
+        expiryDate: analysis.fields.validity?.expiresOn,
+        validity: analysis.fields.validity,
+        rawTextSnippet: rawText.slice(0, 1500),
+        confidenceScore: usable ? 100 : 0,
+        checks: analysis.checks,
+        docStatus: analysis.status,
+        ocrConfidence: options.ocrConfidence
+      },
+      validationErrors: problems,
+      verifiedAt: usable ? new Date().toISOString() : undefined
+    };
+    if (analysis.status === "unreadable") {
+      return { success: false, document: newDoc, error: problems.join(" ") || "No registration number could be read." };
+    }
+    // Keep documents that failed a check too: the vault shows what is wrong so it can be fixed.
+    // Only VERIFIED documents count towards scheme readiness.
+    // A new upload of the same type replaces the old one.
+    const replaced = documents.filter(d => d.orgId === newDoc.orgId && d.docType === newDoc.docType);
+    if (isSupabaseConfigured) replaced.forEach(d => deleteUserDocumentFromDb(d.id));
+    setDocuments(prev => {
+      const updated = [newDoc, ...prev.filter(d => !(d.orgId === newDoc.orgId && d.docType === newDoc.docType))];
+      try { localStorage.setItem("grantpulse_docs", JSON.stringify(updated)); } catch {}
+      return updated;
+    });
+    if (isSupabaseConfigured) {
+      insertUserDocumentToDb(newDoc);
+    }
+    return { success: true, document: newDoc };
   };
 
   const deleteDocument = (docId: string) => {

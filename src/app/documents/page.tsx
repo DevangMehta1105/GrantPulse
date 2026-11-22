@@ -1,659 +1,508 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 import { DocumentType, UserDocument } from "@/lib/types";
-import { INDIAN_REG_REGEXES } from "@/lib/ocr/validator";
-import { processDocumentOcr } from "@/lib/ocr/extractor";
-import { formatDate, documentStatusLabel } from "@/lib/utils";
+import { INDIAN_REG_REGEXES, validateDocumentOcr } from "@/lib/ocr/validator";
+import { formatDate, cn } from "@/lib/utils";
 import { SourceBadge } from "@/components/provenance/SourceBadge";
-import { 
-  FileCheck2, 
-  Upload, 
-  Search, 
-  ShieldCheck, 
-  AlertTriangle, 
-  XCircle, 
-  FileText, 
-  Hash, 
-  Eye, 
-  CheckCircle2, 
-  X, 
-  Sparkles,
-  Layers,
-  ArrowRight,
-  FileCode2,
-  RefreshCw,
-  Building2,
-  Calendar,
-  Lock,
-  Trash2
+import { analyzeDocument, DOC_TYPE_LABELS, type CheckedDocType, type DocAnalysis, type DocStatus, type OtherDocs } from "@/lib/docs/analyze";
+import type { CheckResult } from "@/lib/docs/checks";
+import { readDocumentFile, ACCEPTED_FILE_TYPES, type ReadResult } from "@/lib/docs/read-file";
+import { makeSampleText, SAMPLE_VARIANT_LABELS, type SampleVariant } from "@/lib/docs/samples";
+import {
+  Upload, ShieldCheck, XCircle, CheckCircle2, AlertTriangle, X, Sparkles, ArrowRight,
+  RefreshCw, Building2, Eye, Trash2, ChevronDown
 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import Link from "next/link";
 
-// SYNTHETIC samples with fictional organisations and numbers, for demos only.
-// Anything saved from a sample is labelled "Synthetic demo" in the vault.
-const CERTIFICATE_PRESETS: Record<DocumentType, { fileName: string; sampleText: string; desc: string }> = {
-  GSTIN_CERTIFICATE: {
-    fileName: "GST_REG06_Certificate.pdf",
-    sampleText: "GOVERNMENT OF INDIA. FORM GST REG-06. REGISTRATION CERTIFICATE. Registration Number: 29AABCV9821K1Z3. Legal Name: VIDYUT MICRO MOBILITY PRIVATE LIMITED. Trade Name: Vidyut Mobility. Principal Place of Business: Bangalore, Karnataka 560001. Date of issue: 01/09/2022. State Tax Officer.",
-    desc: "Principal Place of Business REG-06 with 15-char GSTIN"
-  },
-  PAN_CARD: {
-    fileName: "Company_PAN_Card.jpg",
-    sampleText: "INCOME TAX DEPARTMENT GOVT OF INDIA. Permanent Account Number: AAACG0567K. Name: VIDYUT MICRO MOBILITY PVT LTD. Father's/Incorporation Date: 19/08/2022. Signature of Authorized Signatory.",
-    desc: "10-character corporate Permanent Account Number"
-  },
-  UDYAM_CERTIFICATE: {
-    fileName: "Udyam_MSME_Registration.pdf",
-    sampleText: "MINISTRY OF MICRO, SMALL & MEDIUM ENTERPRISES. UDYAM REGISTRATION CERTIFICATE. Udyam Registration Number: UDYAM-KR-03-0048192. Name of Enterprise: VIDYUT MICRO MOBILITY PRIVATE LIMITED. Major Activity: Manufacturing & CleanTech. Enterprise Type: Micro. Date of Commencement: 01/09/2022.",
-    desc: "Official MoMSME Udyam Tier Certificate"
-  },
-  '12A_REGISTRATION': {
-    fileName: "Form_10AC_Section_12A.pdf",
-    sampleText: "INCOME TAX DEPARTMENT. FORM NO. 10AC. ORDER FOR REGISTRATION UNDER SECTION 12A/12AB OF THE INCOME TAX ACT, 1961. Unique Registration Number (URN): AABTA4921KE20214. Name: AROGYA RURAL HEALTHCARE TRUST. Section: 12A(1)(ac)(i). Date of Order: 10/05/2021. Assessment Year: 2021-22 to 2026-27.",
-    desc: "Form 10AC Section 12A/12AB URN Order"
-  },
-  '80G_REGISTRATION': {
-    fileName: "Form_10AC_Section_80G.pdf",
-    sampleText: "INCOME TAX DEPARTMENT. FORM NO. 10AC. ORDER FOR APPROVAL UNDER SECTION 80G(5)(vi) OF THE INCOME TAX ACT, 1961. Unique Registration Number (URN): AABTA4921KG20218. Name: AROGYA RURAL HEALTHCARE TRUST. Date of Order: 10/05/2021. Valid from AY 2021-22 onwards. Commissioner of Income Tax (Exemptions).",
-    desc: "Form 10AC Section 80G Donor Tax Exemption"
-  },
-  NGO_DARPAN_CERTIFICATE: {
-    fileName: "NITI_Aayog_NGO_Darpan.pdf",
-    sampleText: "NITI AAYOG - GOVERNMENT OF INDIA. NGO-DARPAN PORTAL ACKNOWLEDGMENT. Unique Identification Number: DL/2024/0398471. Legal Entity: AROGYA RURAL HEALTHCARE TRUST. Registration No: 4921/2019. Registered Address: New Delhi, India. Key Sector: Health & Family Welfare.",
-    desc: "NITI Aayog Portal Registration ID"
-  },
-  CSR1_CERTIFICATE: {
-    fileName: "MCA_Form_CSR1_Approval.pdf",
-    sampleText: "MINISTRY OF CORPORATE AFFAIRS - GOVERNMENT OF INDIA. OFFICE OF THE REGISTRAR OF COMPANIES. REGISTRATION OF ENTITIES FOR UNDERTAKING CSR ACTIVITIES (FORM CSR-1). Registration Number: CSR00049281. This is to certify that GREENROOTS AGRO FOUNDATION has been registered under MCA Rule 4(2). Date: 14/04/2021.",
-    desc: "MCA Form CSR-1 Philanthropic Grant License"
-  },
-  FCRA_CERTIFICATE: {
-    fileName: "MHA_FCRA_Registration.pdf",
-    sampleText: "MINISTRY OF HOME AFFAIRS - FOREIGNERS DIVISION (FCRA). CERTIFICATE OF REGISTRATION UNDER SECTION 11(1) OF THE FOREIGN CONTRIBUTION (REGULATION) ACT, 2010. FCRA Registration Number: 031420987. Entity: AROGYA RURAL HEALTHCARE TRUST. Nature: Social / Educational. Valid for foreign grant acceptance.",
-    desc: "Ministry of Home Affairs FCRA License"
-  },
-  AUDITED_FINANCIALS: {
-    fileName: "CA_Audited_Balance_Sheet_FY24.pdf",
-    sampleText: "INDEPENDENT AUDITOR'S REPORT. To the Members of VIDYUT MICRO MOBILITY PRIVATE LIMITED. We have audited the Balance Sheet and Statement of Profit and Loss for FY 2023-24. In our opinion, the financial statements give a true and fair view. Chartered Accountants LLP, CA Membership No: 049821, UDIN: 24049821AAAAA1234.",
-    desc: "CA Audited Financials with UDIN Verification"
-  },
-  PROJECT_PROPOSAL: {
-    fileName: "Grant_Technical_Proposal_v1.pdf",
-    sampleText: "DETAILED TECHNICAL & FINANCIAL PROJECT PROPOSAL. Project Title: Scalable Solar Micro-Mobility for Tier-2 Agrarian Logistics. Applicant: VIDYUT MICRO MOBILITY PVT LTD. Executive Summary: Hardware prototype deployment with 3-phase milestone budget breakdown and SROI impact KPIs as per GFR 12-A guidelines.",
-    desc: "Technical Project Proposal Dossier"
-  }
+const CHECKED_TYPES = Object.keys(DOC_TYPE_LABELS) as CheckedDocType[];
+const isChecked = (t: string): t is CheckedDocType => (CHECKED_TYPES as string[]).includes(t);
+
+/** Types without offline checks: only a number-format check on typed text. */
+const OTHER_TYPES: Partial<Record<DocumentType, string>> = {
+  FCRA_CERTIFICATE: "FCRA registration",
+  NGO_DARPAN_CERTIFICATE: "NGO Darpan ID",
+  AUDITED_FINANCIALS: "Audited financials",
+  PROJECT_PROPOSAL: "Project proposal"
 };
 
+const typeLabel = (t: string) => (isChecked(t) ? DOC_TYPE_LABELS[t] : OTHER_TYPES[t as DocumentType] ?? t.replace(/_/g, " "));
 
 type TextSource = NonNullable<UserDocument["textSource"]>;
-
 const TEXT_SOURCE_LABEL: Record<TextSource, string> = {
+  pdf_text_layer: "Read from PDF text",
+  ocr: "Read with OCR",
   extracted_from_text_file: "Read from text file",
-  typed_by_user: "Typed by user",
+  typed_by_user: "Typed or edited by user",
   synthetic_demo: "Synthetic sample"
 };
 
-const isTextFile = (file: File) =>
-  file.type.startsWith("text") || /\.(txt|json|csv)$/i.test(file.name);
+const STATUS_STYLE: Record<DocStatus, { label: string; cls: string }> = {
+  valid: { label: "Checks passed", cls: "bg-[var(--verified-bg)] text-[var(--verified)] border-[var(--verified)]/30" },
+  expiring: { label: "Expiring soon", cls: "bg-[var(--pending-bg)] text-[var(--pending)] border-[var(--pending)]/30" },
+  mismatch: { label: "Problems found", cls: "bg-[var(--stamp-bg)] text-[var(--stamp)] border-[var(--stamp)]/30" },
+  expired: { label: "Expired", cls: "bg-[var(--stamp-bg)] text-[var(--stamp)] border-[var(--stamp)]/30" },
+  unreadable: { label: "Could not read", cls: "bg-[var(--paper)] text-[var(--ink-soft)] border-[var(--rule)]" }
+};
+
+function docStatusOf(doc: UserDocument): DocStatus | null {
+  return doc.ocrExtractedData?.docStatus ?? null;
+}
+
+function StatusPill({ status }: { status: DocStatus }) {
+  const s = STATUS_STYLE[status];
+  return <span className={cn("px-2 py-0.5 rounded text-[11px] font-bold border", s.cls)}>{s.label}</span>;
+}
+
+function CheckList({ checks }: { checks: CheckResult[] }) {
+  return (
+    <ul className="space-y-1.5">
+      {checks.map((c, i) => (
+        <li key={`${c.id}-${i}`} className="flex gap-2 text-xs leading-snug">
+          {c.status === "pass" && <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-[var(--verified)]" />}
+          {c.status === "warn" && <AlertTriangle className="w-4 h-4 flex-shrink-0 text-[var(--pending)]" />}
+          {c.status === "fail" && <XCircle className="w-4 h-4 flex-shrink-0 text-[var(--stamp)]" />}
+          <span>
+            <span className="font-semibold text-[var(--ink)]">{c.label}.</span>{" "}
+            <span className="text-[var(--ink-soft)]">{c.detail}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function DocumentsPage() {
   const { documents, currentOrg, addDocument, deleteDocument, schemes, getOrgDocumentReadiness } = useApp();
-  const [selectedDocType, setSelectedDocType] = useState<DocumentType>("GSTIN_CERTIFICATE");
-  const [fileNameInput, setFileNameInput] = useState("");
+
+  const [typeChoice, setTypeChoice] = useState<"AUTO" | DocumentType>("AUTO");
+  const [fileName, setFileName] = useState("");
   const [fileSize, setFileSize] = useState(0);
-  const [ocrTextInput, setOcrTextInput] = useState("");
+  const [text, setText] = useState("");
   const [textSource, setTextSource] = useState<TextSource>("typed_by_user");
-  const [fileNotice, setFileNotice] = useState<string | null>(null);
-  const [isScanning, setIsScanning] = useState(false);
-  const [selectedDocForInspect, setSelectedDocForInspect] = useState<UserDocument | null>(null);
-  const [uploadSuccessAlert, setUploadSuccessAlert] = useState<string | null>(null);
-  const [uploadErrorAlert, setUploadErrorAlert] = useState<string | null>(null);
+  const [readInfo, setReadInfo] = useState<ReadResult | null>(null);
+  const [progress, setProgress] = useState<{ message: string; fraction?: number } | null>(null);
+  const [readError, setReadError] = useState<string | null>(null);
+  const [showText, setShowText] = useState(false);
+  const [sampleVariant, setSampleVariant] = useState<SampleVariant>("valid");
+  const [alert, setAlert] = useState<{ ok: boolean; message: string } | null>(null);
+  const [inspect, setInspect] = useState<UserDocument | null>(null);
 
+  const hasOrg = !!currentOrg.id;
   const orgDocs = documents.filter(d => d.orgId === currentOrg.id);
+  const org = { name: currentOrg.name, entityType: currentOrg.entityType, state: currentOrg.state };
 
-  const handleDocTypeChange = (type: DocumentType) => {
-    setSelectedDocType(type);
-    // Do not pre-fill sample text: the user must supply the certificate's real text.
+  const others: OtherDocs = useMemo(() => ({
+    pan: orgDocs.find(d => d.docType === "PAN_CARD")?.ocrExtractedData?.extractedId,
+    gstin: orgDocs.find(d => d.docType === "GSTIN_CERTIFICATE")?.ocrExtractedData?.extractedId
+  }), [orgDocs]);
+
+  // Re-run the checks whenever the text, chosen type or organisation changes. It is fast and offline.
+  const analysis: DocAnalysis | null = useMemo(() => {
+    if (!text.trim() || !hasOrg) return null;
+    if (typeChoice !== "AUTO" && !isChecked(typeChoice)) return null;
+    return analyzeDocument(text, org, others, typeChoice === "AUTO" ? undefined : typeChoice);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, typeChoice, hasOrg, currentOrg.name, currentOrg.entityType, currentOrg.state, others]);
+
+  const otherTypeCheck = typeChoice !== "AUTO" && !isChecked(typeChoice) && text.trim()
+    ? validateDocumentOcr(typeChoice, text)
+    : null;
+
+  const reset = () => {
+    setText(""); setFileName(""); setFileSize(0); setReadInfo(null); setReadError(null);
+    setTextSource("typed_by_user"); setShowText(false);
   };
 
-  const loadSyntheticSample = () => {
-    const preset = CERTIFICATE_PRESETS[selectedDocType];
-    setOcrTextInput(preset.sampleText);
-    setFileNameInput(`SAMPLE_${preset.fileName}`);
-    setFileSize(0);
-    setTextSource("synthetic_demo");
-    setFileNotice("Loaded a synthetic sample with a fictional organisation. It will be saved as a Synthetic demo document.");
-  };
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleFile = async (file: File | undefined) => {
     if (!file) return;
-
-    setFileNameInput(file.name);
+    reset();
+    setAlert(null);
+    setFileName(file.name);
     setFileSize(file.size);
-    setUploadErrorAlert(null);
-
-    if (!isTextFile(file)) {
-      // No OCR: we cannot read scanned PDFs or images. Say so instead of inventing text.
-      setOcrTextInput("");
-      setTextSource("typed_by_user");
-      setFileNotice(
-        "GrantPulse cannot read text from PDFs or images (there is no OCR). Type the registration number and name exactly as printed on the certificate below."
-      );
-      return;
+    try {
+      const result = await readDocumentFile(file, (message, fraction) => setProgress({ message, fraction }));
+      setReadInfo(result);
+      setText(result.text);
+      setTextSource(result.method);
+      if (!result.text.trim()) setReadError("No text could be read from this file.");
+    } catch (err) {
+      setReadError(err instanceof Error ? err.message : "The file could not be read.");
+    } finally {
+      setProgress(null);
     }
-
-    setIsScanning(true);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = (event.target?.result as string) || "";
-      setOcrTextInput(content.slice(0, 5000));
-      setTextSource("extracted_from_text_file");
-      setFileNotice(content.trim() ? "Text read from the file. Check it before saving." : "The file contained no text.");
-      setIsScanning(false);
-    };
-    reader.onerror = () => {
-      setFileNotice("The file could not be read.");
-      setIsScanning(false);
-    };
-    reader.readAsText(file);
   };
 
-  const handleUploadSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setUploadSuccessAlert(null);
-    setUploadErrorAlert(null);
+  const loadSample = () => {
+    const t = typeChoice !== "AUTO" && isChecked(typeChoice) ? typeChoice : "GSTIN_CERTIFICATE";
+    reset();
+    setAlert(null);
+    setTypeChoice(t);
+    setText(makeSampleText(t, org, sampleVariant));
+    setFileName(`SAMPLE_${t}_${sampleVariant}.txt`);
+    setTextSource("synthetic_demo");
+    setShowText(true);
+  };
 
-    const name = fileNameInput || `${selectedDocType}_typed_details`;
-    const nameCheck = processDocumentOcr(selectedDocType, name, ocrTextInput, currentOrg.name, fileSize);
-    const result = addDocument(selectedDocType, name, ocrTextInput, { fileSize, textSource });
-    const label = selectedDocType.replace(/_/g, " ");
-
+  const save = () => {
+    const docType: DocumentType | null = analysis?.docType ?? (typeChoice !== "AUTO" ? typeChoice : null);
+    if (!docType) return;
+    const name = fileName || `${docType}_typed`;
+    const result = addDocument(docType, name, text, {
+      fileSize,
+      textSource,
+      analysis: analysis && analysis.docType ? analysis : undefined,
+      ocrConfidence: readInfo?.ocrConfidence
+    });
     if (result.success) {
-      const warnings = nameCheck.errors.filter(err => err.startsWith("Warning"));
-      setUploadSuccessAlert(
-        `Format check passed for ${label}${result.document.ocrExtractedData?.extractedId ? ` (${result.document.ocrExtractedData.extractedId})` : ""}. ` +
-        `This only confirms the number's format, not that it is genuine or active.` +
-        (warnings.length ? ` ${warnings.join(" ")}` : "")
-      );
-      setOcrTextInput("");
-      setFileNameInput("");
-      setFileSize(0);
-      setTextSource("typed_by_user");
-      setFileNotice(null);
+      const st = result.document.ocrExtractedData?.docStatus;
+      setAlert({
+        ok: st === "valid" || st === "expiring" || (!st && result.document.verificationStatus === "VERIFIED"),
+        message: st && st !== "valid"
+          ? `Saved ${typeLabel(docType)} with problems. It will not count towards scheme readiness until fixed.`
+          : `Saved ${typeLabel(docType)}. The checks show the number is well-formed and consistent, not that it was issued.`
+      });
+      reset();
     } else {
-      setUploadErrorAlert(`Not saved: ${result.error || "the expected number format was not found."}`);
+      setAlert({ ok: false, message: `Not saved: ${result.error}` });
     }
   };
+
+  const busy = !!progress;
+  const canSave = hasOrg && !busy && !!text.trim() && (
+    (analysis && analysis.status !== "unreadable") || (otherTypeCheck?.isValid ?? false)
+  );
 
   return (
     <div className="page space-y-8">
-      {/* Header Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--rule)] pb-6">
         <div>
-          <div className="eyebrow mb-1">
-            Documents
-          </div>
-          <h1 className="page-title">
-            Your documents
-          </h1>
+          <div className="eyebrow mb-1">Documents</div>
+          <h1 className="page-title">Your documents</h1>
           <p className="page-lede mt-2">
-            Record your registration certificates once. GrantPulse checks that each registration number has the right format (GSTIN, PAN, Udyam, 12A/80G, CSR-1, FCRA) and shows which scheme documents are still missing. It does not confirm numbers with the issuing authority, cannot read scanned PDFs or images, and does not store the file itself yet.
+            Upload a registration certificate as a PDF or photo. GrantPulse reads it in your browser (the file is never
+            uploaded), checks the number&apos;s structure and checksum, and cross-checks it against your profile and your other
+            documents. It cannot confirm a number with the issuing authority.
           </p>
         </div>
-
         <div className="p-3 bg-[var(--paper-deep)] border border-[var(--rule)] rounded text-xs flex items-center gap-3">
           <Building2 className="w-4 h-4 text-[var(--stamp)]" />
           <div>
-            <div className="text-[11px] text-[var(--ink-soft)] ">Active Applicant Profile:</div>
+            <div className="text-[11px] text-[var(--ink-soft)]">Checking against:</div>
             <div className="font-bold text-[var(--ink)] truncate max-w-[220px]">{currentOrg.name}</div>
+            {hasOrg && <div className="text-[11px] text-[var(--ink-soft)]">{currentOrg.entityType} · {currentOrg.state}</div>}
           </div>
         </div>
       </div>
 
-      {/* Upload Notification Alerts */}
-      {uploadSuccessAlert && (
-        <div className="p-4 bg-[var(--verified-bg)] border border-[var(--verified)] text-[var(--verified)] text-xs rounded flex items-center justify-between shadow-sm animate-fade-in">
+      {alert && (
+        <div className={cn(
+          "p-4 border text-xs rounded flex items-center justify-between gap-3",
+          alert.ok ? "bg-[var(--verified-bg)] border-[var(--verified)] text-[var(--verified)]" : "bg-[var(--stamp-bg)] border-[var(--stamp)] text-[var(--stamp)]"
+        )}>
           <div className="flex items-center gap-2 font-semibold">
-            <CheckCircle2 className="w-4 h-4 text-[var(--verified)]" />
-            <span>{uploadSuccessAlert}</span>
+            {alert.ok ? <CheckCircle2 className="w-4 h-4 flex-shrink-0" /> : <XCircle className="w-4 h-4 flex-shrink-0" />}
+            <span>{alert.message}</span>
           </div>
-          <button onClick={() => setUploadSuccessAlert(null)} className="text-[var(--verified)] hover:opacity-75">
-            <X className="w-4 h-4" />
-          </button>
+          <button type="button" onClick={() => setAlert(null)} aria-label="Dismiss"><X className="w-4 h-4" /></button>
         </div>
       )}
 
-      {uploadErrorAlert && (
-        <div className="p-4 bg-red-100 border border-red-300 text-red-800 text-xs rounded flex items-center justify-between shadow-sm animate-fade-in">
-          <div className="flex items-center gap-2 font-semibold">
-            <XCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
-            <span>{uploadErrorAlert}</span>
-          </div>
-          <button onClick={() => setUploadErrorAlert(null)} className="text-red-700 hover:opacity-75">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
-      {/* Main Grid: Upload Scanner (Left) & Document Vault Matrix (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        
-        {/* LEFT: Add a certificate */}
-        <div className="lg:col-span-5 bg-[var(--paper-deep)] border border-[var(--rule)] rounded p-6 space-y-5 shadow-xs">
-          <div className="border-b border-[var(--rule)] pb-3 flex items-center justify-between ">
-            <h2 className="text-xs font-bold text-[var(--ink)] flex items-center gap-2">
-              <Upload className="w-4 h-4 text-[var(--stamp)]" />
-              <span>Add a certificate</span>
-            </h2>
-            <span className="text-[11px] text-[var(--ink-soft)] font-bold">Format check only · no OCR</span>
-          </div>
+        {/* LEFT: add and check a document */}
+        <div className="lg:col-span-5 bg-[var(--paper-deep)] border border-[var(--rule)] rounded p-6 space-y-5">
+          <h2 className="text-xs font-bold text-[var(--ink)] flex items-center gap-2 border-b border-[var(--rule)] pb-3">
+            <Upload className="w-4 h-4 text-[var(--stamp)]" /> Add a document
+          </h2>
 
-          <form onSubmit={handleUploadSubmit} className="space-y-4 text-xs">
-            {/* Document Type Dropdown */}
-            <div>
-              <label className="block font-semibold text-[var(--ink)] mb-1 text-xs">
-                Certificate type
-              </label>
-              <select
-                value={selectedDocType}
-                onChange={(e) => handleDocTypeChange(e.target.value as DocumentType)}
-                className="w-full bg-[var(--paper)] border border-[var(--rule)] px-3 py-2 text-[var(--ink)] text-xs rounded focus:outline-none focus:ring-1 focus:ring-[var(--stamp)] cursor-pointer"
-              >
-                {Object.keys(CERTIFICATE_PRESETS).map(type => (
-                  <option key={type} value={type}>
-                    {type.replace(/_/g, ' ')}
-                  </option>
-                ))}
-              </select>
-              <p className="text-[11px] text-[var(--ink-soft)] mt-1">
-                {CERTIFICATE_PRESETS[selectedDocType]?.desc}
-              </p>
-            </div>
-
-            {/* Drag and Drop Zone */}
-            <div>
-              <label className="block font-semibold text-[var(--ink)] mb-1 text-xs">
-                File (optional — text is read only from .txt, .json or .csv)
-              </label>
-              <label className="border-2 border-dashed border-[var(--rule)] hover:border-[var(--stamp)] bg-[var(--paper)] rounded p-5 flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors group">
-                <Upload className="w-6 h-6 text-[var(--ink-soft)] group-hover:text-[var(--stamp)] transition-colors" />
-                <div className="text-center text-xs">
-                  <span className="font-bold text-[var(--ink)]">Click to browse</span> or drag &amp; drop certificate
-                  <div className="text-[11px] text-[var(--ink-soft)] mt-0.5">Selected: {fileNameInput || "none"}</div>
-                </div>
-                <input
-                  type="file"
-                  accept=".pdf,.png,.jpg,.jpeg,.txt,.json,.csv"
-                  className="hidden"
-                  onChange={handleFileUpload}
-                />
-              </label>
-            </div>
-
-            {/* Scanned OCR Text Stream */}
-            <div>
-              <div className="flex items-center justify-between mb-1 text-xs">
-                <label className="font-semibold text-[var(--ink)]">
-                  Certificate text to check · {TEXT_SOURCE_LABEL[textSource].toLowerCase()}
-                </label>
-                <button
-                  type="button"
-                  onClick={loadSyntheticSample}
-                  className="text-[11px] text-[var(--ink-soft)] hover:text-[var(--stamp)] hover:underline flex items-center gap-1 font-medium transition-colors"
-                  title="Fill in a fictional sample certificate for demos. Saved documents are labelled Synthetic demo."
+          {!hasOrg ? (
+            <p className="text-xs text-[var(--ink-soft)]">
+              Add your organisation first: documents are checked against its name, type and state.{" "}
+              <Link href="/onboarding" className="text-[var(--stamp)] font-bold">Add organisation</Link>
+            </p>
+          ) : (
+            <div className="space-y-4 text-xs">
+              <div>
+                <label htmlFor="doc-type" className="block font-semibold text-[var(--ink)] mb-1">Document type</label>
+                <select
+                  id="doc-type"
+                  value={typeChoice}
+                  onChange={e => setTypeChoice(e.target.value as "AUTO" | DocumentType)}
+                  className="w-full bg-[var(--paper)] border border-[var(--rule)] px-3 py-2 text-[var(--ink)] rounded"
                 >
-                  <Sparkles className="w-3 h-3 text-[var(--stamp)]" />
-                  <span>Load synthetic sample</span>
-                </button>
+                  <option value="AUTO">Detect automatically</option>
+                  <optgroup label="Fully checked">
+                    {CHECKED_TYPES.map(t => <option key={t} value={t}>{DOC_TYPE_LABELS[t]}</option>)}
+                  </optgroup>
+                  <optgroup label="Number format only">
+                    {Object.entries(OTHER_TYPES).map(([t, l]) => <option key={t} value={t}>{l}</option>)}
+                  </optgroup>
+                </select>
               </div>
 
-              <textarea
-                value={ocrTextInput}
-                onChange={(e) => {
-                  setOcrTextInput(e.target.value);
-                  if (textSource !== "synthetic_demo") setTextSource("typed_by_user");
-                }}
-                placeholder="Type or paste the certificate details, e.g. the registration number and the organisation name as printed."
-                rows={5}
-                className="w-full bg-[var(--paper)] border border-[var(--rule)] p-3 text-[var(--ink)] text-xs leading-relaxed rounded focus:outline-none focus:ring-1 focus:ring-[var(--stamp)] shadow-inner"
-                required
-              />
-              {fileNotice && (
-                <p className="text-[11px] text-[var(--pending)] mt-1 leading-relaxed">{fileNotice}</p>
+              <label className={cn(
+                "border-2 border-dashed border-[var(--rule)] hover:border-[var(--stamp)] bg-[var(--paper)] rounded p-5 flex flex-col items-center gap-2 cursor-pointer transition-colors",
+                busy && "pointer-events-none opacity-60"
+              )}>
+                <Upload className="w-6 h-6 text-[var(--ink-soft)]" />
+                <div className="text-center">
+                  <span className="font-bold text-[var(--ink)]">Choose a PDF or photo</span>
+                  <div className="text-[11px] text-[var(--ink-soft)] mt-0.5">PDF, PNG, JPG or WEBP, up to 10 MB · {fileName || "no file chosen"}</div>
+                </div>
+                <input type="file" accept={ACCEPTED_FILE_TYPES} className="hidden" onChange={e => { handleFile(e.target.files?.[0]); e.target.value = ""; }} />
+              </label>
+
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--ink-soft)]">
+                <Sparkles className="w-3 h-3 text-[var(--stamp)]" />
+                <span>No certificate to hand? Load a synthetic sample:</span>
+                <select
+                  value={sampleVariant}
+                  onChange={e => setSampleVariant(e.target.value as SampleVariant)}
+                  className="bg-[var(--paper)] border border-[var(--rule)] px-1.5 py-0.5 rounded"
+                  aria-label="Sample variant"
+                >
+                  {(Object.keys(SAMPLE_VARIANT_LABELS) as SampleVariant[]).map(v => <option key={v} value={v}>{SAMPLE_VARIANT_LABELS[v]}</option>)}
+                </select>
+                <button type="button" onClick={loadSample} className="font-bold text-[var(--stamp)] hover:underline">Load</button>
+              </div>
+
+              {progress && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2 text-[var(--ink)]">
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-[var(--stamp)]" /> {progress.message}
+                  </div>
+                  {progress.fraction !== undefined && (
+                    <div className="h-1.5 bg-[var(--paper)] rounded-full overflow-hidden border border-[var(--rule)]/40">
+                      <div className="h-full bg-[var(--stamp)] transition-all" style={{ width: `${Math.round(progress.fraction * 100)}%` }} />
+                    </div>
+                  )}
+                </div>
+              )}
+              {readError && <p className="text-[var(--stamp)]">{readError}</p>}
+
+              {(text || readInfo) && !busy && (
+                <div className="space-y-3 p-4 bg-[var(--paper)] border border-[var(--rule)] rounded">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-bold text-[var(--ink)] text-sm">
+                      {analysis?.docType ? DOC_TYPE_LABELS[analysis.docType] : typeChoice !== "AUTO" ? typeLabel(typeChoice) : "Unknown type"}
+                    </div>
+                    {analysis && <StatusPill status={analysis.status} />}
+                    {otherTypeCheck && (
+                      <span className={cn("px-2 py-0.5 rounded text-[11px] font-bold border", otherTypeCheck.isValid ? STATUS_STYLE.valid.cls : STATUS_STYLE.mismatch.cls)}>
+                        {otherTypeCheck.isValid ? "Format found" : "Format not found"}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-[var(--ink-soft)]">
+                    {TEXT_SOURCE_LABEL[textSource]}
+                    {readInfo?.ocrConfidence !== undefined && ` · OCR confidence ${readInfo.ocrConfidence}%`}
+                    {textSource === "synthetic_demo" && " · invented data, will be labelled Synthetic demo"}
+                  </div>
+
+                  {analysis && (
+                    <>
+                      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                        <dt className="text-[var(--ink-soft)]">Number</dt>
+                        <dd className="font-mono font-semibold text-[var(--ink)] break-all">{analysis.fields.id ?? "not found"}</dd>
+                        <dt className="text-[var(--ink-soft)]">Name</dt>
+                        <dd className="text-[var(--ink)]">{analysis.fields.name ?? "not found"}</dd>
+                        {analysis.fields.validity && (<>
+                          <dt className="text-[var(--ink-soft)]">Valid</dt>
+                          <dd className="text-[var(--ink)]">AY {analysis.fields.validity.fromAy} to AY {analysis.fields.validity.toAy} (until {formatDate(analysis.fields.validity.expiresOn)})</dd>
+                        </>)}
+                      </dl>
+                      <CheckList checks={analysis.checks} />
+                    </>
+                  )}
+                  {otherTypeCheck && !otherTypeCheck.isValid && (
+                    <p className="text-[var(--ink-soft)]">{otherTypeCheck.errors.join(" ")}</p>
+                  )}
+
+                  <button type="button" onClick={() => setShowText(s => !s)} className="flex items-center gap-1 text-[11px] font-bold text-[var(--ink-soft)] hover:text-[var(--ink)]">
+                    <ChevronDown className={cn("w-3.5 h-3.5 transition-transform", showText && "rotate-180")} />
+                    {showText ? "Hide" : "Show and correct"} the text that was read
+                  </button>
+                  {showText && (
+                    <textarea
+                      value={text}
+                      onChange={e => { setText(e.target.value); if (textSource !== "synthetic_demo") setTextSource("typed_by_user"); }}
+                      rows={8}
+                      aria-label="Text read from the document"
+                      className="w-full bg-[var(--paper-deep)] border border-[var(--rule)] p-2 font-mono text-[11px] leading-relaxed rounded"
+                    />
+                  )}
+
+                  <div className="flex gap-2 pt-1">
+                    <button type="button" onClick={save} disabled={!canSave} className="flex-1 py-2 bg-[var(--ink)] hover:bg-[var(--ink-hover)] text-[var(--paper)] font-bold rounded flex items-center justify-center gap-2 disabled:opacity-50">
+                      <ShieldCheck className="w-4 h-4" /> Save to my documents
+                    </button>
+                    <button type="button" onClick={reset} className="px-3 py-2 border border-[var(--rule)] rounded text-[var(--ink-soft)] hover:text-[var(--ink)]">Clear</button>
+                  </div>
+                </div>
+              )}
+
+              {!text && !readInfo && !busy && (
+                <p className="text-[11px] text-[var(--ink-soft)]">
+                  PDFs downloaded from a government portal are read instantly. Scans and photos go through OCR, which takes
+                  a few seconds and downloads the OCR model once.{" "}
+                  <button type="button" onClick={() => { setShowText(true); setText(" "); }} className="font-bold text-[var(--stamp)] hover:underline">Type the details instead</button>
+                </p>
               )}
             </div>
-
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={isScanning || !ocrTextInput.trim()}
-              className="w-full py-2.5 bg-[var(--ink)] hover:bg-[var(--ink-hover)] text-[var(--paper)] text-xs font-bold rounded flex items-center justify-center gap-2 transition-colors disabled:opacity-50 shadow-sm"
-            >
-              {isScanning ? (
-                <>
-                  <RefreshCw className="w-4 h-4 animate-spin text-[var(--stamp)]" />
-                  <span>Reading file...</span>
-                </>
-              ) : (
-                <>
-                  <ShieldCheck className="w-4 h-4 text-[var(--stamp)]" />
-                  <span>Check format &amp; save</span>
-                </>
-              )}
-            </button>
-          </form>
+          )}
         </div>
 
-        {/* RIGHT: Active Documents Vault & Scheme Readiness Matrix */}
+        {/* RIGHT: saved documents and readiness */}
         <div className="lg:col-span-7 space-y-6">
-          
-          {/* Section: Uploaded Verified Documents */}
-          <div className="bg-[var(--paper-deep)] border border-[var(--rule)] rounded p-6 space-y-4 shadow-xs">
+          <div className="bg-[var(--paper-deep)] border border-[var(--rule)] rounded p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--rule)] pb-3">
               <div>
-                <h3 className="font-serif font-bold text-lg text-[var(--ink)]">
-                  Saved Certificates ({orgDocs.length})
-                </h3>
-                <p className="text-xs text-[var(--ink-soft)] ">
-                  Certificates for {currentOrg.name} whose number format was found. Not confirmed with the issuing authority.
-                </p>
+                <h3 className="font-serif font-bold text-lg text-[var(--ink)]">Saved documents ({orgDocs.length})</h3>
+                <p className="text-xs text-[var(--ink-soft)]">Only documents whose checks passed count towards scheme readiness.</p>
               </div>
-              <span className="pill pill-ok flex-shrink-0">
-                {orgDocs.filter(d => d.verificationStatus === "VERIFIED").length} Format OK
-              </span>
+              <span className="pill pill-ok flex-shrink-0">{orgDocs.filter(d => d.verificationStatus === "VERIFIED").length} usable</span>
             </div>
 
             <div className="space-y-3">
-              {orgDocs.map((doc) => {
-                const isVerified = doc.verificationStatus === "VERIFIED";
-
+              {orgDocs.map(doc => {
+                const st = docStatusOf(doc);
+                const problems = doc.ocrExtractedData?.checks?.filter(c => c.status !== "pass").length ?? 0;
                 return (
-                  <div
-                    key={doc.id}
-                    className="p-4 bg-[var(--paper)] border border-[var(--rule)] hover:border-[var(--ink)] rounded flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors shadow-2xs"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className={cn(
-                          "px-2 py-0.5 rounded text-[11px] font-bold ",
-                          isVerified 
-                            ? "bg-[var(--verified-bg)] text-[var(--verified)] border border-[var(--verified)]/30" 
-                            : "bg-[var(--pending-bg)] text-[var(--pending)] border border-[var(--pending)]/30"
-                        )}>
-                          {documentStatusLabel(doc.verificationStatus)}
-                        </span>
-                        {doc.textSource === "synthetic_demo" && <SourceBadge source="synthetic_demo" />}
-                        <span className="text-xs text-[var(--ink-soft)]">{doc.fileName}</span>
-                      </div>
-
-                      <h4 className="font-serif font-bold text-sm text-[var(--ink)]">
-                        {doc.docType.replace(/_/g, ' ')}
-                      </h4>
-
-                      <div className="text-xs text-[var(--ink-soft)] flex items-center gap-3">
-                        {doc.ocrExtractedData?.extractedId && (
-                          <span className="font-mono font-semibold text-[var(--ink)] bg-[var(--paper)] px-1.5 py-0.5 rounded border border-[var(--rule)]">
-                            {doc.ocrExtractedData.extractedId}
+                  <div key={doc.id} className="p-4 bg-[var(--paper)] border border-[var(--rule)] rounded flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {st ? <StatusPill status={st} /> : (
+                          <span className={cn("px-2 py-0.5 rounded text-[11px] font-bold border", doc.verificationStatus === "VERIFIED" ? STATUS_STYLE.valid.cls : STATUS_STYLE.mismatch.cls)}>
+                            {doc.verificationStatus === "VERIFIED" ? "Format found" : "Format not found"}
                           </span>
                         )}
-                        <span>Added: {formatDate(doc.uploadedAt)}</span>
-                        {doc.textSource && <span>{TEXT_SOURCE_LABEL[doc.textSource]}</span>}
+                        {doc.textSource === "synthetic_demo" && <SourceBadge source="synthetic_demo" />}
+                        <span className="text-xs text-[var(--ink-soft)] truncate">{doc.fileName}</span>
+                      </div>
+                      <h4 className="font-serif font-bold text-sm text-[var(--ink)]">{typeLabel(doc.docType)}</h4>
+                      <div className="text-xs text-[var(--ink-soft)] flex flex-wrap items-center gap-3">
+                        {doc.ocrExtractedData?.extractedId && (
+                          <span className="font-mono font-semibold text-[var(--ink)] px-1.5 py-0.5 rounded border border-[var(--rule)]">{doc.ocrExtractedData.extractedId}</span>
+                        )}
+                        {doc.ocrExtractedData?.expiryDate && <span>Valid until {formatDate(doc.ocrExtractedData.expiryDate)}</span>}
+                        {problems > 0 && <span className="text-[var(--stamp)] font-semibold">{problems} issue{problems > 1 ? "s" : ""}</span>}
+                        <span>Added {formatDate(doc.uploadedAt)}</span>
                       </div>
                     </div>
-
                     <div className="flex items-center gap-2 self-start sm:self-center">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedDocForInspect(doc)}
-                        className="px-3 py-1.5 bg-[var(--paper-deep)] hover:bg-[var(--paper)] text-[var(--ink)] border border-[var(--rule)] hover:border-[var(--ink)] text-xs rounded flex items-center gap-1.5 cursor-pointer transition-colors"
-                      >
-                        <Eye className="w-3.5 h-3.5 text-[var(--stamp)]" />
-                        <span>Details</span>
+                      <button type="button" onClick={() => setInspect(doc)} className="px-3 py-1.5 border border-[var(--rule)] hover:border-[var(--ink)] text-xs rounded flex items-center gap-1.5">
+                        <Eye className="w-3.5 h-3.5 text-[var(--stamp)]" /> Details
                       </button>
-
-                      <button
-                        type="button"
-                        onClick={() => deleteDocument(doc.id)}
-                        className="px-2.5 py-1.5 text-xs text-[var(--stamp)] hover:bg-[var(--stamp)]/10 border border-transparent hover:border-[var(--stamp)]/30 rounded flex items-center gap-1 cursor-pointer transition-colors"
-                        title="Delete certificate from vault"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Delete</span>
+                      <button type="button" onClick={() => deleteDocument(doc.id)} className="px-2.5 py-1.5 text-xs text-[var(--stamp)] hover:bg-[var(--stamp)]/10 rounded flex items-center gap-1" title="Delete document">
+                        <Trash2 className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Delete</span>
                       </button>
                     </div>
                   </div>
                 );
               })}
-
               {orgDocs.length === 0 && (
                 <div className="p-8 border border-dashed border-[var(--rule)] text-center text-xs text-[var(--ink-soft)] rounded">
-                  No documents saved for this organisation yet. Add a certificate on the left.
+                  No documents saved for this organisation yet.
                 </div>
               )}
             </div>
           </div>
 
-          {/* Section: Scheme Document Readiness Matrix */}
-          <div className="bg-[var(--paper-deep)] border border-[var(--rule)] rounded p-6 space-y-4 shadow-xs">
+          <div className="bg-[var(--paper-deep)] border border-[var(--rule)] rounded p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--rule)] pb-3">
               <div>
-                <h3 className="font-serif font-bold text-lg text-[var(--ink)]">
-                  Document Checklist by Scheme
-                </h3>
-                <p className="text-xs text-[var(--ink-soft)] ">
-                  Share of each scheme&apos;s mandatory documents that you have saved with a valid number format
-                </p>
+                <h3 className="font-serif font-bold text-lg text-[var(--ink)]">Document checklist by scheme</h3>
+                <p className="text-xs text-[var(--ink-soft)]">Share of each scheme&apos;s mandatory documents you hold with all checks passed</p>
               </div>
-              <Link
-                href="/schemes"
-                className="text-xs text-[var(--stamp)] hover:underline font-bold flex items-center gap-1"
-              >
-                <span>Grant Catalog</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+              <Link href="/schemes" className="text-xs text-[var(--stamp)] hover:underline font-bold flex items-center gap-1">
+                Schemes <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
-
             <div className="space-y-3">
-              {schemes.slice(0, 4).map((scheme) => {
-                const readiness = getOrgDocumentReadiness(scheme.id);
-                const isReady = readiness.score >= 70;
-
+              {schemes.slice(0, 4).map(scheme => {
+                const r = getOrgDocumentReadiness(scheme.id);
                 return (
                   <div key={scheme.id} className="p-4 bg-[var(--paper)] border border-[var(--rule)] rounded space-y-2.5">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                      <h4 className="font-serif font-bold text-sm text-[var(--ink)]">
-                        {scheme.title}
-                      </h4>
-                      <div className="text-xs font-bold flex items-center gap-2">
-                        <span className={isReady ? "text-[var(--verified)]" : "text-[var(--pending)]"}>
-                          {readiness.score}% of mandatory docs
-                        </span>
-                        <span className="text-[11px] text-[var(--ink-soft)] font-normal">
-                          ({readiness.mandatoryVerified}/{readiness.mandatoryTotal} docs)
-                        </span>
+                      <h4 className="font-serif font-bold text-sm text-[var(--ink)]">{scheme.title}</h4>
+                      <div className="text-xs font-bold">
+                        <span className={r.score >= 70 ? "text-[var(--verified)]" : "text-[var(--pending)]"}>{r.score}%</span>
+                        <span className="text-[11px] text-[var(--ink-soft)] font-normal"> ({r.mandatoryVerified}/{r.mandatoryTotal} mandatory)</span>
                       </div>
                     </div>
-
-                    {/* Progress Bar */}
                     <div className="w-full h-1.5 bg-[var(--paper-deep)] rounded-full overflow-hidden border border-[var(--rule)]/40">
-                      <div
-                        className={cn(
-                          "h-full transition-all duration-500",
-                          readiness.score === 100 ? "bg-[var(--verified)]" :
-                          readiness.score >= 60 ? "bg-[var(--verified)]" : "bg-[var(--pending)]"
-                        )}
-                        style={{ width: `${readiness.score}%` }}
-                      />
+                      <div className={cn("h-full", r.score >= 60 ? "bg-[var(--verified)]" : "bg-[var(--pending)]")} style={{ width: `${r.score}%` }} />
                     </div>
-
-                    {/* Missing requirements tag */}
-                    {readiness.missingMandatory.length > 0 ? (
+                    {r.missingMandatory.length > 0 ? (
                       <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-[var(--stamp)]">
-                        <span className="font-semibold">Missing:</span>
-                        {readiness.missingMandatory.map(m => (
-                          <span key={m.docType} className="px-1.5 py-0.2 bg-[var(--paper-deep)] border border-[var(--rule)] rounded text-[var(--ink)]">
-                            {m.name}
-                          </span>
+                        <span className="font-semibold">Missing or failing:</span>
+                        {r.missingMandatory.map(m => (
+                          <span key={m.docType} className="px-1.5 bg-[var(--paper-deep)] border border-[var(--rule)] rounded text-[var(--ink)]">{m.name}</span>
                         ))}
                       </div>
                     ) : (
                       <div className="text-[11px] text-[var(--verified)] font-bold pt-1 flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>All mandatory documents saved (format checked). Review originals before applying.</span>
+                        <CheckCircle2 className="w-3.5 h-3.5" /> All mandatory documents held and checked.
                       </div>
                     )}
                   </div>
                 );
               })}
-
               {schemes.length === 0 && (
-                <div className="p-8 border border-dashed border-[var(--rule)] text-center text-xs text-[var(--ink-soft)] rounded">
-                  No schemes in the catalog.
-                </div>
+                <div className="p-8 border border-dashed border-[var(--rule)] text-center text-xs text-[var(--ink-soft)] rounded">No schemes in the catalog.</div>
               )}
             </div>
           </div>
-
         </div>
       </div>
 
-      {/* Lifecycle Flow Action Banner */}
-      <div className="p-5 bg-[var(--paper)] border border-[var(--ink)]/20 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 ">
-        <div className="space-y-1 text-center md:text-left">
-          <div className="text-[11px] text-[var(--stamp)] font-bold flex items-center justify-center md:justify-start gap-1.5">
-            <span>Next Stage of Grant Application</span>
-            <span>&rarr;</span>
-          </div>
-          <div className="font-serif font-bold text-base text-[var(--ink)]">
-            Ready to find matching government &amp; CSR grants?
-          </div>
-          <p className="text-xs text-[var(--ink-soft)]">
-            Your organisation profile is checked against each scheme&apos;s eligibility rules, with the reasoning shown.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Link
-            href="/schemes"
-            className="px-5 py-2.5 bg-[var(--ink)] hover:bg-[var(--ink-hover)] text-[var(--paper)] text-xs font-bold rounded-lg transition-all shadow-sm flex items-center gap-2"
-          >
-            <span>Advance to Step 2: Grant Discovery &amp; Match</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-      </div>
-
-      {/* INSPECT DOSSIER MODAL */}
-      {selectedDocForInspect && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+      {inspect && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
           <div className="bg-[var(--paper)] border border-[var(--ink)] max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl rounded overflow-hidden text-xs">
-            {/* Modal Header */}
             <div className="p-4 border-b border-[var(--rule)] flex items-center justify-between bg-[var(--paper-deep)]">
-              <div className="flex items-center gap-2.5">
-                <span className="seal">GP</span>
-                <div>
-                  <h3 className="font-bold serif text-base text-[var(--ink)]">
-                    Document details
-                  </h3>
-                  <div className="font-mono text-[11px] text-[var(--ink-soft)]">{selectedDocForInspect.id} · {selectedDocForInspect.fileName}</div>
-                </div>
+              <div>
+                <h3 className="font-bold font-serif text-base text-[var(--ink)]">{typeLabel(inspect.docType)}</h3>
+                <div className="font-mono text-[11px] text-[var(--ink-soft)]">{inspect.fileName}</div>
               </div>
-              <button 
-                onClick={() => setSelectedDocForInspect(null)} 
-                className="text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer p-1"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <button type="button" onClick={() => setInspect(null)} aria-label="Close" className="p-1 text-[var(--ink-soft)] hover:text-[var(--ink)]"><X className="w-4 h-4" /></button>
             </div>
-
-            {/* Modal Content */}
             <div className="flex-1 overflow-y-auto p-6 space-y-5">
-              {/* Certificate Summary Card */}
-              <div className="p-4 bg-[var(--paper-deep)] border border-[var(--rule)] rounded space-y-3 ">
-                <div className="flex items-center justify-between border-b border-[var(--rule)]/60 pb-2">
-                  <span className="text-xs text-[var(--ink-soft)] ">Document Type:</span>
-                  <span className="font-bold text-[var(--ink)] text-sm">{selectedDocForInspect.docType.replace(/_/g, ' ')}</span>
+              <dl className="grid grid-cols-2 gap-4">
+                <div><dt className="text-[var(--ink-soft)]">Number</dt><dd className="font-mono font-bold text-[var(--ink)]">{inspect.ocrExtractedData?.extractedId ?? "—"}</dd></div>
+                <div><dt className="text-[var(--ink-soft)]">Name on document</dt><dd className="font-bold text-[var(--ink)]">{inspect.ocrExtractedData?.extractedName ?? "—"}</dd></div>
+                <div><dt className="text-[var(--ink-soft)]">Text source</dt><dd className="font-bold text-[var(--ink)]">
+                  {inspect.textSource ? TEXT_SOURCE_LABEL[inspect.textSource] : "Not recorded"}
+                  {inspect.ocrExtractedData?.ocrConfidence !== undefined && ` (${inspect.ocrExtractedData.ocrConfidence}% confidence)`}
+                </dd></div>
+                <div><dt className="text-[var(--ink-soft)]">Checked on</dt><dd className="font-bold text-[var(--ink)]">{formatDate(inspect.uploadedAt)}</dd></div>
+              </dl>
+
+              {inspect.ocrExtractedData?.checks ? (
+                <div className="space-y-2">
+                  <div className="font-bold text-[var(--ink)]">Checks</div>
+                  <CheckList checks={inspect.ocrExtractedData.checks} />
                 </div>
-
-                <div className="grid grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <span className="text-[var(--ink-soft)]">Number found in text:</span>
-                    <div className="font-bold text-[var(--stamp)] text-xs mt-0.5">
-                      {selectedDocForInspect.ocrExtractedData?.extractedId || "N/A"}
-                    </div>
-                  </div>
-
-                  <div>
-                    <span className="text-[var(--ink-soft)]">Format check:</span>
-                    <div className="font-bold text-[var(--ink)] text-xs mt-0.5">
-                      {documentStatusLabel(selectedDocForInspect.verificationStatus)}
-                    </div>
-                  </div>
-
-                  <div>
-                    <span className="text-[var(--ink-soft)]">Text source:</span>
-                    <div className="font-bold text-[var(--ink)] text-xs mt-0.5 truncate">
-                      {selectedDocForInspect.textSource ? TEXT_SOURCE_LABEL[selectedDocForInspect.textSource] : "Not recorded"}
-                    </div>
-                  </div>
-
-                  <div>
-                    <span className="text-[var(--ink-soft)]">Checked on:</span>
-                    <div className="font-bold text-[var(--ink)] text-xs mt-0.5">
-                      {formatDate(selectedDocForInspect.uploadedAt)}
-                    </div>
-                  </div>
+              ) : (
+                <div className="p-3 border border-[var(--rule)] rounded text-[var(--ink-soft)]">
+                  Number format only: {INDIAN_REG_REGEXES[inspect.docType]?.description ?? "no rule for this type"}.
                 </div>
-              </div>
-
-              {/* Regulatory Pattern Details */}
-              <div className="p-4 bg-white/40 border border-[var(--rule)] rounded space-y-2 text-xs">
-                <div className="font-bold text-[var(--ink)] flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-[var(--verified)]" />
-                  <span>Format rule that was checked</span>
-                </div>
-                <div className="text-[var(--ink-soft)]">
-                  {INDIAN_REG_REGEXES[selectedDocForInspect.docType]?.description || "No format rule for this document type"}
-                </div>
-                <div className="text-[var(--ink-soft)] pt-1">
-                  A matching format does not prove the number is genuine or currently active. The original file is not stored by GrantPulse.
-                </div>
-              </div>
-
-              {/* Raw OCR Text Snippet */}
-              <div className="space-y-1.5 ">
-                <div className="text-xs font-bold text-[var(--ink)] ">Text that was checked:</div>
-                <div className="p-3 bg-[var(--paper)] border border-[var(--rule)] rounded-lg font-mono text-xs text-[var(--ink)] leading-relaxed max-h-40 overflow-y-auto whitespace-pre-wrap">
-                  {selectedDocForInspect.ocrExtractedData?.rawTextSnippet || "No text stored."}
+              )}
+              <p className="text-[var(--ink-soft)]">
+                These checks show the number is well-formed and consistent. They do not confirm it with the issuing authority. The file itself is not stored.
+              </p>
+              <div className="space-y-1.5">
+                <div className="font-bold text-[var(--ink)]">Text that was checked</div>
+                <div className="p-3 border border-[var(--rule)] rounded font-mono text-[11px] max-h-40 overflow-y-auto whitespace-pre-wrap">
+                  {inspect.ocrExtractedData?.rawTextSnippet || "No text stored."}
                 </div>
               </div>
             </div>
-
-            {/* Modal Footer */}
             <div className="p-4 border-t border-[var(--rule)] bg-[var(--paper-deep)] flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => {
-                  deleteDocument(selectedDocForInspect.id);
-                  setSelectedDocForInspect(null);
-                }}
-                className="px-3 py-1.5 bg-red-100 hover:bg-red-200 text-red-800 border border-red-300 text-xs font-bold rounded flex items-center gap-1.5 cursor-pointer transition-colors"
-              >
-                <Trash2 className="w-3.5 h-3.5 text-red-600" />
-                <span>Delete from Vault</span>
+              <button type="button" onClick={() => { deleteDocument(inspect.id); setInspect(null); }} className="px-3 py-1.5 border border-[var(--stamp)]/40 text-[var(--stamp)] font-bold rounded flex items-center gap-1.5">
+                <Trash2 className="w-3.5 h-3.5" /> Delete
               </button>
-
-              <button
-                type="button"
-                onClick={() => setSelectedDocForInspect(null)}
-                className="btn-ink text-xs py-1.5 px-4"
-              >
-                Close
-              </button>
+              <button type="button" onClick={() => setInspect(null)} className="btn-ink text-xs py-1.5 px-4">Close</button>
             </div>
           </div>
         </div>

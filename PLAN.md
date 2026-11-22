@@ -2,6 +2,48 @@
 
 _Last updated: 2026-11-22. Replaces the old `Spec_v3.md`._
 
+## 0. Current status (read this first in a new session)
+
+### Done
+| Date | What | Where |
+|---|---|---|
+| 2026-11-22 | Phase 1 dead code removed (live ingestion, autofill, keyword "semantic" matching, proposal drafter, utilization ledger, empty folders). Navigation updated. Commit `9e77088`. | See section 3 |
+| 2026-11-22 | Google sign-in fixed. The cause was Supabase dashboard settings (Site URL and Redirect URLs), not code. | Supabase → Authentication → URL Configuration |
+| 2026-11-22 | **Module A, session 1:** document checker built and working in the UI. **Not committed yet; waiting for the student to test it.** | `src/lib/docs/`, `src/app/documents/page.tsx` |
+
+### Module A: what exists now
+- `src/lib/docs/checks.ts`: pure validators with no imports. GSTIN check digit (tested against the GST documentation example `27AAPFU0939F1ZV`) and state code; PAN format, holder type (4th character) compared with the organisation type, and name initial (5th character); CIN structure and company type; Udyam, CSR-1 and 12A/80G URN formats; assessment-year validity → expiry date; Jaro-Winkler name matching (threshold 0.9).
+- `src/lib/docs/analyze.ts`: `classifyDocument` (keywords), field extraction (`findPan`, `findGstin`, `findUrn`, `findUdyam`, `findCsr1`, `findCin`, `findName`), `repairByShape` (fixes OCR letter/digit swaps), `runChecks` (including cross-checks against PAN/GSTIN already saved), and `analyzeDocument` → `{docType, fields, checks, status}`. Status is one of `valid | expiring | mismatch | expired | unreadable`.
+- `src/lib/docs/read-file.ts`: browser only. pdf.js reads the PDF text layer; if there is too little text, pages are rendered at 300 dpi and read with Tesseract OCR (`tesseract.js`, English). Files never leave the browser. Tesseract downloads its model from a CDN on first use.
+- `src/lib/docs/samples.ts`: **synthetic** sample documents built for the current organisation, in five variants: `valid | bad_checksum | wrong_pan | wrong_name | expired`. **The student has no real official documents**, so synthetic samples are the test data and will be the evaluation dataset.
+- `src/app/documents/page.tsx`: upload or load a sample → automatic analysis → list of checks → editable read text (the checks re-run live) → save. Documents with failed checks are saved but marked FAILED. Only VERIFIED documents (status valid or expiring) count towards readiness. A new upload of the same type replaces the old one.
+- `src/context/AppContext.tsx`: `addDocument(..., { analysis })` → `addAnalyzedDocument`. The check results are stored inside `ocrExtractedData` (a JSONB column in Supabase), so **no database migration was needed**.
+- `src/lib/types.ts`: `UserDocument.textSource` gained `pdf_text_layer | ocr`; `ocrExtractedData` gained `checks`, `docStatus`, `validity` and `ocrConfidence`.
+- Tests: `tests/docs-checks.test.ts`, 15 tests that all pass, including every sample variant for two organisations. Run them with `npm test` (Node's built-in runner, no extra packages).
+- Old `src/lib/ocr/` (regex only) is still used for the types without full checks (FCRA, NGO Darpan, financials, proposal) and by `calculateDocumentReadiness`.
+
+### Conventions decided
+- OCR runs **in the browser** (student's decision): it is private and needs no server.
+- `tsconfig.json` has `allowImportingTsExtensions`. Files in `src/lib/docs/` import each other with a `.ts` extension so `node --test` can run them directly. Pages import them with the `@/lib/docs/...` alias and no extension.
+- Every check states its limit: it shows a number is well-formed and consistent, **never** that it was actually issued.
+- Synthetic data is always labelled ("SAMPLE DOCUMENT" header, `synthetic_demo` text source, Synthetic demo badge).
+- Before committing: run `npm run build`, `npm test`, and `npx eslint` on the changed files. The lint errors in older files (`any` types, and 2 in `AppContext.tsx` at the setState-in-effect and `Date.now()` lines) were there before Phase 2.
+
+### Known limits and open issues (module A)
+- Cross-checks only compare against documents **already saved**. Uploading the PAN after the GST certificate does not re-check the GST certificate. Possible fix: a "Re-check all" button.
+- The first OCR run needs internet (CDN model download). Could self-host later.
+- PDF reading and OCR were **not tested in a real browser by Claude**; the build and the logic tests pass. The student is testing.
+- The 12A/80G URN structure (PAN + section letter + year + serial) is based on the format as commonly described; check it against one public sample order if one can be found.
+
+### Next steps, in order
+1. **Student:** test the Documents page with samples (Correct, Mistyped number, Another organisation's PAN, Expired), with a sample saved as PDF, and with a PNG screenshot for OCR. Report any problems.
+2. Fix what testing finds, then **commit** module A session 1.
+3. **Module A, session 2: evaluation.** Render the samples to images (clean, plus noise variants: blur, rotation, low contrast, JPEG compression). Write a script that runs OCR → analyze and reports OCR field accuracy per noise level and the detection rate per tampering variant. Output tables and charts for the report.
+4. Optional: a "Re-check all" button; feed document status into the eligibility trace.
+5. **Module B** (section 5): the student downloads 20–30 guideline PDFs into `data/guidelines/` with `sources.csv`, and starts writing the correct rules by hand in `data/guidelines/gold/`. That hand-labelling is the critical path.
+6. Module C (CSR matching) only if time allows. First confirm the dataset columns (section 6).
+7. Rewrite `README.md` for Phase 2 once modules A and B are done; it still describes Phase 1.
+
 ## 1. Why the scope changed
 
 Phase 1 aimed to pull scheme data live from government and CSR portals. A feasibility study showed this can't work:
@@ -58,6 +100,8 @@ A and B feed the existing AST rule engine, which combines them into a readiness 
 Before deleting, check `src/components/layout/` (navigation) and `src/app/api/` for imports of the removed modules, then run `npm run build`.
 
 ## 4. Module A: Document checker
+
+> **Status:** session 1 done; see section 0.
 
 **Input:** documents uploaded by the user (PDF, JPG, PNG): PAN, GST REG-06, Udyam certificate, 12A and 80G orders, CSR-1.
 
@@ -135,7 +179,7 @@ Before deleting, check `src/components/layout/` (navigation) and `src/app/api/` 
 ## 8. Definition of done
 
 - [x] Removed modules are deleted; `npm run build` passes with no dead routes in the navigation (done 2026-11-22).
-- [ ] Uploading a document produces a status for each check and a reason.
+- [x] Uploading a document produces a status for each check and a reason (built 2026-11-22; waiting for the student's browser test).
 - [ ] The synthetic tampered documents are detected, with the rates reported.
 - [ ] At least 20 guideline PDFs are processed, reviewed and in the catalog, each rule linked to its source sentence.
 - [ ] The three-way extraction comparison has a results table.
