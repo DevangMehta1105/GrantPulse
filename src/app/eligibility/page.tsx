@@ -41,14 +41,14 @@ export default function EligibilityPage() {
             Catalog Is Empty
           </div>
           <p className="text-xs text-[var(--ink-soft)] max-w-md mx-auto">
-            No catalog entries are loaded. The catalog page lists any entries that failed validation.
+            No catalog entries are loaded. Add entries in src/data/catalog.ts.
           </p>
           <div>
             <Link
-              href="/ingestion"
+              href="/schemes"
               className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--ink)] text-[var(--paper)] text-xs font-bold rounded hover:bg-[var(--ink-hover)] transition-colors no-underline"
             >
-              <span>Open catalog page</span>
+              <span>Open schemes</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>

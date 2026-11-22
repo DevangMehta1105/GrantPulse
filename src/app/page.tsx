@@ -192,8 +192,7 @@ export default function HomePage() {
           ) : (
             <div className="card card-pad text-center">
               <div className="font-serif text-[20px]">The catalog is empty</div>
-              <p className="text-[14px] text-[var(--ink-soft)] mt-1">No catalog entries are loaded. The catalog page lists any that failed validation.</p>
-              <Link href="/ingestion" className="btn btn-secondary mt-4">Open catalog page</Link>
+              <p className="text-[14px] text-[var(--ink-soft)] mt-1">No catalog entries are loaded. Add entries in src/data/catalog.ts.</p>
             </div>
           )}
         </div>
@@ -260,7 +259,6 @@ export default function HomePage() {
                 <li key={t} className="flex gap-2.5"><X className="w-4 h-4 mt-0.5 text-[var(--stamp)] flex-shrink-0" />{t}</li>
               ))}
             </ul>
-            <Link href="/ingestion" className="link-quiet text-[14px] inline-block mt-4">Where the data comes from</Link>
           </div>
         </div>
       </section>

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { 
   DndContext, 
   DragOverlay, 
@@ -18,7 +17,7 @@ import { Application, ApplicationState, Scheme } from "@/lib/types";
 import { useApp } from "@/context/AppContext";
 import { formatINR, formatDate, formatFunding } from "@/lib/utils";
 import { verifyAuditChainIntegrity } from "@/lib/fsm/state-machine";
-import { Hash, X, ChevronRight, GripVertical, ShieldCheck, AlertCircle, Sparkles, Award } from "lucide-react";
+import { Hash, X, ChevronRight, GripVertical, ShieldCheck, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const COLUMNS: { state: ApplicationState; label: string; desc: string }[] = [
@@ -142,15 +141,6 @@ function DraggableCard({
           <span className="text-[var(--stamp)] font-bold">Ref:</span> {app.externalApplicationId}
         </div>
       )}
-
-      {/* Direct Proposal Drafting Link */}
-      <Link
-        href={`/copilot?schemeId=${app.schemeId}&appId=${app.id}`}
-        className="w-full py-1.5 px-2 bg-[var(--paper-hover)] hover:bg-[var(--rule)] text-[var(--ink)] text-xs font-bold rounded flex items-center justify-center gap-1.5 transition-colors no-underline border border-[var(--rule)]/60 my-1"
-      >
-        <Sparkles className="w-3.5 h-3.5 text-[var(--stamp)]" />
-        <span>Draft proposal from template →</span>
-      </Link>
 
       {/* Action Footer */}
       <div className="pt-2 border-t border-[var(--rule)] flex items-center justify-between gap-2 ">

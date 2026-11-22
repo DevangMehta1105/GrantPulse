@@ -11,13 +11,13 @@ import { cn } from "@/lib/utils";
 const STEPS: { state: ApplicationState; label: string; href: string }[] = [
   { state: "Discovered", label: "Shortlisted", href: "/schemes" },
   { state: "Docs Verified", label: "Documents ready", href: "/documents" },
-  { state: "Drafting", label: "Preparing", href: "/copilot" },
+  { state: "Drafting", label: "Preparing", href: "/pipeline" },
   { state: "Applied", label: "Submitted", href: "/pipeline" },
   { state: "Under Review", label: "Under review", href: "/pipeline" },
-  { state: "Sanctioned", label: "Sanctioned", href: "/compliance" }
+  { state: "Sanctioned", label: "Sanctioned", href: "/pipeline" }
 ];
 
-const WORKFLOW_ROUTES = ["/documents", "/schemes", "/pipeline", "/copilot", "/compliance", "/counterfactual"];
+const WORKFLOW_ROUTES = ["/documents", "/schemes", "/pipeline", "/counterfactual"];
 
 /**
  * Slim progress bar for the application the user is working on.

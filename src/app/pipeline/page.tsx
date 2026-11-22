@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { KanbanBoard } from "@/components/kanban/KanbanBoard";
 import { useApp } from "@/context/AppContext";
 
@@ -35,19 +35,19 @@ export default function PipelinePage() {
                 <span>&rarr;</span>
               </div>
               <div className="font-serif font-bold text-base text-[var(--ink)]">
-                Ready to draft your proposal?
+                Are your documents ready?
               </div>
               <p className="text-xs text-[var(--ink-soft)]">
-                The proposal drafter fills a fixed template from your profile and the scheme. It is a starting draft: rewrite it before submitting.
+                Check that every registration the scheme asks for is uploaded and valid before you apply on the official portal.
               </p>
             </div>
 
             <div className="flex items-center gap-3">
               <Link
-                href="/copilot"
+                href="/documents"
                 className="px-5 py-2.5 bg-[var(--ink)] hover:bg-[var(--ink-hover)] text-[var(--paper)] text-xs font-bold rounded-lg transition-all shadow-sm flex items-center gap-2"
               >
-                <span>Open proposal drafter</span>
+                <span>Open documents</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>

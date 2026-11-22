@@ -16,7 +16,7 @@ export async function POST() {
   return NextResponse.json(
     {
       success: false,
-      error: "Not implemented. Add catalog entries in src/data/catalog.ts, or import a file via POST /api/ingestion/import."
+      error: "Not implemented. Add catalog entries in src/data/catalog.ts."
     },
     { status: 501 }
   );

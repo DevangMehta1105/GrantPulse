@@ -10,12 +10,9 @@ import {
   Sparkles, 
   FileCheck2, 
   KanbanSquare, 
-  BotMessageSquare, 
-  ScrollText, 
   ShieldCheck,
   Landmark,
-  FileSpreadsheet,
-  DownloadCloud
+  FileSpreadsheet
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -37,7 +34,6 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       { name: "Dashboard", href: "/", icon: LayoutDashboard },
       { name: "Grant Catalog", href: "/schemes", icon: Layers },
-      { name: "Catalog & Sources", href: "/ingestion", icon: DownloadCloud },
       { name: "Eligibility Rules", href: "/eligibility", icon: GitFork },
       { name: "What-If Simulator", href: "/counterfactual", icon: Sparkles }
     ]
@@ -46,14 +42,7 @@ const NAV_SECTIONS: NavSection[] = [
     title: "WORKFLOW",
     items: [
       { name: "Pipeline Kanban", href: "/pipeline", icon: KanbanSquare },
-      { name: "Document Vault", href: "/documents", icon: FileCheck2 },
-      { name: "Proposal Co-Pilot", href: "/copilot", icon: BotMessageSquare }
-    ]
-  },
-  {
-    title: "COMPLIANCE",
-    items: [
-      { name: "GFR 12-A Ledger", href: "/compliance", icon: ScrollText }
+      { name: "Document Vault", href: "/documents", icon: FileCheck2 }
     ]
   }
 ];

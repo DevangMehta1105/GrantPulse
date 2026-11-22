@@ -12,10 +12,7 @@ import { AlertTriangle } from "lucide-react";
 const PROTECTED_ROUTES = [
   "/pipeline",
   "/documents",
-  "/compliance",
-  "/copilot",
   "/counterfactual",
-  "/ingestion",
   "/onboarding"
 ];
 
@@ -85,13 +82,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <nav aria-label="Footer: workspace" className="space-y-2 text-[14px]">
             <div className="label">Workspace</div>
-            {[["/schemes", "Schemes"], ["/documents", "Documents"], ["/pipeline", "Tracker"], ["/copilot", "Proposal drafts"], ["/compliance", "Utilization ledger"]].map(([href, label]) => (
+            {[["/schemes", "Schemes"], ["/documents", "Documents"], ["/pipeline", "Tracker"]].map(([href, label]) => (
               <Link key={href} href={href} className="block text-[var(--ink-soft)] hover:text-[var(--ink)] no-underline">{label}</Link>
             ))}
           </nav>
           <nav aria-label="Footer: about the data" className="space-y-2 text-[14px]">
             <div className="label">About the data</div>
-            {[["/ingestion", "Catalog & data sources"], ["/eligibility", "How rules are checked"], ["/counterfactual", "What-if simulator"]].map(([href, label]) => (
+            {[["/eligibility", "How rules are checked"], ["/counterfactual", "What-if simulator"]].map(([href, label]) => (
               <Link key={href} href={href} className="block text-[var(--ink-soft)] hover:text-[var(--ink)] no-underline">{label}</Link>
             ))}
           </nav>

@@ -11,15 +11,14 @@ import { cn } from "@/lib/utils";
 const PRIMARY_NAV = [
   { href: "/schemes", label: "Schemes", match: (p: string) => p === "/schemes" || p.startsWith("/schemes/") },
   { href: "/documents", label: "Documents", match: (p: string) => p === "/documents" },
-  { href: "/pipeline", label: "Tracker", match: (p: string) => p === "/pipeline" },
-  { href: "/copilot", label: "Proposal drafts", match: (p: string) => p === "/copilot" },
-  { href: "/compliance", label: "Ledger", match: (p: string) => p === "/compliance" }
+  { href: "/pipeline", label: "Tracker", match: (p: string) => p === "/pipeline" }
+
 ];
 
 const MORE_NAV = [
   { href: "/eligibility", label: "How rules are checked", desc: "Rule-by-rule explanation for each scheme" },
-  { href: "/counterfactual", label: "What-if simulator", desc: "Which schemes open up with more registrations" },
-  { href: "/ingestion", label: "Catalog & data sources", desc: "Where every record comes from; file import" }
+  { href: "/counterfactual", label: "What-if simulator", desc: "Which schemes open up with more registrations" }
+
 ];
 
 /** Closes menus on a click outside ALL of the given areas, or on Escape. */

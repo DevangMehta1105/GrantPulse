@@ -1,0 +1,151 @@
+# GrantPulse: Revised Plan (Phase 2)
+
+_Last updated: 2026-11-22. Replaces the old `Spec_v3.md`._
+
+## 1. Why the scope changed
+
+Phase 1 aimed to pull scheme data live from government and CSR portals. A feasibility study showed this can't work:
+
+- The portals have no public APIs.
+- They use CAPTCHAs and login sessions.
+- Eligibility rules are published only as PDF notifications.
+
+Phase 2 keeps the same problem, the same users (Indian MSMEs and NGOs) and the same core engine. The difference is that **every input is either downloaded once by hand or uploaded by the user**. Nothing in the running app depends on a government website.
+
+**One-line pitch:** GrantPulse turns unstructured scheme guidelines and organisation documents into explained, evidence-backed readiness decisions.
+
+## 2. New modules
+
+| # | Module | Answers | Priority |
+|---|---|---|---|
+| A | Document checker (OCR plus offline validation) | "Does this organisation actually hold the right documents?" | **Core, build first** |
+| B | Guideline PDF to rules | "What does this scheme actually require?" | **Core** |
+| C | NGO to CSR funder matching (MCA data) | "Which companies are likely to fund this NGO?" | Extension, only if time allows |
+
+A and B feed the existing AST rule engine, which combines them into a readiness score with a reason for every rule.
+
+## 3. Existing code: keep, change, remove
+
+### Keep (it works and stays central)
+| Path | Role in Phase 2 |
+|---|---|
+| `src/lib/ast-engine/` (evaluator, rules, counterfactual) | Core engine. Runs the rules produced by module B and the facts checked by module A |
+| `src/app/eligibility/`, `src/app/counterfactual/` | Readiness and what-if screens |
+| `src/app/onboarding/`, `login/`, `signup/`, `auth/` | Organisation profile and accounts |
+| `src/data/catalog.ts` | Becomes the store for **reviewed** rules produced by module B |
+| `src/lib/supabase/`, `supabase/` | Storage |
+| `src/lib/fsm/`, `src/app/pipeline/`, `src/components/kanban/` | Application tracker. Small, already works, keep as is |
+| `src/components/provenance/` | Data source labels. Extend with "Extracted from PDF" and "Uploaded document" |
+
+### Change (rework into the new modules)
+| Path | Change |
+|---|---|
+| `src/lib/ocr/extractor.ts`, `validator.ts`, `src/app/documents/`, `src/app/api/ocr/` | Becomes **module A**. Add real OCR, checksums and cross-document checks (see section 4) |
+| `src/lib/ingestion/csv-importer.ts`, `normalizer.ts`, `schemas.ts` | Reuse for the MCA CSR import in **module C** |
+| `src/app/schemes/` | Show each rule with the PDF sentence it came from |
+
+### Remove (dead code or out of scope)
+| Path | Reason |
+|---|---|
+| `src/app/ingestion/`, `src/app/api/ingestion/` | Old live-import UI; there is no live source |
+| `src/lib/autofill/`, `src/app/api/autofill/`, `scripts/run-autofill-benchmark.ts` | Form filling for portals we can't reach |
+| `src/lib/semantic/`, `src/app/api/semantic-match/` | Overlap with a fixed keyword list, not real semantic matching; adds nothing to A, B or C |
+| `src/lib/copilot/`, `src/app/copilot/`, `src/app/api/copilot/` | Template drafter. Out of scope (possible future work) |
+| `src/app/compliance/` (utilization ledger and GFR 12-A draft) | Out of scope after sanction |
+| `src/app/reconiq/`, `apps/api/`, `packages/sample-data/` | Empty leftover folders |
+| `Spec_v3.md` | Superseded by this file (already deleted) |
+
+Before deleting, check `src/components/layout/` (navigation) and `src/app/api/` for imports of the removed modules, then run `npm run build`.
+
+## 4. Module A: Document checker
+
+**Input:** documents uploaded by the user (PDF, JPG, PNG): PAN, GST REG-06, Udyam certificate, 12A and 80G orders, CSR-1.
+
+**Pipeline**
+1. **Text layer first.** For PDFs that already contain text, extract it directly. For scans and photos, run Tesseract OCR (start with `tesseract.js`; PaddleOCR is an option if accuracy is too low).
+2. **Classify the document type** using keyword templates.
+3. **Extract fields** with a template and regex per document type: number, name, address, dates.
+4. **Validate**
+   - GSTIN check digit (public base-36 algorithm).
+   - The PAN inside the GSTIN (characters 3–12) matches the uploaded PAN.
+   - The GSTIN state code (first 2 digits) matches the address state.
+   - The PAN 4th character matches the entity type (T trust, C company, F firm, A association, ...).
+   - The CIN structure (listing status, industry, state, year, company type) matches the profile.
+   - 12A/80G registration number: the embedded PAN matches, and **the expiry date is calculated** from the validity years.
+   - Udyam and CSR-1 number formats.
+   - Names are consistent across all documents (Jaro-Winkler, with a set threshold).
+5. **Output:** per document `valid | mismatch | expiring | missing`, fed into the AST engine as facts.
+
+**Evaluation dataset (we build it ourselves; no public one exists)**
+- Synthetic certificates generated from templates: valid ones, plus tampered ones (bad checksum, PAN mismatch, wrong entity type, expired).
+- Noise variants (blur, rotation, low contrast) to imitate phone photos.
+- Optional: a few real documents from people who agree, with personal details hidden.
+
+**Metrics:** OCR field accuracy (clean vs noisy) and detection rate for each kind of tampering.
+
+**Stated limit:** the checks prove a number is well-formed and consistent, not that it was actually issued. Confirming issuance needs the GST portal (CAPTCHA) or paid APIs; that is future work.
+
+## 5. Module B: Guideline PDF to rules
+
+**Input:** 20–30 official scheme guideline PDFs (e.g. PMEGP, CGTMSE, Stand-Up India, Mudra, ZED, ministry grants for NGOs, CSR rules), **downloaded by hand once** and stored in `data/guidelines/` together with a `sources.csv` file (URL, download date, scheme).
+
+**Pipeline**
+1. Extract text (scans go through module A's OCR).
+2. Find the sections headed "Eligibility", "Who can apply" and "Documents required".
+3. LLM extraction with a **fixed output format**: the model may only use the fixed list of profile fields, and it returns JSON in the existing AST shape.
+4. **Grounding check:** every rule must quote the sentence it came from, and the code checks that the quote exists in the PDF text. If it doesn't, the rule is rejected.
+5. Criteria that can't be checked by a machine (e.g. "viable project") are labelled `needs_human_judgement` instead of being forced into a rule.
+6. **Review screen:** the source sentence beside the generated rule, with approve, edit or reject. Only approved rules go into the catalog.
+
+**Correct answers for evaluation:** the rules for each PDF are written by hand **by the student** (not generated) and stored in `data/guidelines/gold/`.
+
+**Comparison (results chapter)**
+| Version | Description |
+|---|---|
+| Baseline 1 | Regex and keyword extraction only |
+| Baseline 2 | LLM without the fixed output format |
+| Proposed | LLM with the fixed output format plus the grounding check |
+
+**Metrics:** precision and recall per rule and per field, exact whole-rule match, number of invented rules caught by the grounding check, and the share of criteria labelled `needs_human_judgement`.
+
+## 6. Module C: CSR funder matching (extension)
+
+**Data:** MCA CSR spending (company, CIN, financial year, state, district, sector, amount). **The source is not confirmed yet.** Before starting, download a candidate file, open it, and confirm those columns exist.
+- Primary: India Data Portal, "CSR Projects By Companies" (CSV).
+- Fallback: Dataful CSR master data (check the licence).
+- Cite csr.gov.in as the original source. **No scraping.**
+
+**Steps:** a one-time import script → standardise sectors to the Schedule VII categories → company profiles (sector share, locations, typical project size, consistency) → fit score (sector, location, capacity, consistency, plus AST eligibility rules) → ranked list with explanations.
+
+**Evaluation:** test against history. Build the profiles from FY15–FY22, predict FY23–24, and report precision@10 and recall against the "largest spenders" and "random" baselines.
+
+## 7. Timeline (about 6 weeks)
+
+| Week | Coding | Student-only work, done alongside |
+|---|---|---|
+| 1 | Clean-up (section 3), Module A extraction and validation | Download the guideline PDFs, record their sources, start writing the correct rules |
+| 2 | Module A synthetic dataset and evaluation; start the Module B pipeline | Continue the correct rules |
+| 3 | Module B grounding check, review screen, evaluation script | Finish the correct rules |
+| 4 | Connect A and B to the readiness score; testing | Run the comparisons and make results tables and charts |
+| 5 | Module C if time allows; otherwise polish | Report draft |
+| 6 | Bug fixes, demo data, deployment | Slides and viva preparation (walk through every module) |
+
+**Critical path:** writing the correct rules for module B by hand. Start it in week 1.
+
+## 8. Definition of done
+
+- [x] Removed modules are deleted; `npm run build` passes with no dead routes in the navigation (done 2026-11-22).
+- [ ] Uploading a document produces a status for each check and a reason.
+- [ ] The synthetic tampered documents are detected, with the rates reported.
+- [ ] At least 20 guideline PDFs are processed, reviewed and in the catalog, each rule linked to its source sentence.
+- [ ] The three-way extraction comparison has a results table.
+- [ ] The readiness score combines extracted rules with checked documents, and every rule shows its reason.
+- [ ] The README is updated: modules, data sources, limits.
+- [ ] (Optional) CSR matching with the history-based evaluation.
+
+## 9. Viva talking points
+
+- **"Is the data live?"** Scheme rules come from official PDFs, versioned and reviewed. Documents are uploaded by the user. The CSR data is an official MCA dataset, refreshed once a year (the same as its source).
+- **"Why not scrape?"** No APIs, CAPTCHAs, and rules only exist in PDFs. That finding is why Phase 2 exists.
+- **"How do you stop the LLM making rules up?"** A fixed output format plus a grounding check against the source text, with the results measured.
+- **"Can you prove a document is genuine?"** No. We prove it is well-formed and consistent; checking with the issuing authority is future work.

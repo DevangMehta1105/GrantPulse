@@ -3,14 +3,13 @@
 import React, { use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, FileText, Info, PenLine } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, FileText, Info } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { cn, formatDate, formatFunding } from "@/lib/utils";
 import { SourceBadge, VerificationLine } from "@/components/provenance/SourceBadge";
 import { AstNodeVisualizer } from "@/components/ast/AstNodeVisualizer";
 import { EmptyState } from "@/components/ui/PageHeader";
-import { evaluateSemanticFit } from "@/lib/semantic/matcher";
 import { listLeafRules } from "@/lib/ast-engine/rules";
 
 const STATE_LABEL: Record<string, string> = {
@@ -49,7 +48,6 @@ export default function SchemeDetailPage({ params }: { params: Promise<{ id: str
   const hasOrg = !!currentOrg.id;
   const evalResult = getOrgEvaluation(scheme.id);
   const readiness = getOrgDocumentReadiness(scheme.id);
-  const overlap = evaluateSemanticFit(currentOrg, scheme);
   const existingApp = applications.find(a => a.orgId === currentOrg.id && a.schemeId === scheme.id);
   const rules = listLeafRules(scheme.eligibilityAst);
   const mandatoryDocs = scheme.requiredDocuments.filter(d => d.isMandatory);
@@ -109,9 +107,6 @@ export default function SchemeDetailPage({ params }: { params: Promise<{ id: str
                 {isAdding ? "Adding…" : "Prepare application"}
               </button>
             )}
-            <Link href={`/copilot?schemeId=${scheme.id}`} className="btn btn-secondary w-full">
-              <PenLine className="w-4 h-4" /> Draft a proposal
-            </Link>
             <p className="text-[12px] text-[var(--ink-muted)] leading-snug">
               {hasOrg
                 ? "Adds this scheme to your tracker. You apply on the official portal yourself."
@@ -177,15 +172,6 @@ export default function SchemeDetailPage({ params }: { params: Promise<{ id: str
               </div>
             </>
           )}
-
-          <details className="pt-2 border-t border-[var(--rule)]">
-            <summary className="cursor-pointer text-[14px] font-medium text-[var(--ink-soft)] hover:text-[var(--ink)] py-2">
-              Keyword overlap with your profile: {overlap.semanticScore}%
-            </summary>
-            <p className="text-[14px] text-[var(--ink-soft)] pb-1">
-              {overlap.intentExplanation} This counts shared terms from a fixed list of about 70 keywords — a rough hint, not an assessment of fit.
-            </p>
-          </details>
         </section>
 
         {/* Documents */}

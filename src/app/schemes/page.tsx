@@ -6,7 +6,6 @@ import { Search, ArrowRight, Building2, Info } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { cn, formatFunding, formatDate } from "@/lib/utils";
-import { evaluateSemanticFit } from "@/lib/semantic/matcher";
 import { listLeafRules } from "@/lib/ast-engine/rules";
 import { SourceBadge, VerificationLine } from "@/components/provenance/SourceBadge";
 import { PageHeader, EmptyState } from "@/components/ui/PageHeader";
@@ -51,7 +50,6 @@ export default function SchemesPage() {
       .map(scheme => ({
         scheme,
         result: getOrgEvaluation(scheme.id),
-        overlap: evaluateSemanticFit(currentOrg, scheme).semanticScore,
         ruleCount: listLeafRules(scheme.eligibilityAst).length,
         app: applications.find(a => a.orgId === currentOrg.id && a.schemeId === scheme.id)
       }));
@@ -79,7 +77,6 @@ export default function SchemesPage() {
       return matchesQuery && matchesType && matchesStatus;
     })
     .sort((a, b) => {
-      if (sortBy === "KEYWORDS") return b.overlap - a.overlap;
       if (sortBy === "AMOUNT") return b.scheme.maxFundingAmount - a.scheme.maxFundingAmount;
       return (b.result?.matchScore || 0) - (a.result?.matchScore || 0);
     });
@@ -101,8 +98,7 @@ export default function SchemesPage() {
         lede={
           <>
             A hand-curated catalog checked against your organisation&apos;s profile. Entries are not fetched
-            live — open the official source before relying on one.{" "}
-            <Link href="/ingestion" className="link-quiet">About the data</Link>
+            live — open the official source before relying on one.
           </>
         }
         actions={
@@ -182,7 +178,6 @@ export default function SchemesPage() {
           >
             <option value="RULES">Sort: rules passed</option>
             <option value="AMOUNT">Sort: listed maximum</option>
-            <option value="KEYWORDS">Sort: keyword overlap</option>
           </select>
         </div>
       </div>
@@ -254,7 +249,7 @@ export default function SchemesPage() {
           title={schemes.length === 0 ? "The catalog is empty" : "No schemes match these filters"}
           action={
             schemes.length === 0 ? (
-              <Link href="/ingestion" className="btn btn-secondary">Open catalog page</Link>
+              <span className="text-[14px] text-[var(--ink-soft)]">Add entries in src/data/catalog.ts.</span>
             ) : (
               <button type="button" className="btn btn-secondary" onClick={() => { setQuery(""); setGrantType("ALL"); setStatus("ALL"); }}>
                 Clear filters

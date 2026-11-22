@@ -1,5 +1,7 @@
 # GrantPulse
 
+> **Phase 2 in progress.** See [PLAN.md](PLAN.md) for the revised scope, what is being removed, and the build plan. Parts of this README describe Phase 1 modules that are scheduled for removal.
+
 A readiness portal for Indian MSMEs and NGOs. It tells an organisation how ready it is for each government scheme or CSR category, explains every eligibility rule it passes or fails, and lists what is missing.
 
 **What GrantPulse does not do:** it does not crawl government or CSR portals, it does not submit applications anywhere, and it does not verify registration numbers with issuing authorities.
