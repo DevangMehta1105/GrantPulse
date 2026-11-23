@@ -1,6 +1,6 @@
 # GrantPulse: Revised Plan (Phase 2)
 
-_Last updated: 2026-11-22. Replaces the old `Spec_v3.md`._
+_Last updated: 2026-11-23. Replaces the old `Spec_v3.md`._
 
 ## 0. Current status (read this first in a new session)
 
@@ -9,7 +9,8 @@ _Last updated: 2026-11-22. Replaces the old `Spec_v3.md`._
 |---|---|---|
 | 2026-11-22 | Phase 1 dead code removed (live ingestion, autofill, keyword "semantic" matching, proposal drafter, utilization ledger, empty folders). Navigation updated. Commit `9e77088`. | See section 3 |
 | 2026-11-22 | Google sign-in fixed. The cause was Supabase dashboard settings (Site URL and Redirect URLs), not code. | Supabase → Authentication → URL Configuration |
-| 2026-11-22 | **Module A, session 1:** document checker built and working in the UI. **Not committed yet; waiting for the student to test it.** | `src/lib/docs/`, `src/app/documents/page.tsx` |
+| 2026-11-22 | **Module A, session 1:** document checker built. Student tested it in the browser (about 90% successful reading, accepted). Commit `a651d29`. | `src/lib/docs/`, `src/app/documents/page.tsx` |
+| 2026-11-23 | **Module A, session 2:** evaluation script, results and charts. The evaluation found 2 bugs, both fixed (see below). | `scripts/eval-docs.ts`, `data/eval/` |
 
 ### Module A: what exists now
 - `src/lib/docs/checks.ts`: pure validators with no imports. GSTIN check digit (tested against the GST documentation example `27AAPFU0939F1ZV`) and state code; PAN format, holder type (4th character) compared with the organisation type, and name initial (5th character); CIN structure and company type; Udyam, CSR-1 and 12A/80G URN formats; assessment-year validity → expiry date; Jaro-Winkler name matching (threshold 0.9).
@@ -19,8 +20,18 @@ _Last updated: 2026-11-22. Replaces the old `Spec_v3.md`._
 - `src/app/documents/page.tsx`: upload or load a sample → automatic analysis → list of checks → editable read text (the checks re-run live) → save. Documents with failed checks are saved but marked FAILED. Only VERIFIED documents (status valid or expiring) count towards readiness. A new upload of the same type replaces the old one.
 - `src/context/AppContext.tsx`: `addDocument(..., { analysis })` → `addAnalyzedDocument`. The check results are stored inside `ocrExtractedData` (a JSONB column in Supabase), so **no database migration was needed**.
 - `src/lib/types.ts`: `UserDocument.textSource` gained `pdf_text_layer | ocr`; `ocrExtractedData` gained `checks`, `docStatus`, `validity` and `ocrConfidence`.
-- Tests: `tests/docs-checks.test.ts`, 15 tests that all pass, including every sample variant for two organisations. Run them with `npm test` (Node's built-in runner, no extra packages).
+- Tests: `tests/docs-checks.test.ts`, 17 tests that all pass, including every sample variant for two organisations. Run them with `npm test` (Node's built-in runner, no extra packages).
 - Old `src/lib/ocr/` (regex only) is still used for the types without full checks (FCRA, NGO Darpan, financials, proposal) and by `calculateDocumentReadiness`.
+
+### Module A evaluation (session 2)
+- Run with `npm run eval:docs` (about 4 minutes; Node + `tesseract.js` with the app's default settings, images drawn with `sharp`). The Tesseract model is cached in `data/eval/.cache/` (git-ignored).
+- Dataset (kept small on purpose): 2 organisations × 6 document types × applicable tampering variants = 46 synthetic documents, each in 8 image conditions (clean, blur σ1.5/σ3, rotation 3°/8°, low contrast, JPEG q8, "phone photo" mix) = 368 OCR runs.
+- Outputs: `data/eval/summary.md` (all tables), `results.csv` (one row per image), `ocr_accuracy.png`, `detection.png`, and `examples/` (one GST certificate in every condition).
+- **Headline results:** clean, low-contrast, JPEG and phone-mix images give 100% correct registration numbers and 100% correct verdicts for every tampering variant (the phone mix has an 83% valid pass rate). Blur σ1.5 is still ≥83%. Rotation 3° gives 67–92%. Blur σ3 and rotation 8° break OCR (0–17%). **No tampered document was ever judged valid:** bad OCR leads to `unreadable` or `mismatch` (false alarms), never to a missed tampering.
+- **Bugs the evaluation found and fixed:**
+  1. OCR read the GSTIN's 14th character ("Z") as 2 or 7. `repairByShape` now supports fixed literal characters; the GSTIN shape is `DDLLLLLDDDDLXZX`. Number accuracy at rotation 3° went from 73.9% to 91.3%.
+  2. A 12A/80G order whose validity line could not be read was marked `valid` (verified), so 1 expired order got through. It is now `unreadable` and does not count as verified. Missed tampering went from 3.1% to 0% for `expired`.
+- Possible further improvements (not needed): deskew images before OCR (would fix rotation); treat the name as fuzzy in the field-accuracy metric (the verdict already uses Jaro-Winkler).
 
 ### Conventions decided
 - OCR runs **in the browser** (student's decision): it is private and needs no server.
@@ -32,17 +43,14 @@ _Last updated: 2026-11-22. Replaces the old `Spec_v3.md`._
 ### Known limits and open issues (module A)
 - Cross-checks only compare against documents **already saved**. Uploading the PAN after the GST certificate does not re-check the GST certificate. Possible fix: a "Re-check all" button.
 - The first OCR run needs internet (CDN model download). Could self-host later.
-- PDF reading and OCR were **not tested in a real browser by Claude**; the build and the logic tests pass. The student is testing.
 - The 12A/80G URN structure (PAN + section letter + year + serial) is based on the format as commonly described; check it against one public sample order if one can be found.
 
 ### Next steps, in order
-1. **Student:** test the Documents page with samples (Correct, Mistyped number, Another organisation's PAN, Expired), with a sample saved as PDF, and with a PNG screenshot for OCR. Report any problems.
-2. Fix what testing finds, then **commit** module A session 1.
-3. **Module A, session 2: evaluation.** Render the samples to images (clean, plus noise variants: blur, rotation, low contrast, JPEG compression). Write a script that runs OCR → analyze and reports OCR field accuracy per noise level and the detection rate per tampering variant. Output tables and charts for the report.
-4. Optional: a "Re-check all" button; feed document status into the eligibility trace.
-5. **Module B** (section 5): the student downloads 20–30 guideline PDFs into `data/guidelines/` with `sources.csv`, and starts writing the correct rules by hand in `data/guidelines/gold/`. That hand-labelling is the critical path.
-6. Module C (CSR matching) only if time allows. First confirm the dataset columns (section 6).
-7. Rewrite `README.md` for Phase 2 once modules A and B are done; it still describes Phase 1.
+1. ~~Student browser test~~ (done), ~~commit session 1~~ (done), ~~Module A session 2: evaluation~~ (done 2026-11-23; commit it).
+2. Optional: a "Re-check all" button; deskew before OCR; feed document status into the eligibility trace.
+3. **Module B** (section 5): the student downloads 20–30 guideline PDFs into `data/guidelines/` with `sources.csv`, and starts writing the correct rules by hand in `data/guidelines/gold/`. That hand-labelling is the critical path.
+4. Module C (CSR matching) only if time allows. First confirm the dataset columns (section 6).
+5. Rewrite `README.md` for Phase 2 once modules A and B are done; it still describes Phase 1.
 
 ## 1. Why the scope changed
 
@@ -101,7 +109,7 @@ Before deleting, check `src/components/layout/` (navigation) and `src/app/api/` 
 
 ## 4. Module A: Document checker
 
-> **Status:** session 1 done; see section 0.
+> **Status:** sessions 1 and 2 (evaluation) done; see section 0.
 
 **Input:** documents uploaded by the user (PDF, JPG, PNG): PAN, GST REG-06, Udyam certificate, 12A and 80G orders, CSR-1.
 
@@ -179,8 +187,8 @@ Before deleting, check `src/components/layout/` (navigation) and `src/app/api/` 
 ## 8. Definition of done
 
 - [x] Removed modules are deleted; `npm run build` passes with no dead routes in the navigation (done 2026-11-22).
-- [x] Uploading a document produces a status for each check and a reason (built 2026-11-22; waiting for the student's browser test).
-- [ ] The synthetic tampered documents are detected, with the rates reported.
+- [x] Uploading a document produces a status for each check and a reason (built 2026-11-22; browser-tested by the student).
+- [x] The synthetic tampered documents are detected, with the rates reported (`data/eval/summary.md`, 2026-11-23).
 - [ ] At least 20 guideline PDFs are processed, reviewed and in the catalog, each rule linked to its source sentence.
 - [ ] The three-way extraction comparison has a results table.
 - [ ] The readiness score combines extracted rules with checked documents, and every rule shows its reason.

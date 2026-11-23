@@ -70,7 +70,8 @@ export function classifyDocument(text: string): CheckedDocType | null {
 
 /**
  * OCR often confuses O/0, I/1, S/5, B/8, Z/2. Given a candidate and a shape string
- * (D = digit, L = letter, X = either, other characters literal), fix the obvious swaps.
+ * (D = digit, L = letter, X = either, any other character is a fixed literal), fix the obvious swaps.
+ * A digit where a fixed letter belongs (e.g. the GSTIN's 14th character "Z" read as 2 or 7) becomes that letter.
  */
 export function repairByShape(candidate: string, shape: string): string {
   const toDigit: Record<string, string> = { O: "0", D: "0", Q: "0", I: "1", L: "1", S: "5", B: "8", Z: "2", G: "6" };
@@ -79,13 +80,14 @@ export function repairByShape(candidate: string, shape: string): string {
     const want = shape[i];
     if (want === "D" && !/[0-9]/.test(ch)) return toDigit[ch] ?? ch;
     if (want === "L" && !/[A-Z]/.test(ch)) return toLetter[ch] ?? ch;
+    if (want && !"DLX".includes(want) && /[0-9]/.test(ch)) return want;
     return ch;
   }).join("");
 }
 
 const SHAPES = {
   PAN: "LLLLLDDDDL",
-  GSTIN: "DDLLLLLDDDDLXXX",
+  GSTIN: "DDLLLLLDDDDLXZX", // 14th character is "Z" by default on every GSTIN
   URN: "LLLLLDDDDLLDDDDD"
 };
 
@@ -233,7 +235,7 @@ export function runChecks(docType: CheckedDocType, fields: ExtractedFields, org:
   if (docType === "12A_REGISTRATION" || docType === "80G_REGISTRATION") {
     out.push(fields.validity
       ? checkExpiry(fields.validity.expiresOn, today)
-      : { id: "validity", label: "Validity", status: "warn", detail: "No validity period (\"AY 20xx-xx to AY 20xx-xx\") was found, so the expiry date is unknown." });
+      : { id: "validity", label: "Validity", status: "warn", detail: "No validity period (\"AY 20xx-xx to AY 20xx-xx\") was found, so the expiry date is unknown. It will not count as verified until the period can be read (you can type it into the text below)." });
   }
 
   // A PAN card for an individual carries the person's name, not the organisation's.
@@ -246,6 +248,8 @@ export function runChecks(docType: CheckedDocType, fields: ExtractedFields, org:
 export function overallStatus(fields: ExtractedFields, checks: CheckResult[]): DocStatus {
   if (!fields.id) return "unreadable";
   const validity = checks.find(c => c.id === "validity");
+  // A 12A/80G order whose validity period can't be read must not count as verified.
+  if (validity?.status === "warn" && !fields.validity) return "unreadable";
   if (validity?.status === "fail") return "expired";
   if (checks.some(c => c.status === "fail")) return "mismatch";
   if (validity?.status === "warn" && fields.validity) return "expiring";

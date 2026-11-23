@@ -144,3 +144,13 @@ test("synthetic samples: correct ones pass, broken ones are caught", () => {
     }
   }
 });
+
+test("GSTIN 14th character: OCR's 2 or 7 is repaired to Z", () => {
+  assert.equal(repairByShape("27AAPFU0939F12V", "DDLLLLLDDDDLXZX"), "27AAPFU0939F1ZV");
+  assert.equal(repairByShape("27AAPFU0939F17V", "DDLLLLLDDDDLXZX"), "27AAPFU0939F1ZV");
+});
+
+test("12A order with an unreadable validity period is not verified", () => {
+  const text = `FORM NO. 10AC\nOrder for registration under section 12AB\nName of the Trust/Institution: Asha Vidya Trust\nURN: AAATA1234KE20234\nValidity: (smudged)`;
+  assert.equal(analyzeDocument(text, ORG, {}, undefined, TODAY).status, "unreadable");
+});
