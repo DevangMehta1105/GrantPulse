@@ -1,0 +1,13 @@
+{
+  "scheme": "_example",
+  "source": "INVENTED TEXT used in tests/guidelines.test.ts (not a real scheme). Files starting with _ are not scored.",
+  "method": "gold",
+  "rules": [
+    { "field": "entityType", "operator": "IN", "value": ["Trust", "Society", "Section 8"], "quote": "The applicant should be a registered Trust, Society or Section 8 company", "page": 1 },
+    { "field": "yearsOfOperation", "operator": "GTE", "value": 3, "quote": "The organisation must have been in existence for at least three years", "page": 1 },
+    { "field": "turnoverInr", "operator": "LTE", "value": 50000000, "quote": "Annual turnover should not exceed Rs. 5 crore in the preceding financial year", "page": 1 },
+    { "field": "complianceFlags.has12A", "operator": "EQUALS", "value": true, "quote": "The organisation must hold valid registration under Section 12A and 80G of the Income Tax Act", "page": 2 },
+    { "field": "complianceFlags.has80G", "operator": "EQUALS", "value": true, "quote": "The organisation must hold valid registration under Section 12A and 80G of the Income Tax Act", "page": 2 },
+    { "needs_human_judgement": true, "quote": "The project should be viable and of benefit to the community", "description": "Viability is a judgement call by the sanctioning authority", "page": 2 }
+  ]
+}

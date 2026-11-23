@@ -4,13 +4,26 @@ _Last updated: 2026-11-23. Replaces the old `Spec_v3.md`._
 
 ## 0. Current status (read this first in a new session)
 
+### Waiting on the student (tell the student this first in a new chat)
+1. **Choose the LLM provider and model for module B.** Until then `src/lib/guidelines/llm.ts` is a placeholder and only the regex baseline runs. Options:
+   - Claude (Anthropic API): strong at copying source sentences exactly, which the grounding check needs.
+   - Gemini or Groq: free tiers, if credits are tight.
+   - A local model through Ollama: free, but weaker.
+   After the choice, put the API key in `.env.local` and implement `callLlm` (about 15 lines).
+2. **Download 20–30 official guideline PDFs** into `data/guidelines/<scheme_id>.pdf` and add one line per PDF to `data/guidelines/sources.csv`. Prefer PDFs with selectable text; scanned ones are skipped.
+3. **Write the gold rules by hand** in `data/guidelines/gold/<scheme_id>.json`, following `data/guidelines/README.md` (format, allowed fields, 6 labelling conventions; example in `gold/_example.json`). Never copy them from model output. Run `npm run guidelines -- eval` to check the files for format errors. **This is the critical path** for the module B results.
+4. Later: write the report and results chapter from `data/eval/summary.md` (module A) and `data/guidelines/results/summary.md` (module B).
+
+What Claude can do without waiting: Module B session 2 parts that don't need real PDFs (the review screen UI, showing the source sentence on `src/app/schemes/`), or optional module A polish (deskew, "Re-check all").
+
 ### Done
 | Date | What | Where |
 |---|---|---|
 | 2026-11-22 | Phase 1 dead code removed (live ingestion, autofill, keyword "semantic" matching, proposal drafter, utilization ledger, empty folders). Navigation updated. Commit `9e77088`. | See section 3 |
 | 2026-11-22 | Google sign-in fixed. The cause was Supabase dashboard settings (Site URL and Redirect URLs), not code. | Supabase → Authentication → URL Configuration |
 | 2026-11-22 | **Module A, session 1:** document checker built. Student tested it in the browser (about 90% successful reading, accepted). Commit `a651d29`. | `src/lib/docs/`, `src/app/documents/page.tsx` |
-| 2026-11-23 | **Module A, session 2:** evaluation script, results and charts. The evaluation found 2 bugs, both fixed (see below). | `scripts/eval-docs.ts`, `data/eval/` |
+| 2026-11-23 | **Module A, session 2:** evaluation script, results and charts. The evaluation found 2 bugs, both fixed (see below). Commit `e694c64`. | `scripts/eval-docs.ts`, `data/eval/` |
+| 2026-11-23 | **Module B, session 1:** the pipeline without the LLM: fixed rule format, section finder, grounding check, regex baseline, scoring, extract/eval script, and the gold-writing guide. **The LLM provider is not chosen yet.** | `src/lib/guidelines/`, `scripts/guidelines.ts`, `data/guidelines/` |
 
 ### Module A: what exists now
 - `src/lib/docs/checks.ts`: pure validators with no imports. GSTIN check digit (tested against the GST documentation example `27AAPFU0939F1ZV`) and state code; PAN format, holder type (4th character) compared with the organisation type, and name initial (5th character); CIN structure and company type; Udyam, CSR-1 and 12A/80G URN formats; assessment-year validity → expiry date; Jaro-Winkler name matching (threshold 0.9).
@@ -20,7 +33,7 @@ _Last updated: 2026-11-23. Replaces the old `Spec_v3.md`._
 - `src/app/documents/page.tsx`: upload or load a sample → automatic analysis → list of checks → editable read text (the checks re-run live) → save. Documents with failed checks are saved but marked FAILED. Only VERIFIED documents (status valid or expiring) count towards readiness. A new upload of the same type replaces the old one.
 - `src/context/AppContext.tsx`: `addDocument(..., { analysis })` → `addAnalyzedDocument`. The check results are stored inside `ocrExtractedData` (a JSONB column in Supabase), so **no database migration was needed**.
 - `src/lib/types.ts`: `UserDocument.textSource` gained `pdf_text_layer | ocr`; `ocrExtractedData` gained `checks`, `docStatus`, `validity` and `ocrConfidence`.
-- Tests: `tests/docs-checks.test.ts`, 17 tests that all pass, including every sample variant for two organisations. Run them with `npm test` (Node's built-in runner, no extra packages).
+- Tests: `tests/docs-checks.test.ts`, 17 tests (plus 7 for module B in `tests/guidelines.test.ts`, 24 in total) that all pass, including every sample variant for two organisations. Run them with `npm test` (Node's built-in runner, no extra packages).
 - Old `src/lib/ocr/` (regex only) is still used for the types without full checks (FCRA, NGO Darpan, financials, proposal) and by `calculateDocumentReadiness`.
 
 ### Module A evaluation (session 2)
@@ -32,6 +45,18 @@ _Last updated: 2026-11-23. Replaces the old `Spec_v3.md`._
   1. OCR read the GSTIN's 14th character ("Z") as 2 or 7. `repairByShape` now supports fixed literal characters; the GSTIN shape is `DDLLLLLDDDDLXZX`. Number accuracy at rotation 3° went from 73.9% to 91.3%.
   2. A 12A/80G order whose validity line could not be read was marked `valid` (verified), so 1 expired order got through. It is now `unreadable` and does not count as verified. Missed tampering went from 3.1% to 0% for `expired`.
 - Possible further improvements (not needed): deskew images before OCR (would fix rotation); treat the name as fuzzy in the field-accuracy metric (the verdict already uses Jaro-Winkler).
+
+### Module B: what exists now (session 1)
+- `src/lib/guidelines/schema.ts`: **the fixed format**. `PROFILE_FIELDS` is the only allowed field list (it mirrors `Organization`: entityType, udyamTier, turnoverInr, yearsOfOperation, state, sector, and the complianceFlags booleans). `ExtractedRule` is either `{field, operator, value, quote, page?}` or `{needs_human_judgement: true, quote}`. Also `validateRule` and `ruleKey` (field|operator|value, lists sorted).
+- `src/lib/guidelines/text.ts`: `findEligibilitySections` (headings such as Eligibility, Who can apply, Documents required); `findQuote` (**the grounding check**: an exact match after normalisation, quotes of at least 4 words, works across line breaks, hyphenation and page breaks); `screenRules` (format check, then grounding check, then fills in the page); `sentences`.
+- `src/lib/guidelines/baseline-regex.ts`: Baseline 1 (turnover, years, entity types, Udyam tier, and registration flags by keyword).
+- `src/lib/guidelines/prompt.ts`: `freePrompt` (Baseline 2) and `fixedPrompt` (Proposed), plus `parseRulesJson`.
+- `src/lib/guidelines/score.ts`: rule-level and field-level precision/recall/F1, exact whole-scheme match, and judgement counts; micro-averaged across schemes.
+- `src/lib/guidelines/llm.ts`: **placeholder**. `callLlm(prompt) → text` throws until a provider is chosen; the LLM methods are skipped until then.
+- `scripts/guidelines.ts`: `npm run guidelines -- extract` (PDF text through pdfjs, cached in `text/`; writes `extracted/<id>.<method>.json`) and `npm run guidelines -- eval` (validates the gold files, then writes `results/summary.md` and `per-scheme.csv`). Methods: `regex`, `llm_free`, `llm_fixed`, and `llm_fixed_unchecked` (the same LLM reply before the checks, to measure what the grounding check adds). Scanned PDFs are skipped with a message.
+- `data/guidelines/README.md`: **the student's guide**: file naming, `sources.csv`, the gold JSON format, the field table and 6 labelling conventions. `gold/_example.json` is an example built on invented text; files starting with `_` are not scored.
+- Tested end to end on a generated PDF (regex scored 100% on the invented example). Not run on real guidelines yet, because there are no PDFs yet.
+- Limits: rules are a flat AND list (an OR between entity types is handled by `IN`; other ORs become `needs_human_judgement`). Criteria about the applicant's age, education or project cost aren't profile fields, so they become `needs_human_judgement`. Possible extension: add fields to `Organization` and `PROFILE_FIELDS` if many schemes need them.
 
 ### Conventions decided
 - OCR runs **in the browser** (student's decision): it is private and needs no server.
@@ -48,7 +73,10 @@ _Last updated: 2026-11-23. Replaces the old `Spec_v3.md`._
 ### Next steps, in order
 1. ~~Student browser test~~ (done), ~~commit session 1~~ (done), ~~Module A session 2: evaluation~~ (done 2026-11-23; commit it).
 2. Optional: a "Re-check all" button; deskew before OCR; feed document status into the eligibility trace.
-3. **Module B** (section 5): the student downloads 20–30 guideline PDFs into `data/guidelines/` with `sources.csv`, and starts writing the correct rules by hand in `data/guidelines/gold/`. That hand-labelling is the critical path.
+3. **Module B**
+   - **Decision needed:** which LLM provider and model to use. Then implement `callLlm` in `src/lib/guidelines/llm.ts` (API key in `.env.local`).
+   - **Student (critical path):** download 20–30 PDFs into `data/guidelines/` with `sources.csv`, and write the gold rules by hand following `data/guidelines/README.md`. Run `npm run guidelines -- eval` to validate the gold files.
+   - **Module B, session 2:** run extract and eval on the real PDFs and tune the section finder and regex baseline (not the gold). Then build the **review screen** (source sentence beside the rule; approve, edit or reject → catalog) and show the source sentence on `src/app/schemes/`.
 4. Module C (CSR matching) only if time allows. First confirm the dataset columns (section 6).
 5. Rewrite `README.md` for Phase 2 once modules A and B are done; it still describes Phase 1.
 
@@ -138,6 +166,8 @@ Before deleting, check `src/components/layout/` (navigation) and `src/app/api/` 
 **Stated limit:** the checks prove a number is well-formed and consistent, not that it was actually issued. Confirming issuance needs the GST portal (CAPTCHA) or paid APIs; that is future work.
 
 ## 5. Module B: Guideline PDF to rules
+
+> **Status:** session 1 (the pipeline without the LLM) done; see section 0.
 
 **Input:** 20–30 official scheme guideline PDFs (e.g. PMEGP, CGTMSE, Stand-Up India, Mudra, ZED, ministry grants for NGOs, CSR rules), **downloaded by hand once** and stored in `data/guidelines/` together with a `sources.csv` file (URL, download date, scheme).
 
