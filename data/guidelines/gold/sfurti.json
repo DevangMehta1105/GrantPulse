@@ -1,0 +1,33 @@
+{
+  "scheme": "sfurti",
+  "source": "sfurti.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "annotation_note": "The applicant is the Implementing Agency; none of its criteria map onto profile fields.",
+  "rules": [
+    {
+      "needs_human_judgement": true,
+      "quote": "Implementing Agencies (IAs) would be non-Government organizations (NGOs), institutions of the Central and State Governments and semi-Government institutions",
+      "page": 13,
+      "description": "Eligible implementing agencies include NGOs and government bodies, which the entityType list cannot express"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "with suitable expertise to undertake cluster development",
+      "page": 13,
+      "description": "Expertise is judged by the Nodal Agency"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "In the case where a private sector entity is the IA, it shall contribute at least 50% of the total project cost",
+      "page": 13,
+      "description": "Own contribution for private-sector IAs"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Formation of SPV is mandatory to seek the final approval by IA.",
+      "page": 13,
+      "description": "A cluster SPV (society, co-operative, producer company, Section 8 company or trust) must be formed"
+    }
+  ]
+}

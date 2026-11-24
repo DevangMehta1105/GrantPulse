@@ -1,0 +1,41 @@
+{
+  "scheme": "pms",
+  "source": "pms.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "rules": [
+    {
+      "field": "sector",
+      "operator": "IN",
+      "value": [
+        "manufacturing",
+        "service"
+      ],
+      "quote": "Be in the Manufacturing or Service sectors.",
+      "page": 2
+    },
+    {
+      "field": "complianceFlags.hasUdyam",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "Possess a valid Udyam Registration (UR) Certificate.",
+      "page": 2
+    },
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro",
+        "Small"
+      ],
+      "quote": "Medium and large enterprises, or those with customized stall designs, are not eligible for support under this scheme.",
+      "page": 2
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "MSEs participating in trade fairs and exhibitions must have a minimum stall size of 12 sqm",
+      "page": 2,
+      "description": "Stall size is not a profile field"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "scheme": "sisfs",
+  "source": "sisfs.pdf",
+  "method": "regex",
+  "sectionFound": true,
+  "rules": [
+    {
+      "field": "entityType",
+      "operator": "IN",
+      "value": [
+        "Private Limited"
+      ],
+      "quote": "Shareholding by Indian promoters in the startup should be at least 51% at the time of application to incubator for the scheme, as per Companies Act, 2013 and SEBI (ICDR) Regulations, 2018"
+    }
+  ]
+}

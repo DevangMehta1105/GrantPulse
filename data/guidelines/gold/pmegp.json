@@ -1,0 +1,70 @@
+{
+  "scheme": "pmegp",
+  "source": "pmegp.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "annotation_note": "Eligible applicants are listed separately: individuals (-> Proprietorship), societies, production co-operative societies (closest: Society) and charitable trusts; combined into one entityType rule. SHGs are an additional eligible group, not a restriction.",
+  "rules": [
+    {
+      "field": "entityType",
+      "operator": "IN",
+      "value": [
+        "Proprietorship",
+        "Society",
+        "Trust"
+      ],
+      "quote": "Institutions registered under Societies Registration Act,1860",
+      "page": 2
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Any individual, above 18 years of age",
+      "page": 2,
+      "description": "Applicant age; individuals are mapped to Proprietorship in the entityType rule"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "the beneficiaries should possess at least VIII standard pass educational qualification",
+      "page": 2,
+      "description": "Education, for projects above Rs 10 lakh (manufacturing) / Rs 5 lakh (service)"
+    },
+    {
+      "field": "complianceFlags.isGreenfield",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "Assistance under the Scheme is available only for new projects sanctioned specifically under the PMEGP.",
+      "page": 2
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "the units that have already availed Government Subsidy",
+      "page": 2,
+      "description": "Previous government subsidy is not in the profile"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Projects without Capital Expenditure are not eligible for financing under the Scheme.",
+      "page": 3,
+      "description": "Project structure is not a profile field"
+    },
+    {
+      "field": "udyamTier",
+      "operator": "EQUALS",
+      "value": "Micro",
+      "quote": "PMEGP is applicable to all new viable micro enterprises",
+      "page": 3
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "except activities indicated in the negative list of Village Industries",
+      "page": 3,
+      "description": "Negative list of activities needs a person to check"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Only one person from one family is eligible for obtaining financial assistance",
+      "page": 3,
+      "description": "Family members are not in the profile"
+    }
+  ]
+}

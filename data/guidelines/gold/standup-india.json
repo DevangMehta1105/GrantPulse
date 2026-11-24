@@ -1,0 +1,46 @@
+{
+  "scheme": "standup-india",
+  "source": "standup-india.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "annotation_note": "Source is a PIB factsheet, not the full guidelines.",
+  "rules": [
+    {
+      "needs_human_judgement": true,
+      "quote": "SC/ST and/or women entrepreneurs, above 18 years of age",
+      "page": 2,
+      "description": "OR across isScStLed and isWomanLed, plus applicant age; cannot be a flat AND rule"
+    },
+    {
+      "field": "complianceFlags.isGreenfield",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "Loans under the scheme are available for only green field projects.",
+      "page": 2
+    },
+    {
+      "field": "sector",
+      "operator": "IN",
+      "value": [
+        "manufacturing",
+        "services",
+        "trading",
+        "activities allied to agriculture"
+      ],
+      "quote": "the first-time venture of the beneficiary in manufacturing, services or the trading sector and activities allied to agriculture",
+      "page": 2
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "In case of non-individual enterprises, 51% of the shareholding and controlling stake should be held by either SC/ST and/or Women Entrepreneur",
+      "page": 3,
+      "description": "Shareholding threshold with an OR across two fields"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Borrowers should not be in default to any bank/financial institution",
+      "page": 3,
+      "description": "Credit history is not in the profile"
+    }
+  ]
+}

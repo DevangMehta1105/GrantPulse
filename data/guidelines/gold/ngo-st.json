@@ -1,0 +1,34 @@
+{
+  "scheme": "ngo-st",
+  "source": "ngo-st.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "annotation_note": "A 'registered VO/NGO' is mapped to Trust, Society or Section 8. Government autonomous bodies are an additional eligible group. Para 2.2 lists factors 'kept in view while selecting' (soft selection criteria), so they are skipped.",
+  "rules": [
+    {
+      "field": "entityType",
+      "operator": "IN",
+      "value": [
+        "Trust",
+        "Society",
+        "Section 8"
+      ],
+      "quote": "Any registered voluntary organization (VO) / nongovernmental organization (NGO)",
+      "page": 1
+    },
+    {
+      "field": "sector",
+      "operator": "CONTAINS",
+      "value": "social welfare",
+      "quote": "engaged in the conduct and promotion of social welfare of STs",
+      "page": 1
+    },
+    {
+      "field": "yearsOfOperation",
+      "operator": "GTE",
+      "value": 3,
+      "quote": "The organization should have been registered for at least three years.",
+      "page": 1
+    }
+  ]
+}

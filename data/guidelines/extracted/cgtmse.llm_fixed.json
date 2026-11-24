@@ -1,0 +1,34 @@
+{
+  "scheme": "cgtmse",
+  "source": "cgtmse.pdf",
+  "method": "llm_fixed",
+  "sectionFound": true,
+  "rules": [
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro",
+        "Small",
+        "Medium"
+      ],
+      "quote": "MSME must be recognized as per MSME ACT 2006.",
+      "page": 1
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Assesment by Member Lending Institution (MLI) as viable and profitable, with a good track record.",
+      "description": "Requires qualitative evaluation of business viability, profitability, and credit track record by the lending institution.",
+      "page": 1
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Borrower must not be defaulter.",
+      "description": "Requires checking credit bureau records and bank loan history to confirm non-defaulter status.",
+      "page": 1
+    }
+  ],
+  "rejected": [],
+  "rejectedByGrounding": 0,
+  "rejectedBySchema": 0
+}

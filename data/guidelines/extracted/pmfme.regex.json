@@ -1,0 +1,22 @@
+{
+  "scheme": "pmfme",
+  "source": "pmfme.pdf",
+  "method": "regex",
+  "sectionFound": true,
+  "rules": [
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro"
+      ],
+      "quote": "4.2 Eligibility criteria for individual micro enterprises under the scheme:"
+    },
+    {
+      "field": "yearsOfOperation",
+      "operator": "GTE",
+      "value": 3,
+      "quote": "ii) The SHG members should have for a minimum period of 3 years’ experience in processing of the ODOP product."
+    }
+  ]
+}

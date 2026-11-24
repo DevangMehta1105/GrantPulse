@@ -1,0 +1,54 @@
+{
+  "scheme": "csr-rules-2021",
+  "source": "csr-rules-2021.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "annotation_note": "The 'applicant' here is an NGO wanting to implement CSR projects (Rule 4(1)(d) and 4(2)). Track record in similar activities is mapped to yearsOfOperation.",
+  "rules": [
+    {
+      "field": "entityType",
+      "operator": "IN",
+      "value": [
+        "Section 8",
+        "Trust",
+        "Society"
+      ],
+      "quote": "a company established under section 8 of the Act, or a registered public trust or a registered society",
+      "page": 3
+    },
+    {
+      "field": "complianceFlags.has12A",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "registered under section 12A and 80G of the Income Tax Act, 1961, and having an established track record",
+      "page": 3
+    },
+    {
+      "field": "complianceFlags.has80G",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "registered under section 12A and 80G of the Income Tax Act, 1961, and having an established track record",
+      "page": 3
+    },
+    {
+      "field": "yearsOfOperation",
+      "operator": "GTE",
+      "value": 3,
+      "quote": "having an established track record of at least three years in undertaking similar activities",
+      "page": 3
+    },
+    {
+      "field": "complianceFlags.hasCsr1",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "shall register itself with the Central Government by filing the form CSR-1 electronically",
+      "page": 3
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "a company established under section 8 of the Act or a registered trust or a registered society, established by the Central Government or State Government",
+      "page": 3,
+      "description": "Other implementing-agency categories (set up by the company itself, by government, or by statute); the category labelled is an independent NGO under clause (d)"
+    }
+  ]
+}

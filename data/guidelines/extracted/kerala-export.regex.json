@@ -1,0 +1,24 @@
+{
+  "scheme": "kerala-export",
+  "source": "kerala-export.pdf",
+  "method": "regex",
+  "sectionFound": true,
+  "rules": [
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro",
+        "Small",
+        "Medium"
+      ],
+      "quote": "IV) Eligibility All micro, small and medium enterprises engaged in manufacturing/service activities, set up in the State of Kerala and started exporting after 01/04/2022, which filed Udyam registration, shall be eligible for assistance under the scheme."
+    },
+    {
+      "field": "complianceFlags.hasUdyam",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "IV) Eligibility All micro, small and medium enterprises engaged in manufacturing/service activities, set up in the State of Kerala and started exporting after 01/04/2022, which filed Udyam registration, shall be eligible for assistance under the scheme."
+    }
+  ]
+}

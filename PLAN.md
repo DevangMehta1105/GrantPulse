@@ -1,20 +1,27 @@
 # GrantPulse: Revised Plan (Phase 2)
 
-_Last updated: 2026-11-23. Replaces the old `Spec_v3.md`._
+_Last updated: 2026-11-24. Replaces the old `Spec_v3.md`._
 
 ## 0. Current status (read this first in a new session)
 
-### Waiting on the student (tell the student this first in a new chat)
-1. **Choose the LLM provider and model for module B.** Until then `src/lib/guidelines/llm.ts` is a placeholder and only the regex baseline runs. Options:
-   - Claude (Anthropic API): strong at copying source sentences exactly, which the grounding check needs.
-   - Gemini or Groq: free tiers, if credits are tight.
-   - A local model through Ollama: free, but weaker.
-   After the choice, put the API key in `.env.local` and implement `callLlm` (about 15 lines).
-2. **Download 20–30 official guideline PDFs** into `data/guidelines/<scheme_id>.pdf` and add one line per PDF to `data/guidelines/sources.csv`. Prefer PDFs with selectable text; scanned ones are skipped.
-3. **Write the gold rules by hand** in `data/guidelines/gold/<scheme_id>.json`, following `data/guidelines/README.md` (format, allowed fields, 6 labelling conventions; example in `gold/_example.json`). Never copy them from model output. Run `npm run guidelines -- eval` to check the files for format errors. **This is the critical path** for the module B results.
-4. Later: write the report and results chapter from `data/eval/summary.md` (module A) and `data/guidelines/results/summary.md` (module B).
+### Start here (read this first in a new chat)
+**Where we stopped (2026-11-24):** module B has everything it needs for its results: 22 PDFs, 22 gold files and a working Gemini setup. The only missing step is the full LLM run.
 
-What Claude can do without waiting: Module B session 2 parts that don't need real PDFs (the review screen UI, showing the source sentence on `src/app/schemes/`), or optional module A polish (deskew, "Re-check all").
+**Ground rules from the student:**
+- **Free tools only.** No paid APIs, paid tiers or billing; flag anything that could cost money before doing it.
+- **The student will not write gold rules.** Claude wrote them (see below); new gold files are also Claude's job, following the same blind process.
+
+**Next actions, in order:**
+1. **Run the full LLM extraction:** `npm run guidelines -- extract` (about 42 Gemini requests). The student has put `GEMINI_API_KEY` in `.env.local`. If it stops on "daily free quota used up" or "overloaded", re-run later: finished replies are cached in `data/guidelines/llm-replies/`. Use **one model for the whole run** (default `gemini-3.5-flash`); if `GEMINI_MODEL` changes, delete `llm-replies/` and `extracted/*.llm_*` and re-run everything.
+2. `npm run guidelines -- eval` → `data/guidelines/results/summary.md` and `per-scheme.csv`. Read the errors section; tune the **section finder** and **regex baseline** only (never the gold to fit the output). The section finder still finds no eligibility heading in 6 PDFs (csr-rules-2021, ddrs, ngo-st, nssh, sfurti, swadhar-greh); they fall back to the whole text.
+3. **Module B session 2 UI:** the review screen (source sentence beside each rule; approve / edit / reject → catalog) and showing the source sentence on `src/app/schemes/`.
+4. Connect A and B to the readiness score; then the README rewrite (section 8 checklist).
+
+**Waiting on the student (remind them, but don't block on it):**
+- Spot-check about 5 gold files against their PDFs (suggested: cgtmse, standup-india, ddrs, csr-rules-2021, pmfme) and record the agreement, so the report can quantify the AI-written answer key.
+- Later: write the report and results chapter from `data/eval/summary.md` (module A) and `data/guidelines/results/summary.md` (module B), stating that the gold rules were written by an AI model.
+
+**Gemini setup facts:** free tier from Google AI Studio, no billing (**must stay off**). On 2026-11-24 `gemini-3.8-flash`, `gemini-3.7-flash` and `gemini-flash-latest` returned 503 "high demand" for free users; `gemini-3.5-flash` and `gemini-2.5-flash` worked. A 503 is overload, not quota.
 
 ### Done
 | Date | What | Where |
@@ -24,6 +31,7 @@ What Claude can do without waiting: Module B session 2 parts that don't need rea
 | 2026-11-22 | **Module A, session 1:** document checker built. Student tested it in the browser (about 90% successful reading, accepted). Commit `a651d29`. | `src/lib/docs/`, `src/app/documents/page.tsx` |
 | 2026-11-23 | **Module A, session 2:** evaluation script, results and charts. The evaluation found 2 bugs, both fixed (see below). Commit `e694c64`. | `scripts/eval-docs.ts`, `data/eval/` |
 | 2026-11-23 | **Module B, session 1:** the pipeline without the LLM: fixed rule format, section finder, grounding check, regex baseline, scoring, extract/eval script, and the gold-writing guide. **The LLM provider is not chosen yet.** | `src/lib/guidelines/`, `scripts/guidelines.ts`, `data/guidelines/` |
+| 2026-11-24 | **Module B data + LLM.** Gemini free tier wired into `callLlm` (no SDK, replies cached). 22 official guideline PDFs downloaded with `sources.csv`. Section-finder fix (headings preceded by a bullet glyph such as U+F0B7) with a test. **22 gold files written by Claude** (blind, quotes verified). Tested on cgtmse only so far. | `src/lib/guidelines/llm.ts`, `text.ts`, `data/guidelines/` |
 
 ### Module A: what exists now
 - `src/lib/docs/checks.ts`: pure validators with no imports. GSTIN check digit (tested against the GST documentation example `27AAPFU0939F1ZV`) and state code; PAN format, holder type (4th character) compared with the organisation type, and name initial (5th character); CIN structure and company type; Udyam, CSR-1 and 12A/80G URN formats; assessment-year validity → expiry date; Jaro-Winkler name matching (threshold 0.9).
@@ -46,16 +54,18 @@ What Claude can do without waiting: Module B session 2 parts that don't need rea
   2. A 12A/80G order whose validity line could not be read was marked `valid` (verified), so 1 expired order got through. It is now `unreadable` and does not count as verified. Missed tampering went from 3.1% to 0% for `expired`.
 - Possible further improvements (not needed): deskew images before OCR (would fix rotation); treat the name as fuzzy in the field-accuracy metric (the verdict already uses Jaro-Winkler).
 
-### Module B: what exists now (session 1)
+### Module B: what exists now
 - `src/lib/guidelines/schema.ts`: **the fixed format**. `PROFILE_FIELDS` is the only allowed field list (it mirrors `Organization`: entityType, udyamTier, turnoverInr, yearsOfOperation, state, sector, and the complianceFlags booleans). `ExtractedRule` is either `{field, operator, value, quote, page?}` or `{needs_human_judgement: true, quote}`. Also `validateRule` and `ruleKey` (field|operator|value, lists sorted).
 - `src/lib/guidelines/text.ts`: `findEligibilitySections` (headings such as Eligibility, Who can apply, Documents required); `findQuote` (**the grounding check**: an exact match after normalisation, quotes of at least 4 words, works across line breaks, hyphenation and page breaks); `screenRules` (format check, then grounding check, then fills in the page); `sentences`.
 - `src/lib/guidelines/baseline-regex.ts`: Baseline 1 (turnover, years, entity types, Udyam tier, and registration flags by keyword).
 - `src/lib/guidelines/prompt.ts`: `freePrompt` (Baseline 2) and `fixedPrompt` (Proposed), plus `parseRulesJson`.
 - `src/lib/guidelines/score.ts`: rule-level and field-level precision/recall/F1, exact whole-scheme match, and judgement counts; micro-averaged across schemes.
-- `src/lib/guidelines/llm.ts`: **placeholder**. `callLlm(prompt) → text` throws until a provider is chosen; the LLM methods are skipped until then.
+- `src/lib/guidelines/llm.ts`: **Gemini free tier** over plain REST (`fetch`, no SDK). Temperature 0. Every reply is cached in `data/guidelines/llm-replies/<hash>.txt` (hash of model + prompt), so re-runs cost no quota and results are reproducible. On a per-minute 429 it waits and retries; when the daily free quota runs out it stops with a message, and the next run continues from the cache. `npm run guidelines` loads `.env.local` via Node's `--env-file-if-exists`.
 - `scripts/guidelines.ts`: `npm run guidelines -- extract` (PDF text through pdfjs, cached in `text/`; writes `extracted/<id>.<method>.json`) and `npm run guidelines -- eval` (validates the gold files, then writes `results/summary.md` and `per-scheme.csv`). Methods: `regex`, `llm_free`, `llm_fixed`, and `llm_fixed_unchecked` (the same LLM reply before the checks, to measure what the grounding check adds). Scanned PDFs are skipped with a message.
-- `data/guidelines/README.md`: **the student's guide**: file naming, `sources.csv`, the gold JSON format, the field table and 6 labelling conventions. `gold/_example.json` is an example built on invented text; files starting with `_` are not scored.
-- Tested end to end on a generated PDF (regex scored 100% on the invented example). Not run on real guidelines yet, because there are no PDFs yet.
+- `data/guidelines/README.md`: the gold-writing guide: file naming, `sources.csv`, the gold JSON format, the field table and **14 labelling conventions** (7–14 added 2026-11-24), plus the "Who wrote the current gold files" disclosure. `gold/_example.json` is an example built on invented text; files starting with `_` are not scored.
+- **Data (2026-11-24):** 22 PDFs `data/guidelines/<id>.pdf` + `sources.csv` (URL, date, ministry, version notes); `text/` (page-text cache); `gold/<id>.json` (22 files, 128 items = 51 rules + 77 judgement; `annotator` and `annotation_note` fields); `extracted/` (regex for all 22; LLM methods for cgtmse only); `llm-replies/` (Gemini reply cache); `results/` (eval output; LLM rows cover 1 scheme only so far).
+- **How the gold was written:** from `text/<id>.json` only, never opening `extracted/`; each quote checked with `findQuote` (pages filled in). Gold for a new PDF should follow the same process and conventions 1–14.
+- Regex baseline on the 22 real PDFs (before any tuning): rule P 36.5%, R 37.3%.
 - Limits: rules are a flat AND list (an OR between entity types is handled by `IN`; other ORs become `needs_human_judgement`). Criteria about the applicant's age, education or project cost aren't profile fields, so they become `needs_human_judgement`. Possible extension: add fields to `Organization` and `PROFILE_FIELDS` if many schemes need them.
 
 ### Conventions decided
@@ -63,6 +73,8 @@ What Claude can do without waiting: Module B session 2 parts that don't need rea
 - `tsconfig.json` has `allowImportingTsExtensions`. Files in `src/lib/docs/` import each other with a `.ts` extension so `node --test` can run them directly. Pages import them with the `@/lib/docs/...` alias and no extension.
 - Every check states its limit: it shows a number is well-formed and consistent, **never** that it was actually issued.
 - Synthetic data is always labelled ("SAMPLE DOCUMENT" header, `synthetic_demo` text source, Synthetic demo badge).
+- **Free tools only** (student's rule, 2026-11-24). Module B uses the Gemini free tier; never enable billing or add paid services.
+- **Gold rules are written by Claude**, not the student (student's decision, 2026-11-24): blind to method output, quotes verified, disclosed in each file and in the report.
 - Before committing: run `npm run build`, `npm test`, and `npx eslint` on the changed files. The lint errors in older files (`any` types, and 2 in `AppContext.tsx` at the setState-in-effect and `Date.now()` lines) were there before Phase 2.
 
 ### Known limits and open issues (module A)
@@ -71,12 +83,11 @@ What Claude can do without waiting: Module B session 2 parts that don't need rea
 - The 12A/80G URN structure (PAN + section letter + year + serial) is based on the format as commonly described; check it against one public sample order if one can be found.
 
 ### Next steps, in order
-1. ~~Student browser test~~ (done), ~~commit session 1~~ (done), ~~Module A session 2: evaluation~~ (done 2026-11-23; commit it).
+1. ~~Student browser test~~ (done), ~~commit session 1~~ (done), ~~Module A session 2: evaluation~~ (done 2026-11-23, committed).
 2. Optional: a "Re-check all" button; deskew before OCR; feed document status into the eligibility trace.
 3. **Module B**
-   - **Decision needed:** which LLM provider and model to use. Then implement `callLlm` in `src/lib/guidelines/llm.ts` (API key in `.env.local`).
-   - **Student (critical path):** download 20–30 PDFs into `data/guidelines/` with `sources.csv`, and write the gold rules by hand following `data/guidelines/README.md`. Run `npm run guidelines -- eval` to validate the gold files.
-   - **Module B, session 2:** run extract and eval on the real PDFs and tune the section finder and regex baseline (not the gold). Then build the **review screen** (source sentence beside the rule; approve, edit or reject → catalog) and show the source sentence on `src/app/schemes/`.
+   - ~~Decision: LLM provider~~ (done 2026-11-24: Gemini free tier). ~~PDFs~~ (22, done). ~~Gold rules~~ (22, written by Claude, done).
+   - **Module B, session 2 (next):** run the full extract and eval on the real PDFs and tune the section finder and regex baseline (not the gold). Then build the **review screen** (source sentence beside the rule; approve, edit or reject → catalog) and show the source sentence on `src/app/schemes/`.
 4. Module C (CSR matching) only if time allows. First confirm the dataset columns (section 6).
 5. Rewrite `README.md` for Phase 2 once modules A and B are done; it still describes Phase 1.
 

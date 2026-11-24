@@ -1,0 +1,18 @@
+{
+  "scheme": "zed",
+  "source": "zed.pdf",
+  "method": "regex",
+  "sectionFound": true,
+  "rules": [
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro",
+        "Small",
+        "Medium"
+      ],
+      "quote": "MSME KAWACH ELEMENTS 24 BEE Bureau of Energy Efciency BIS Bureau of Indian Standards DICs District Industries Centres IA Implementing Agency ISO International Standard Organisation KAWACH Knowledge Acquisition through WASH for an Accelerated COVID 19 Handling MoMSME Ministry of Micro, Small and Medium Enterprise MSME Micro, Small and Medium Enterprise MSME-DIs MSME-Development Institutes NMIU National Monitoring and Implementing Unit NPC National Productivity Council PMAC Project Monitoring and Advisory Committee PMU Project Monitoring Unit QCI Quality Council of India WASH Workplace Assessment for Safety & Hygiene ZED Zero Defect Zero Effect"
+    }
+  ]
+}

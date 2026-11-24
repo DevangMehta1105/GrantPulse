@@ -1,0 +1,80 @@
+{
+  "scheme": "birac-big",
+  "source": "birac-big.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "annotation_note": "'Company' is mapped to Private Limited (the only company form in the profile besides Section 8).",
+  "rules": [
+    {
+      "field": "entityType",
+      "operator": "IN",
+      "value": [
+        "Private Limited",
+        "LLP"
+      ],
+      "quote": "The Company/LLP should be registered under the Indian Companies Act, 1956/2013",
+      "page": 4
+    },
+    {
+      "field": "yearsOfOperation",
+      "operator": "LTE",
+      "value": 5,
+      "quote": "The incorporation date of the Company/LLP should not be earlier than 5 years from the date of launch of a particular BIG call.",
+      "page": 4
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "minimum 51% of the capital is beneficially owned by resident Indian citizen(s)",
+      "page": 4,
+      "description": "Ownership by resident Indians is not a profile field"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Company/LLP’s application should be represented by a Project Leader",
+      "page": 4,
+      "description": "Project leader is not a profile field"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The Company/LLP must have its own in-house R&D facility that is functional and adequate to execute the project.",
+      "page": 4,
+      "description": "Facility adequacy is judged by the BIG Partner"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "If an applicant company, in which any promoter holding more than or equal to 20% of the shares, is a co-promoter of another ineligible company",
+      "page": 4,
+      "description": "Promoter history is not in the profile"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Companies that are in default of loan repayment to BIRAC, as well as their promoters, shall be deemed ineligible to apply under the scheme.",
+      "page": 4,
+      "description": "Default history is not in the profile"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The Project Leader must have completed basic undergraduate training in any discipline.",
+      "page": 5,
+      "description": "Education of the project leader"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Project Leader must be a shareholder in the applicant company.",
+      "page": 5,
+      "description": "Shareholding of the project leader"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The proposed objectives and deliverables should not have received funding support from any other agency",
+      "page": 5,
+      "description": "Other funding is not in the profile"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "BIG support can be provided only once to any startup.",
+      "page": 5,
+      "description": "Previous BIG support is not in the profile"
+    }
+  ]
+}

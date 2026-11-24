@@ -1,0 +1,7 @@
+{
+  "scheme": "minority-research",
+  "source": "minority-research.pdf",
+  "method": "regex",
+  "sectionFound": true,
+  "rules": []
+}

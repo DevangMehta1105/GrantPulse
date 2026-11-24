@@ -1,0 +1,58 @@
+{
+  "scheme": "sisfs",
+  "source": "sisfs.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "annotation_note": "Two applicant categories: startups (labelled) and incubators (one judgement item). Preferences (point 4) are skipped.",
+  "rules": [
+    {
+      "field": "yearsOfOperation",
+      "operator": "LTE",
+      "value": 2,
+      "quote": "A startup, recognized by DPIIT, incorporated not more than 2 years ago at the time of application",
+      "page": 2
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "A startup, recognized by DPIIT, incorporated not more than 2 years ago",
+      "page": 2,
+      "description": "DPIIT startup recognition is not a profile field"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Startup must have a business idea to develop a product or a service with market fit, viable commercialization, and scope of scaling",
+      "page": 2,
+      "description": "Market fit and viability are judgement calls"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Startup should be using technology in its core product or service",
+      "page": 2,
+      "description": "Use of technology is a judgement call"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Startup should not have received more than Rs 10 lakh of monetary support under any other Central or State Government scheme.",
+      "page": 2,
+      "description": "Other government support is not in the profile"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Shareholding by Indian promoters in the startup should be at least 51% at the time of application",
+      "page": 2,
+      "description": "Promoter shareholding is not in the profile"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Any startup will not receive seed support more than once each",
+      "page": 2,
+      "description": "Previous seed support is not in the profile"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Incubator must be a legal entity",
+      "page": 3,
+      "description": "Separate applicant category (incubators: legal form, 2+ years operational, seats, CEO, startups under incubation); the category labelled is startups"
+    }
+  ]
+}

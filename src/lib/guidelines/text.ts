@@ -55,7 +55,9 @@ export function screenRules(raw: unknown[], pages: string[], opts: { schema: boo
   return { accepted, rejected, judgementCount: accepted.filter(isJudgement).length };
 }
 
-const HEADINGS = /^\s*(?:\d+(?:\.\d+)*\.?|[ivx]+[.)]|[a-z][.)]|\(\w+\))?\s*(eligibility(?: criteria| conditions| norms)?|who (?:can|is eligible to) apply|eligible (?:entities|beneficiaries|applicants|organi[sz]ations|institutions)|documents? required|required documents|(?:conditions|criteria) for (?:eligibility|assistance|selection)|qualifying criteria|target beneficiaries)\b/i;
+// An optional bullet may precede a heading: •, ●, ▪, ■, ➢, ✓, ·, *, - or a private-use font
+// symbol (PDFs often draw bullets as U+F0B7 and similar).
+const HEADINGS = /^\s*(?:[•●▪■➢✓✔·*--]\s*)?(?:\d+(?:\.\d+)*\.?|[ivx]+[.)]|[a-z][.)]|\(\w+\))?\s*(eligibility(?: criteria| conditions| norms)?|who (?:can|is eligible to) apply|eligible (?:entities|beneficiaries|applicants|organi[sz]ations|institutions)|documents? required|required documents|(?:conditions|criteria) for (?:eligibility|assistance|selection)|qualifying criteria|target beneficiaries)\b/i;
 const ANY_HEADING = /^\s*(?:\d+(?:\.\d+)*\.?|[ivx]+[.)]|[A-Z][.)])\s+[A-Z][A-Za-z ,&/()-]{2,60}:?\s*$|^\s*[A-Z][A-Z ,&/()-]{4,60}:?\s*$/;
 
 /**

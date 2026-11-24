@@ -1,0 +1,26 @@
+{
+  "scheme": "zed",
+  "source": "zed.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "rules": [
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro",
+        "Small",
+        "Medium"
+      ],
+      "quote": "All MSMEs registered with the UDYAM registration portal",
+      "page": 11
+    },
+    {
+      "field": "complianceFlags.hasUdyam",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "All MSMEs registered with the UDYAM registration portal (of the MoMSME) will be eligible",
+      "page": 11
+    }
+  ]
+}

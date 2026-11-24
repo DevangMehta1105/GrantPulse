@@ -1,0 +1,21 @@
+{
+  "scheme": "minority-research",
+  "source": "minority-research.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "annotation_note": "No criterion maps onto a profile field; a hard case for over-extraction.",
+  "rules": [
+    {
+      "needs_human_judgement": true,
+      "quote": "The following categories of Research Organizations are eligible for professional charges under the scheme",
+      "page": 6,
+      "description": "Eligible types (research organisations, registered societies, universities, autonomous bodies, market research agencies) do not map onto the entityType list"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Reputed Media agencies empanelled with DAVP and National Film Development Corporation (NFDC) would be eligible",
+      "page": 7,
+      "description": "Separate applicant category (media agencies)"
+    }
+  ]
+}

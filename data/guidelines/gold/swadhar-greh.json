@@ -1,0 +1,67 @@
+{
+  "scheme": "swadhar-greh",
+  "source": "swadhar-greh.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "annotation_note": "The PDF text layer is OCR of a scanned letter, so quotes copy its OCR spelling. Item (d) of the criteria falls on a page break and could not be read.",
+  "rules": [
+    {
+      "field": "entityType",
+      "operator": "IN",
+      "value": [
+        "Trust",
+        "Society"
+      ],
+      "quote": "Public Trusts registered under any law for the time being in force",
+      "page": 5
+    },
+    {
+      "field": "sector",
+      "operator": "IN",
+      "value": [
+        "women's welfare",
+        "social welfare",
+        "women's education"
+      ],
+      "quote": "in the fields of women's welfare/social welfare/ women's education",
+      "page": 5
+    },
+    {
+      "field": "yearsOfOperation",
+      "operator": "GTE",
+      "value": 2,
+      "quote": "for a minimum period of two years prior to the request for grant-in-aid under the scheme",
+      "page": 5
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "It should be either recognized by the State/ UT Administration under existing",
+      "page": 5,
+      "description": "OR: State recognition, or 3 years of work reported satisfactory by the State"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "It should have facilities, resources, personnel and experience to undertake the management of such a project,",
+      "page": 5,
+      "description": "Capacity is judged by the State"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "It should run the Swadhar Greh on a no - profit basis.",
+      "page": 5,
+      "description": "Not-for-profit operation of the home"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "should have facilities like computers",
+      "page": 5,
+      "description": "Facilities at the home"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "State Government agencies including Women Development Corporations",
+      "page": 5,
+      "description": "Separate applicant categories (government bodies, municipal bodies, PRIs, co-operatives); the category labelled is NGOs and public trusts (para i (g) and (h))"
+    }
+  ]
+}

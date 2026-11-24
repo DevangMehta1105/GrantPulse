@@ -1,0 +1,34 @@
+{
+  "scheme": "msme-scip",
+  "source": "msme-scip.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "annotation_note": "Two applicant categories: MSMEs (reimbursement, labelled) and TTFCs (empanelment, one judgement item).",
+  "rules": [
+    {
+      "field": "complianceFlags.hasUdyam",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "Prospective applicants/entities/units seeking reimbursement must possess a valid Udyam Registration.",
+      "page": 11
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "It is mandatory for applicants to furnish a self-declaration confirming non-receipt of funding from either Central or State Government sources for the same IP access.",
+      "page": 11,
+      "description": "Other funding is not in the profile"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "In the case of a partnership firm, the applicant has to provide proof of ownership of at least 51% shareholding in the enterprise.",
+      "page": 11,
+      "description": "Shareholding is not in the profile"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The entity should have successfully managed a minimum of two (2) licensing transactions (national/ international) in the past three years.",
+      "page": 9,
+      "description": "Separate applicant category (Technology Transfer Facilitation Centres); the main category labelled is MSMEs seeking reimbursement"
+    }
+  ]
+}

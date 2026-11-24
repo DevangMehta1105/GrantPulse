@@ -1,0 +1,75 @@
+{
+  "scheme": "pmfme",
+  "source": "pmfme.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "annotation_note": "Several applicant categories; the general one (individual micro enterprises, section 4.2) is labelled. ODOP is a preference, not a rule.",
+  "rules": [
+    {
+      "field": "udyamTier",
+      "operator": "EQUALS",
+      "value": "Micro",
+      "quote": "Existing micro food processing units in operations",
+      "page": 7
+    },
+    {
+      "field": "sector",
+      "operator": "CONTAINS",
+      "value": "food processing",
+      "quote": "Existing micro food processing units in operations",
+      "page": 7
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Existing units should be those identified in the SLUP for ODOP products or by the Resource Person on physical verification.",
+      "page": 7,
+      "description": "Identification in the state plan / physical verification"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The enterprise should be unincorporated and should employ less than 10 workers",
+      "page": 7,
+      "description": "Number of workers is not a profile field (legal form is covered by the entityType rule)"
+    },
+    {
+      "field": "entityType",
+      "operator": "IN",
+      "value": [
+        "Proprietorship",
+        "Partnership"
+      ],
+      "quote": "Ownership status of enterprise could be proprietary / partnership firm",
+      "page": 7
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The applicant should have ownership right of the enterprise",
+      "page": 7,
+      "description": "Ownership is checked by documents"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The applicant should be above 18 years of age and should possess at least VIII standard pass educational qualification",
+      "page": 7,
+      "description": "Applicant age and education"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Only one person from one family would be eligible for obtaining financial assistance.",
+      "page": 7,
+      "description": "Family members are not in the profile"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Willingness to formalize and contribute10% of project cost and obtain Bank loan",
+      "page": 7,
+      "description": "Willingness and own contribution"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Eligibility Criteria for Co-operatives/FPOs",
+      "page": 9,
+      "description": "Separate applicant categories (co-operatives/FPOs, SHGs, branding proposals, institutions); the category labelled is individual micro enterprises"
+    }
+  ]
+}

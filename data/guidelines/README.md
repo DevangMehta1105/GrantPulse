@@ -49,6 +49,26 @@ For each PDF, create `gold/<scheme_id>.json` **by hand, from reading the PDF**. 
 5. `quote`: copy the sentence from the PDF exactly (at least 4 words). `page` is optional.
 6. If a scheme has different criteria for different categories (e.g. general vs special category), label the **general** category and add a `needs_human_judgement` item for the rest.
 
+Added while writing the current gold files (2026-11-24); apply them to any new file too:
+
+7. **Status vs document.** "Must be an MSME / MSE / micro enterprise" → `udyamTier` with the tiers named. "Must hold a Udyam registration" → `complianceFlags.hasUdyam`. A sentence that says both gives both rules.
+8. **One value → `EQUALS`, several values → `IN`** (the scores compare the operator too).
+9. **OR across two fields** ("SC/ST and/or women") → `needs_human_judgement`, because rules are a flat AND list.
+10. **Document lists** are not criteria, unless the document is a registration the profile tracks (PAN, GST, Udyam, 12A, 80G, NGO Darpan, FCRA, CSR-1). Generic identity, age or caste proofs are skipped.
+11. **Legal-form words:** "registered VO/NGO" → `Trust`, `Society`, `Section 8`; "company" → `Private Limited` (plus `Section 8` only if named); "individual" → `Proprietorship`; production co-operative society → `Society`. Several eligible forms listed as separate items become one `entityType IN` rule.
+12. **Years:** "registered / incorporated / in existence / track record of N years" → `yearsOfOperation GTE N`; "incorporated not more than N years ago" → `LTE N`.
+13. **Sector values** copy the PDF wording in lower case (e.g. `["manufacturing", "service"]`).
+14. Skip **preferences** ("preferably", "priority to", "kept in view while selecting") and **post-sanction obligations** (keep working 5 years, display a sign-board).
+
+### Who wrote the current gold files
+
+The 22 files in `gold/` were written by **Claude Opus 5.5 (an AI model), not by a person**, at the student's request. Each file says so in its `annotator` field, and `annotation_note` records the scheme-specific decisions. To limit bias:
+- they were written **blind**, from the PDF text only, before and without looking at any method's output in `extracted/`;
+- the annotator is a different model family from the one being evaluated (Gemini);
+- every quote was checked word for word against the PDF with the pipeline's own grounding check (`findQuote`).
+
+**Report this as a limitation.** Recommended: the student checks a sample (e.g. 5 schemes) against the PDFs and reports how many items they agree with.
+
 Check your files with `npm run guidelines -- eval`. It reports any file it can't read.
 
 ## 3. Run the pipeline

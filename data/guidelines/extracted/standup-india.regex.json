@@ -1,0 +1,34 @@
+{
+  "scheme": "standup-india",
+  "source": "standup-india.pdf",
+  "method": "regex",
+  "sectionFound": true,
+  "rules": [
+    {
+      "field": "complianceFlags.isWomanLed",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": " SC/ST and/or women entrepreneurs, above 18 years of age  Loans under the scheme are available for only green field projects."
+    },
+    {
+      "field": "complianceFlags.isScStLed",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": " SC/ST and/or women entrepreneurs, above 18 years of age  Loans under the scheme are available for only green field projects."
+    },
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Small"
+      ],
+      "quote": "Apart from linking prospective borrowers to banks for loans, the online portal https://www.standupmitra.in/ developed by Small Industries Development Bank of India (SIDBI) for Stand-Up India Scheme is also providing guidance to prospective entrepreneurs in their endeavour to set up business enterprises, starting from training to filling up loan applications, as per bank requirements."
+    },
+    {
+      "field": "yearsOfOperation",
+      "operator": "GTE",
+      "value": 6,
+      "quote": "Achievements  More than 1 lakh women promoters have benefitted from this Scheme during its six years of operation."
+    }
+  ]
+}

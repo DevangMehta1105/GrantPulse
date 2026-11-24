@@ -1,0 +1,46 @@
+{
+  "scheme": "nssh",
+  "source": "nssh.pdf",
+  "method": "regex",
+  "sectionFound": false,
+  "rules": [
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro",
+        "Small",
+        "Medium"
+      ],
+      "quote": "No. K-02/4/2021-SME Government of India Ministry of Micro, Small and Medium Enterprises (SME Section) 1.11.•••• Udyog Bhawan, New Delhi."
+    },
+    {
+      "field": "complianceFlags.isScStLed",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "Continuation of National Scheduled Caste and Scheduled Tribe Hub during 15th Financial Cycle i.e. from 2021-22 to 2025-26 — Regarding The undersigned is directed to state that the Standing Finance Committee (SFC) in its meeting held on 11.10.2021 has approved the proposal for continuation of National Scheduled Caste and Scheduled Tribe Hub (NSSH) during 15th Financial Cycle i.e. from 2021-22 to 202526 with an outlay of Rs. 438 crore."
+    },
+    {
+      "field": "complianceFlags.hasGstin",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "The assistance under this scheme will be limited to 80% or Rs. 1,00,000 (excluding GST and all other applicable taxes), whichever is less, on processing fees paid to/ charged by the bank, only after availing such business loans in a financial year."
+    },
+    {
+      "field": "complianceFlags.hasUdyam",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "15 List of documents to be uploaded/submitted with the application form Reimbursement of Bank Loan Processing Fee Self-certified copy of Udyam Registration (UR) & GST (if applicable Self-certified copy of PAN Card case of proprietorship, PAN card of SC/ST proprietor ought to be submitted Copy of Caste Certificate of proprietor/ all partners/ directors Details of shareholding in case of partnership / Pvt."
+    },
+    {
+      "field": "entityType",
+      "operator": "IN",
+      "value": [
+        "Private Limited",
+        "LLP",
+        "Partnership"
+      ],
+      "quote": "Copy of Partnership Deed for Partnership Firm / Memorandum and Article of Association in case of LLP/Private Limited Company are required Bank attested (signature with stamp) debit statement with Bank Loan Processing Fee charges mentioning Loan number and applicant MSE's name/valid payment receipt/ original receipt of bank loan processing fee paid by the applicant/ system generated GST Invoice, etc. Business loan availment certificate/ disbursement certificate/bank statement substantiating the fact that business loans have been availed Bank attested (signature with stamp) copy of loan sanction letter Cancelled Cheque of the current account of the enterprise from which Bank loan processing charges have been debited Proof of transferred amount as reimbursement by NSSHO/ NSIC through PFMS under the scheme, where any such assistance is availed earlier within the same financial year"
+    }
+  ]
+}

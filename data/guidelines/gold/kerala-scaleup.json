@@ -1,0 +1,42 @@
+{
+  "scheme": "kerala-scaleup",
+  "source": "kerala-scaleup.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "annotation_note": "The G.O. is a Kerala scheme, but the eligibility text never states a location requirement, so no state rule.",
+  "rules": [
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro",
+        "Small",
+        "Medium"
+      ],
+      "quote": "This scheme aims to give financial assistance for existing MSME units which are micro or small or medium category.",
+      "page": 3
+    },
+    {
+      "field": "sector",
+      "operator": "IN",
+      "value": [
+        "manufacturing",
+        "service"
+      ],
+      "quote": "Any units engaged in manufacturing or service",
+      "page": 3
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Expansion period should start from one year after the date of commencement of production.",
+      "page": 3,
+      "description": "Timing of the expansion is not a profile field"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Units expansion period starting from 01-01-2021 is eligible for applying this scheme.",
+      "page": 4,
+      "description": "Expansion start date is not a profile field"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "scheme": "msme-innovative",
+  "source": "msme-innovative.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "annotation_note": "Profitability in 1 of the last 3 years is a preference ('preferably'), so it is skipped.",
+  "rules": [
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro",
+        "Small",
+        "Medium"
+      ],
+      "quote": "The beneficiary unit(s) must typically be a registered micro, small or medium enterprises",
+      "page": 11
+    },
+    {
+      "field": "complianceFlags.hasUdyam",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "should have a valid UAM or Udyam Registration",
+      "page": 11
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The designer that a unit employs in this scheme should be qualified Industrial designers",
+      "page": 11,
+      "description": "Qualification of the designer"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Eligibility Criteria: Registration as Host Institute (HI)",
+      "page": 5,
+      "description": "Separate applicant categories (Host Institutes for incubation, IP Facilitation Centres); the category labelled is MSME beneficiaries (design and IPR components)"
+    }
+  ]
+}

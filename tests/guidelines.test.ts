@@ -73,6 +73,18 @@ test("findEligibilitySections keeps the eligibility section and drops the rest",
   assert.doesNotMatch(s.text, /Funding Pattern|rural areas/);
 });
 
+test("findEligibilitySections accepts a bullet before the heading (real CGTMSE summary layout)", () => {
+  const text = [
+    " Scheme Benefits:", " Collateral-free loans up to Rs. 2 crore.",
+    " Eligibility:", " MSME must be recognized as per MSME ACT 2006.",
+    "Documents Required", " Identity proof"
+  ].join("\n");
+  const s = findEligibilitySections(text);
+  assert.match(s.text, /MSME ACT 2006/);
+  assert.doesNotMatch(s.text, /Collateral-free/);
+  assert.match(findEligibilitySections("• Who can apply\nTrusts and societies.").text, /Trusts and societies/);
+});
+
 test("regex baseline finds the simple rules", () => {
   const keys = extractRulesRegex(TEXT).map(ruleKey);
   for (const k of ["turnoverInr|LTE|50000000", "yearsOfOperation|GTE|3", "complianceFlags.has12A|EQUALS|true", "complianceFlags.has80G|EQUALS|true"]) {

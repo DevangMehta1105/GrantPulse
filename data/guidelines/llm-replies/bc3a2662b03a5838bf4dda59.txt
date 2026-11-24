@@ -1,0 +1,26 @@
+[
+  {
+    "field": "applicant_type",
+    "operator": "in",
+    "value": ["existing entrepreneurs", "aspiring entrepreneurs"],
+    "quote": "The scheme is open to both existing and aspiring entrepreneurs"
+  },
+  {
+    "field": "business_assessment",
+    "operator": "equals",
+    "value": "viable and profitable, with a good track record",
+    "quote": "Assesment by Member Lending Institution (MLI) as viable and profitable, with a good track record."
+  },
+  {
+    "field": "is_defaulter",
+    "operator": "equals",
+    "value": false,
+    "quote": "Borrower must not be defaulter."
+  },
+  {
+    "field": "msme_recognition",
+    "operator": "equals",
+    "value": "recognized as per MSME ACT 2006",
+    "quote": "MSME must be recognized as per MSME ACT 2006."
+  }
+]

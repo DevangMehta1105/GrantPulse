@@ -1,0 +1,28 @@
+{
+  "scheme": "pmegp",
+  "source": "pmegp.pdf",
+  "method": "regex",
+  "sectionFound": true,
+  "rules": [
+    {
+      "field": "complianceFlags.isGreenfield",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "(iv) Assistance under the Scheme is available only for new projects sanctioned specifically under the PMEGP."
+    },
+    {
+      "field": "complianceFlags.isScStLed",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "CN!ificate from the cornpetent autll 'Iity required for reserve category i.e. for SC / ST / OI3C / Ex-serviceman / Hill area / -lllbal area / Minorityl P.H."
+    },
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro"
+      ],
+      "quote": "PMEGP) Negative List of Activities The following list of activities will not be permitted under PMEGP for setting up of micro enterprises / projects / units."
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "scheme": "kerala-scaleup",
+  "source": "kerala-scaleup.pdf",
+  "method": "regex",
+  "sectionFound": true,
+  "rules": []
+}

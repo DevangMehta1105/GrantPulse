@@ -1,0 +1,39 @@
+{
+  "scheme": "nssh",
+  "source": "nssh.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "annotation_note": "The 51% partnership / private-company definitions are what isScStLed means, so they are not separate rules. GST is 'if applicable', so no GST rule.",
+  "rules": [
+    {
+      "field": "complianceFlags.isScStLed",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "In case of proprietary MSE, the proprietor shall be SC/ST",
+      "page": 2
+    },
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro",
+        "Small"
+      ],
+      "quote": "Interventions to enhance competitiveness of SC-ST MSEs",
+      "page": 6
+    },
+    {
+      "field": "complianceFlags.hasUdyam",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "Self-certified copy of Udyam Registration (UR)",
+      "page": 9
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Clubbing these components with any other scheme is not permitted.",
+      "page": 8,
+      "description": "Use of other schemes is not in the profile"
+    }
+  ]
+}

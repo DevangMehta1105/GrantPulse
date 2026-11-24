@@ -1,0 +1,55 @@
+{
+  "scheme": "kerala-export",
+  "source": "kerala-export.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "rules": [
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro",
+        "Small",
+        "Medium"
+      ],
+      "quote": "All micro, small and medium enterprises engaged in manufacturing/service activities",
+      "page": 2
+    },
+    {
+      "field": "sector",
+      "operator": "IN",
+      "value": [
+        "manufacturing",
+        "service"
+      ],
+      "quote": "engaged in manufacturing/service activities, set up in the State of Kerala",
+      "page": 2
+    },
+    {
+      "field": "state",
+      "operator": "EQUALS",
+      "value": "Kerala",
+      "quote": "set up in the State of Kerala and started exporting after 01/04/2022",
+      "page": 2
+    },
+    {
+      "field": "complianceFlags.hasUdyam",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "which filed Udyam registration, shall be eligible for assistance under the scheme",
+      "page": 2
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "started exporting after 01/04/2022",
+      "page": 2,
+      "description": "Export start date is not a profile field"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The unit shall not have availed any grant assistance earlier under any scheme of Government of India or Government of Kerala",
+      "page": 5,
+      "description": "Previous grants for the same purpose are not in the profile"
+    }
+  ]
+}

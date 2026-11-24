@@ -1,0 +1,17 @@
+{
+  "scheme": "birac-big",
+  "source": "birac-big.pdf",
+  "method": "regex",
+  "sectionFound": true,
+  "rules": [
+    {
+      "field": "entityType",
+      "operator": "IN",
+      "value": [
+        "Private Limited",
+        "LLP"
+      ],
+      "quote": "Who can apply? (Eligibility criteria) 6.1 The Company/LLP should be registered under the Indian Companies Act, 1956/2013 6.1.1 The incorporation date of the Company/LLP should not be earlier than 5 years from the date of launch of a particular BIG call."
+    }
+  ]
+}

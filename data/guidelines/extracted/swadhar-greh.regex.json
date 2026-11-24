@@ -1,0 +1,26 @@
+{
+  "scheme": "swadhar-greh",
+  "source": "swadhar-greh.pdf",
+  "method": "regex",
+  "sectionFound": false,
+  "rules": [
+    {
+      "field": "complianceFlags.isWomanLed",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "Cf.> I'( Government of India ~tzet~ fclCf.ll*l JOi5llclll Mii:istry of Women and Child Development 1\" Floor, Jeevan Tara Building, Sansad Marg, New Delhi Dated :"
+    },
+    {
+      "field": "yearsOfOperation",
+      "operator": "GTE",
+      "value": 3,
+      "quote": "Superintendent Preferably Post Graduate with 2-3 years supervisory experience in running of such Homes."
+    },
+    {
+      "field": "complianceFlags.isGreenfield",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "a) The Srate Goverr:ments will asses the number of new projects required in the State and cor:imunicate to the Joint Secretary in charge of the Scheme in the '.llinistry of Womei:."
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "scheme": "pm-vikas",
+  "source": "pm-vikas.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "annotation_note": "The applicant labelled is the Project Implementing Agency. Beneficiary criteria (para 3.1) are about individual trainees, not the applicant organisation.",
+  "rules": [
+    {
+      "field": "yearsOfOperation",
+      "operator": "GTE",
+      "value": 3,
+      "quote": "Should have been incorporated for at least three (3) years.",
+      "page": 16
+    },
+    {
+      "field": "complianceFlags.hasNgoDarpan",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "Should be registered on the NITI Aayog’s NGO Darpan Portal.",
+      "page": 16
+    },
+    {
+      "field": "sector",
+      "operator": "IN",
+      "value": [
+        "skilling",
+        "training",
+        "education support",
+        "entrepreneurship development"
+      ],
+      "quote": "Should have experience in conducting skilling/ training/ education support/ entrepreneurship development programs",
+      "page": 16
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Should not have been blacklisted by MoMA or any other central / state government department/ Ministry",
+      "page": 17,
+      "description": "Blacklisting history"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Applicants shall be expected to have a good placement/ education track record in past.",
+      "page": 17,
+      "description": "Track record is a judgement call"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Project Implementing Agencies (PIAs) to consist of",
+      "page": 16,
+      "description": "Allowed PIA types (minority community institutions, industry, government institutions) do not map onto the entityType list"
+    }
+  ]
+}

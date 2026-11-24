@@ -1,0 +1,38 @@
+{
+  "scheme": "msme-innovative",
+  "source": "msme-innovative.pdf",
+  "method": "regex",
+  "sectionFound": true,
+  "rules": [
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro",
+        "Small",
+        "Medium"
+      ],
+      "quote": "Eligibility Criteria The beneficiary unit(s) must typically be a registered micro, small or medium enterprises as per the definition in MSMED and should have a valid UAM or Udyam Registration."
+    },
+    {
+      "field": "complianceFlags.hasUdyam",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "Eligibility Criteria The beneficiary unit(s) must typically be a registered micro, small or medium enterprises as per the definition in MSMED and should have a valid UAM or Udyam Registration."
+    },
+    {
+      "field": "yearsOfOperation",
+      "operator": "GTE",
+      "value": 2,
+      "quote": "• The agency should in operation for at least 02 years on the date of application."
+    },
+    {
+      "field": "entityType",
+      "operator": "IN",
+      "value": [
+        "Partnership"
+      ],
+      "quote": "In case of partnership firm, applicant has to provide proof of ownership of at least 51% shareholding in the enterprise."
+    }
+  ]
+}

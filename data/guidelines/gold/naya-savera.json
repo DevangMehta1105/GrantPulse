@@ -1,0 +1,84 @@
+{
+  "scheme": "naya-savera",
+  "source": "naya-savera.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "annotation_note": "Government institutes and private universities are additional eligible groups. 'Companies' is mapped to Private Limited. Student eligibility (para 7) is about beneficiaries, not the applicant organisation.",
+  "rules": [
+    {
+      "field": "entityType",
+      "operator": "IN",
+      "value": [
+        "Trust",
+        "Private Limited",
+        "Partnership",
+        "Society"
+      ],
+      "quote": "Trusts, Companies, Partnership Firms, or Societies registered under Societies Registration Act, 1860",
+      "page": 3
+    },
+    {
+      "field": "sector",
+      "operator": "CONTAINS",
+      "value": "professional coaching",
+      "quote": "Societies registered under Societies Registration Act, 1860 and engaged in professional coaching",
+      "page": 3
+    },
+    {
+      "field": "yearsOfOperation",
+      "operator": "GTE",
+      "value": 3,
+      "quote": "The registration for at least three years will be required in respect of the organizations/implementing agency",
+      "page": 3
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "having a minimum enrolment of 100 students",
+      "page": 3,
+      "description": "Enrolment numbers are not a profile field"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The institutes should have the required number of qualified faculty members",
+      "page": 4,
+      "description": "Faculty"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The institutes should have necessary infrastructure such as premises, library, requisite equipment",
+      "page": 4,
+      "description": "Infrastructure"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Coaching institutes should have a minimum success rate of 15% in the coaching courses applied for.",
+      "page": 4,
+      "description": "Success rate"
+    },
+    {
+      "field": "complianceFlags.hasNgoDarpan",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "The Implementing Agencies must have been registered on NITI Aayog Portal",
+      "page": 4
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The institution/organization should not have been declared bankrupt at any point of time.",
+      "page": 4,
+      "description": "Insolvency history"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The institutions/organization should have not been blacklisted by any department or body of the government",
+      "page": 4,
+      "description": "Blacklisting history"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The institution should have residential facility with separate hostels for boys and girls",
+      "page": 15,
+      "description": "Separate empanelment criteria for the new residential coaching components"
+    }
+  ]
+}

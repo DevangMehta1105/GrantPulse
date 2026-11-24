@@ -1,0 +1,31 @@
+{
+  "scheme": "cgtmse",
+  "source": "cgtmse.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "rules": [
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro",
+        "Small",
+        "Medium"
+      ],
+      "quote": "MSME must be recognized as per MSME ACT 2006.",
+      "page": 1
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Assesment by Member Lending Institution (MLI) as viable and profitable, with a good track record.",
+      "page": 1,
+      "description": "Viability and track record are judged by the lending institution"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Borrower must not be defaulter.",
+      "page": 1,
+      "description": "Credit history is not in the profile"
+    }
+  ]
+}

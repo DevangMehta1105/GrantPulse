@@ -1,0 +1,52 @@
+{
+  "scheme": "mse-cdp",
+  "source": "mse-cdp.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "annotation_note": "The applicant labelled is the SPV for a Common Facility Centre.",
+  "rules": [
+    {
+      "field": "entityType",
+      "operator": "EQUALS",
+      "value": "Section 8",
+      "quote": "There shall be a SPV for the projects for CFC, which would be a Company registered under Section 8 of the Company Act",
+      "page": 10
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "For Sikkim, SPV can be a Society registered under the Societies Registration Act",
+      "page": 10,
+      "description": "State-specific exception to the legal form"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Minimum 10 MSEs/Startups/Green Field MSEs/FPOs for CFCs with project cost of below Rs 10 crore",
+      "page": 11,
+      "description": "Number of SPV members is not a profile field"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "10% of the project cost for CFCs with project cost less than Rs 10 crore",
+      "page": 11,
+      "description": "Members' own contribution"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "SPV or firms as mentioned in para (d) above, should not take any grant from other schemes",
+      "page": 9,
+      "description": "Other grants are not in the profile"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The Board of SPV should have member directors all of whom are in the industry related to the CFC.",
+      "page": 11,
+      "description": "Board composition"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "State / UT Governments through an appropriate State Government / UT Agency",
+      "page": 14,
+      "description": "Separate applicant category (infrastructure development projects by State Governments); the category labelled is the CFC SPV"
+    }
+  ]
+}

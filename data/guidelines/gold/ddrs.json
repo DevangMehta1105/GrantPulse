@@ -1,0 +1,58 @@
+{
+  "scheme": "ddrs",
+  "source": "ddrs.pdf",
+  "method": "gold",
+  "annotator": "Claude Opus 5.5 (AI), written blind from the PDF text only, without looking at any method's output; not hand-labelled by the student",
+  "annotation_note": "Para 3.4.1 lists society, trust and Section 8 company as separate items; combined into one entityType rule.",
+  "rules": [
+    {
+      "field": "entityType",
+      "operator": "IN",
+      "value": [
+        "Society",
+        "Trust",
+        "Section 8"
+      ],
+      "quote": "Organizations registered under the Societies Registration Act, 1860",
+      "page": 11
+    },
+    {
+      "field": "yearsOfOperation",
+      "operator": "GTE",
+      "value": 2,
+      "quote": "the registration should have been in force for at least 2 years at the time of applying for grant under this scheme.",
+      "page": 11
+    },
+    {
+      "field": "complianceFlags.hasNgoDarpan",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "must register themselves in the NITI Aayog portal (NGO-Darpan) portal and obtain Unique ID",
+      "page": 11
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Every organisation seeking Grant-in-Aid must be registered either under erstwhile Persons with Disabilities Act, 1995",
+      "page": 11,
+      "description": "Registration under the disability law is not a profile field"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "It should have a managing body with its powers, duties and responsibilities clearly defined",
+      "page": 11,
+      "description": "Governance documents"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "It should have resources, facilities and experience for undertaking the programme.",
+      "page": 11,
+      "description": "Capacity is a judgement call"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "It should not be run for profit to any individual or a body of individuals.",
+      "page": 12,
+      "description": "Not-for-profit status"
+    }
+  ]
+}

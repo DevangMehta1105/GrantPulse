@@ -1,0 +1,7 @@
+{
+  "scheme": "cgtmse",
+  "source": "cgtmse.pdf",
+  "method": "regex",
+  "sectionFound": true,
+  "rules": []
+}
