@@ -1,0 +1,60 @@
+{
+  "scheme": "msme-innovative",
+  "source": "msme-innovative.pdf",
+  "method": "llm_fixed_unchecked",
+  "sectionFound": true,
+  "rules": [
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro",
+        "Small",
+        "Medium"
+      ],
+      "quote": "The beneficiary unit(s) must typically be a registered micro, small or medium enterprises as per the definition in MSMED and should have a valid UAM or Udyam Registration."
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The designer that a unit employs in this scheme should be qualified Industrial designers having a relevant experience in that field.",
+      "description": "Requires manual verification of designer qualifications and relevant industry experience."
+    },
+    {
+      "field": "yearsOfOperation",
+      "operator": "GTE",
+      "value": 2,
+      "quote": "The agency should in operation for at least 02 years on the date of application."
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "In case of non-government entity, the agency must present audited annual reports for last 2 years.",
+      "description": "Requires submission and verification of audited annual reports for the last 2 years for non-government entities."
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "They should not have taken any other grant for the same project from any Central Ministry/State Government.",
+      "description": "Requires verification that no grant for the same project has been received from Central or State Government."
+    },
+    {
+      "field": "complianceFlags.hasUdyam",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "The applicant/entity/unit must have a valid Udyam Registration."
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "In case of partnership firm, applicant has to provide proof of ownership of at least 51% shareholding in the enterprise.",
+      "description": "Requires verification of at least 51% shareholding proof for partnership firms."
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Applicant has to submit a self-declaration for not claiming funding from any Central/State Government for the same patent/trademark/design.",
+      "description": "Requires verification of self-declaration regarding non-receipt of government funding for the same patent/trademark/design."
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Beneficiary will not receive seed support more than once or must not have received similar such support from any other GoI/State Government schemes.",
+      "description": "Requires checking that the beneficiary has not received prior seed support or similar government scheme support."
+    }
+  ]
+}

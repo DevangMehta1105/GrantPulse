@@ -1,0 +1,39 @@
+{
+  "scheme": "msme-scip",
+  "source": "msme-scip.pdf",
+  "method": "llm_free",
+  "sectionFound": true,
+  "rules": [
+    {
+      "field": "Udyam Registration",
+      "operator": "equals",
+      "value": "Valid Udyam Registration",
+      "quote": "Prospective applicants/entities/units seeking reimbursement must possess a valid Udyam Registration."
+    },
+    {
+      "field": "Prior Central/State Funding for IP Access",
+      "operator": "equals",
+      "value": "None",
+      "quote": "It is mandatory for applicants to furnish a self-declaration confirming non-receipt of funding from either Central or State Government sources for the same IP access."
+    },
+    {
+      "field": "Individual Ownership of Enterprise",
+      "operator": "equals",
+      "value": "100%",
+      "quote": "ForeignTrademark/ Design registered in the name of individuals are also eligible for reimbursement subject to holding an Udyam Registration in their name and having full ownership of the enterprise."
+    },
+    {
+      "field": "Partnership Shareholding",
+      "operator": "greater_than_or_equal_to",
+      "value": "51%",
+      "quote": "In the case of a partnership firm, the applicant has to provide proof of ownership of at least 51% shareholding in the enterprise."
+    },
+    {
+      "field": "Prior Central/State Funding for IP Asset",
+      "operator": "equals",
+      "value": "None",
+      "quote": "It is mandatory for applicants to furnish a self-declaration confirming non-receipt of funding from either Central or State Government sources for the same IP asset."
+    }
+  ],
+  "wouldFailChecks": 5
+}

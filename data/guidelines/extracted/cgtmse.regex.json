@@ -2,6 +2,16 @@
   "scheme": "cgtmse",
   "source": "cgtmse.pdf",
   "method": "regex",
-  "sectionFound": true,
-  "rules": []
+  "inputMode": "whole_short",
+  "rules": [
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro",
+        "Small"
+      ],
+      "quote": "By offering credit guarantee support for collateral-free and third-party guarantee-free loans, it seeks to remove one of the major hurdles for Micro and Small Enterprises (MSEs)—the absence of collateral."
+    }
+  ]
 }

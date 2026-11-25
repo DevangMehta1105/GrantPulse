@@ -2,7 +2,7 @@
   "scheme": "naya-savera",
   "source": "naya-savera.pdf",
   "method": "regex",
-  "sectionFound": true,
+  "inputMode": "sections",
   "rules": [
     {
       "field": "entityType",
@@ -12,6 +12,12 @@
         "Private Limited"
       ],
       "quote": "i) The institute should be registered body or run by any organisation registered under the Societies Registration Act, 1860 / Companies Act, 2014 or any other relevant /act of the State/Union Territory."
+    },
+    {
+      "field": "complianceFlags.hasNgoDarpan",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "The Implementing Agencies must have been registered on NITI Aayog Portal i.e. http://ngodarpan.gov.in or as the case may be."
     },
     {
       "field": "yearsOfOperation",

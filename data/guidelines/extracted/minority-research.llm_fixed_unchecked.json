@@ -1,0 +1,13 @@
+{
+  "scheme": "minority-research",
+  "source": "minority-research.pdf",
+  "method": "llm_fixed_unchecked",
+  "sectionFound": true,
+  "rules": [
+    {
+      "needs_human_judgement": true,
+      "quote": "Reputed Media agencies empanelled with DAVP and National Film Development\nCorporation (NFDC) would be eligible for making creative multi-media campaign\nof specialized nature requiring professionalism, expertise and infrastructure\nnormally not available with Government Ministries/ Departments/ PSUs/\nAutonomous bodies under the agencies of different Government Departments/\nMinistries.",
+      "description": "Empanelment with DAVP and NFDC, as well as availability of required professionalism, expertise, and infrastructure, must be manually verified."
+    }
+  ]
+}

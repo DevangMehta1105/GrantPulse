@@ -8,6 +8,7 @@ import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { cn, formatDate, formatFunding } from "@/lib/utils";
 import { SourceBadge, VerificationLine } from "@/components/provenance/SourceBadge";
+import { ManualChecks, RuleSourceQuote, RulesSourceLine } from "@/components/provenance/RuleSourceQuote";
 import { AstNodeVisualizer } from "@/components/ast/AstNodeVisualizer";
 import { EmptyState } from "@/components/ui/PageHeader";
 import { listLeafRules } from "@/lib/ast-engine/rules";
@@ -89,6 +90,7 @@ export default function SchemeDetailPage({ params }: { params: Promise<{ id: str
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="pill pill-accent">{scheme.grantType}</span>
               <SourceBadge source={scheme.dataSource} />
+              <RulesSourceLine rulesSource={scheme.provenance?.rulesSource} />
               {existingApp && <span className="pill pill-ok">In tracker · {STATE_LABEL[existingApp.currentState] || existingApp.currentState}</span>}
             </div>
             <h1 className="page-title">{scheme.title}</h1>
@@ -162,7 +164,10 @@ export default function SchemeDetailPage({ params }: { params: Promise<{ id: str
                 {rules.map((rule, i) => (
                   <li key={i} className="flex items-start gap-3 p-4 rounded-lg border border-[var(--rule)] bg-[var(--surface)]">
                     <span className="mark unknown" aria-label="Not checked">?</span>
-                    <span className="text-[14px] font-medium text-[var(--ink)]">{rule.description}</span>
+                    <div className="min-w-0">
+                      <span className="text-[14px] font-medium text-[var(--ink)]">{rule.description}</span>
+                      {rule.source && <RuleSourceQuote source={rule.source} />}
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -172,6 +177,7 @@ export default function SchemeDetailPage({ params }: { params: Promise<{ id: str
               </div>
             </>
           )}
+          {scheme.provenance?.rulesSource && <ManualChecks rulesSource={scheme.provenance.rulesSource} />}
         </section>
 
         {/* Documents */}

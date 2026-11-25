@@ -2,7 +2,7 @@
   "scheme": "pmegp",
   "source": "pmegp.pdf",
   "method": "regex",
-  "sectionFound": true,
+  "inputMode": "sections",
   "rules": [
     {
       "field": "complianceFlags.isGreenfield",
@@ -11,18 +11,19 @@
       "quote": "(iv) Assistance under the Scheme is available only for new projects sanctioned specifically under the PMEGP."
     },
     {
-      "field": "complianceFlags.isScStLed",
+      "field": "udyamTier",
       "operator": "EQUALS",
-      "value": true,
-      "quote": "CN!ificate from the cornpetent autll 'Iity required for reserve category i.e. for SC / ST / OI3C / Ex-serviceman / Hill area / -lllbal area / Minorityl P.H."
+      "value": "Micro",
+      "quote": "(v) PMEGP is applicable to all new viable micro enterprises, including Village Industries projects except activities indicated in the negative list of Village Industries."
     },
     {
-      "field": "udyamTier",
+      "field": "entityType",
       "operator": "IN",
       "value": [
-        "Micro"
+        "Trust",
+        "Society"
       ],
-      "quote": "PMEGP) Negative List of Activities The following list of activities will not be permitted under PMEGP for setting up of micro enterprises / projects / units."
+      "quote": "(1) The Institutions/Production Co-operative Societies/Trusts specifically registered as such and SC/ ST/ OBC/ Women/ Physically Handicapped / Ex-Servicemen and Minority Institutions with necessary provisions in the bye-laws to that effect are eligible for Margin Money (subsidy) for the special categories."
     }
   ]
 }

@@ -1,0 +1,35 @@
+{
+  "scheme": "kerala-export",
+  "source": "kerala-export.pdf",
+  "method": "llm_fixed_unchecked",
+  "sectionFound": true,
+  "rules": [
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro",
+        "Small",
+        "Medium"
+      ],
+      "quote": "All micro, small and medium enterprises"
+    },
+    {
+      "field": "state",
+      "operator": "EQUALS",
+      "value": "Kerala",
+      "quote": "set up in the State of Kerala"
+    },
+    {
+      "field": "complianceFlags.hasUdyam",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "which filed Udyam registration,"
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "started exporting after\n01/04/2022,",
+      "description": "Requires manual verification of the date when the applicant started exporting (must be after 01/04/2022)."
+    }
+  ]
+}

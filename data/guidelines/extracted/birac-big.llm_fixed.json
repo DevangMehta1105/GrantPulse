@@ -1,0 +1,59 @@
+{
+  "scheme": "birac-big",
+  "source": "birac-big.pdf",
+  "method": "llm_fixed",
+  "sectionFound": true,
+  "rules": [
+    {
+      "field": "entityType",
+      "operator": "IN",
+      "value": [
+        "Private Limited",
+        "LLP",
+        "Section 8"
+      ],
+      "quote": "The Company/LLP should be registered under the Indian Companies Act,\n1956/2013",
+      "page": 4
+    },
+    {
+      "field": "yearsOfOperation",
+      "operator": "LTE",
+      "value": 5,
+      "quote": "The incorporation date of the Company/LLP should not be earlier than\n5 years from the date of launch of a particular BIG call.",
+      "page": 4
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "A company is considered as 'owned’ by resident Indian citizen(s) if\nminimum 51% of the capital is beneficially owned by resident Indian\ncitizen(s) and / or Indian companies, which are ultimately owned and\ncontrolled by resident Indian citizens",
+      "description": "Requires verification of ownership structure to ensure at least 51% beneficial ownership and control by resident Indian citizens.",
+      "page": 4
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Company/LLP’s application should be represented by a Project Leader\n(defined under Section 7.1).",
+      "description": "Requires verification that the application is represented by an eligible Project Leader as defined under Section 7.1.",
+      "page": 4
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The Company/LLP must have its own in-house R&D facility that is\nfunctional and adequate to execute the project. If the Company/LLP does\nnot have a functional and adequate laboratory of its own then it should\nbe incubated at an incubator (This shall be verified and confirmed by\nBIG Partner ),",
+      "description": "Requires confirmation by a BIG Partner that the applicant has a functional in-house R&D facility or is incubated at an incubator.",
+      "page": 4
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "If an applicant company, in which any promoter holding more than or\nequal to 20% of the shares, is a co-promoter of another ineligible\ncompany or a partner in another ineligible LLP, then the applicant will\nnot be eligible. The only exception to this shall be a situation wherein\nthe latter ineligible company/LLP is operating in a non-biotech domain.",
+      "description": "Requires cross-checking promoter shareholding (>=20%) across other ineligible companies/LLPs to determine eligibility or non-biotech domain exception.",
+      "page": 4
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Companies that are in default of loan repayment to BIRAC, as well as\ntheir promoters, shall be deemed ineligible to apply under the scheme.",
+      "description": "Requires checking the BIRAC loan defaulters list to ensure neither the company nor its promoters are in default.",
+      "page": 4
+    }
+  ],
+  "rejected": [],
+  "rejectedByGrounding": 0,
+  "rejectedBySchema": 0
+}

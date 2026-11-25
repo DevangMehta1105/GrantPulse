@@ -2,7 +2,7 @@
   "scheme": "csr-rules-2021",
   "source": "csr-rules-2021.pdf",
   "method": "regex",
-  "sectionFound": false,
+  "inputMode": "whole_short",
   "rules": [
     {
       "field": "complianceFlags.has12A",
@@ -30,10 +30,8 @@
     },
     {
       "field": "entityType",
-      "operator": "IN",
-      "value": [
-        "Private Limited"
-      ],
+      "operator": "EQUALS",
+      "value": "Private Limited",
       "quote": "It is hereby certified that I have gone through the provisions of the Companies Act, 2013 and Rules thereunder for the subject matter of this form and matters incidental thereto and I have verified the above particulars (including attachment(s)) from the original/certified records maintained by the Company/ applicant which is subject matter of this form and found them to be true, correct and complete and no information material to this form has been suppressed."
     }
   ]

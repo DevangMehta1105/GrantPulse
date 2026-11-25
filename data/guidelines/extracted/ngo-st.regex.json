@@ -2,25 +2,13 @@
   "scheme": "ngo-st",
   "source": "ngo-st.pdf",
   "method": "regex",
-  "sectionFound": false,
+  "inputMode": "sections",
   "rules": [
     {
       "field": "yearsOfOperation",
       "operator": "GTE",
       "value": 3,
       "quote": "The organization should have been registered for at least three years."
-    },
-    {
-      "field": "complianceFlags.isGreenfield",
-      "operator": "EQUALS",
-      "value": true,
-      "quote": "No. and Name of Documents For New Projects in AprilMay every year along with State Committee’s recommendations For Ongoing Cases only In AprilMay every year along with State Committee’s recommendations Latest by 15th July every year"
-    },
-    {
-      "field": "complianceFlags.isScStLed",
-      "operator": "EQUALS",
-      "value": true,
-      "quote": "that the organization will make reservations for the Scheduled Castes and Scheduled Tribes, etc., in the posts/services under their control on the lines of the instructions issued by the Government of India and as amended from time to time;"
     }
   ]
 }

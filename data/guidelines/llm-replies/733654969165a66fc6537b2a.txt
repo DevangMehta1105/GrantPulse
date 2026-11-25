@@ -1,0 +1,36 @@
+[
+  {
+    "field": "sector",
+    "operator": "in",
+    "value": ["manufacturing", "service"],
+    "quote": "Any units engaged in manufacturing or service sectorcan apply."
+  },
+  {
+    "field": "expansion_period_start_relative_to_commencement",
+    "operator": ">=",
+    "value": "1 year after date of commencement of production",
+    "quote": "Expansion period should start from one year after the date of commencement of production."
+  },
+  {
+    "field": "expansion_period_start_date",
+    "operator": ">=",
+    "value": "2021-01-01",
+    "quote": "Units expansion period starting from 01-01-2021 is eligible for applying this scheme."
+  },
+  {
+    "field": "working_capital_loan_source",
+    "operator": "in",
+    "value": [
+      "financial institution",
+      "Kerala financial Corporation(KFC)",
+      "Kerala State Industrial Development Corporation (KSIDC)"
+    ],
+    "quote": "Working capital assistance will get onlyifthe units avail working capital loan from any financial institution, Kerala financial Corporation(KFC) or Kerala State Industrial Development Corporation (KSIDC)."
+  },
+  {
+    "field": "interest_payment_status",
+    "operator": "==",
+    "value": "prompt for all the 3 years",
+    "quote": "The interest payment should be prompt for all the 3 years."
+  }
+]

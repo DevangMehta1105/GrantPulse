@@ -14,6 +14,8 @@
 import { RawCrawledItem } from "../lib/ingestion/schemas";
 import { normalizeRawItem } from "../lib/ingestion/normalizer";
 import { Scheme, SchemeProvenance } from "../lib/types";
+import { documentKeywords, manualChecks, reviewedAst, type ReviewedRulesFile, type ReviewedScheme } from "../lib/guidelines/review";
+import REVIEWED from "./reviewed-rules.json";
 
 export const CATALOG_VERSION = "2026.11-draft";
 
@@ -284,6 +286,59 @@ const ENTRIES: CatalogEntry[] = [
   }
 ];
 
+// ------------------------------------------------------------------ Rules reviewed from guideline PDFs
+// Module B: rules extracted from the official PDF and approved on /review are stored in
+// reviewed-rules.json. A reviewed scheme that already has a hand-typed entry above replaces that
+// entry's rules; any other reviewed scheme becomes a new entry. Keys are PDF ids (data/guidelines/<id>.pdf).
+const REVIEWED_REPLACES: Record<string, string[]> = {
+  zed: ["myscheme-zed-2026"],
+  cgtmse: ["myscheme-cgtsme-2026"],
+  sisfs: ["sisfs-dpiit-2026"],
+  "birac-big": ["birac-big-2026"],
+  "csr-rules-2021": ["csr-sch7-health-water", "csr-sch7-education", "csr-sch7-environment", "csr-sch7-rural"]
+};
+
+function rulesProvenance(r: ReviewedScheme): SchemeProvenance["rulesSource"] {
+  return { pdf: r.pdf, sourceUrl: r.sourceUrl, method: r.method, reviewedOn: r.reviewedOn, reviewer: r.reviewer, manualChecks: manualChecks(r) };
+}
+
+function withReviewedRules(entries: CatalogEntry[], reviewed: ReviewedRulesFile): CatalogEntry[] {
+  const out = [...entries];
+  for (const r of Object.values(reviewed.schemes)) {
+    const ast = reviewedAst(r);
+    const checks = manualChecks(r);
+    if (!ast && !checks.length) continue; // everything rejected: nothing to show
+    const linked = REVIEWED_REPLACES[r.scheme] ?? [];
+    const matches = out.filter(e => linked.includes(e.item.rawId ?? ""));
+    for (const e of matches) {
+      const i = out.indexOf(e);
+      out[i] = {
+        item: { ...e.item, ...(ast ? { criteriaObj: ast } : {}) },
+        provenance: { ...e.provenance, rulesSource: rulesProvenance(r) }
+      };
+    }
+    // A new entry needs at least one machine-checkable rule (never invent one).
+    if (matches.length || !ast) continue;
+    out.push({
+      item: {
+        rawId: `pdf-${r.scheme}`,
+        title: r.title,
+        ministryOrFunder: r.ministry,
+        description: "Eligibility rules taken from the official guideline PDF and reviewed by a person. " +
+          "Funding amounts and deadlines are not part of this entry; check the official source.",
+        grantTypeStr: r.grantType,
+        maxFundingRaw: 0,
+        deadlineRaw: "Not stated",
+        documentsRequiredRaw: documentKeywords(r).join(" "),
+        officialLink: r.sourceUrl,
+        criteriaObj: ast
+      },
+      provenance: { ...UNVERIFIED, sourceUrl: r.sourceUrl, rulesSource: rulesProvenance(r) }
+    });
+  }
+  return out;
+}
+
 export interface CatalogLoadResult {
   schemes: Scheme[];
   /** Entries that failed validation. Shown on the catalog page — never silently dropped. */
@@ -293,7 +348,7 @@ export interface CatalogLoadResult {
 export function loadCatalog(): CatalogLoadResult {
   const schemes: Scheme[] = [];
   const rejected: CatalogLoadResult["rejected"] = [];
-  for (const entry of ENTRIES) {
+  for (const entry of withReviewedRules(ENTRIES, REVIEWED as ReviewedRulesFile)) {
     const host = entry.item.officialLink ? new URL(entry.item.officialLink).hostname : "catalog";
     const res = normalizeRawItem(entry.item, host, {
       sourceType: "curated",

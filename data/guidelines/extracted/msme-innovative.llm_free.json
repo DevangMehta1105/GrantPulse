@@ -1,0 +1,94 @@
+{
+  "scheme": "msme-innovative",
+  "source": "msme-innovative.pdf",
+  "method": "llm_free",
+  "sectionFound": true,
+  "rules": [
+    {
+      "field": "host_institute_organization_type",
+      "operator": "IN",
+      "value": [
+        "Technical Colleges",
+        "Universities",
+        "Professional Colleges/Institutes",
+        "R&D Institutes",
+        "NGOs involved in incubation activities",
+        "MSME-DIs/ Technology Centres",
+        "Institute/Organization of Central/State Government"
+      ],
+      "quote": "Institutions such as Technical Colleges, Universities, other Professional Colleges/Institutes, R&D Institutes, NGOs involved in incubation activities, MSME-DIs/ Technology Centres or any Institute/Organization of Central/State Government may apply for registration as an HI"
+    },
+    {
+      "field": "beneficiary_enterprise_type",
+      "operator": "IN",
+      "value": [
+        "Micro Enterprise",
+        "Small Enterprise",
+        "Medium Enterprise"
+      ],
+      "quote": "The beneficiary unit(s) must typically be a registered micro, small or medium enterprises as per the definition in MSMED and should have a valid UAM or Udyam Registration."
+    },
+    {
+      "field": "beneficiary_registration_type",
+      "operator": "IN",
+      "value": [
+        "UAM",
+        "Udyam Registration"
+      ],
+      "quote": "The beneficiary unit(s) must typically be a registered micro, small or medium enterprises as per the definition in MSMED and should have a valid UAM or Udyam Registration."
+    },
+    {
+      "field": "manufacturing_msme_profitable_years_in_last_3_financial_years",
+      "operator": ">=",
+      "value": 1,
+      "quote": "The manufacturing MSMEs may be a profitable entity preferably in the at least one year out of last three financial years, PMAC can relax the criteria."
+    },
+    {
+      "field": "ipfc_agency_years_in_operation",
+      "operator": ">=",
+      "value": 2,
+      "quote": "The agency should in operation for at least 02 years on the date of application."
+    },
+    {
+      "field": "ipfc_non_government_entity_audited_reports_years",
+      "operator": ">=",
+      "value": 2,
+      "quote": "In case of non-government entity, the agency must present audited annual reports for last 2 years."
+    },
+    {
+      "field": "ipfc_other_grant_taken_for_same_project",
+      "operator": "=",
+      "value": false,
+      "quote": "They should not have taken any other grant for the same project from any Central Ministry/State Government."
+    },
+    {
+      "field": "patent_reimbursement_partnership_firm_shareholding_percentage",
+      "operator": ">=",
+      "value": 51,
+      "quote": "In case of partnership firm, applicant has to provide proof of ownership of at least 51% shareholding in the enterprise."
+    },
+    {
+      "field": "patent_reimbursement_other_govt_funding_claimed",
+      "operator": "=",
+      "value": false,
+      "quote": "Applicant has to submit a self-declaration for not claiming funding from any Central/State Government for the same patent/trademark/design."
+    },
+    {
+      "field": "seed_capital_applicant_status",
+      "operator": "IN",
+      "value": [
+        "Approved idea grantee under Incubation Scheme",
+        "Approved design project grantee under Design Scheme",
+        "Domestic/international patent granted and applied for/got reimbursement under IPR scheme"
+      ],
+      "quote": "All the MSMEs/others who will be the Grantees of the Seed Capital Support must be existing beneficiaries under the MSME Innovative Scheme for Incubation/Design/IPR (Patents) Schemes"
+    },
+    {
+      "field": "seed_capital_prior_support_received",
+      "operator": "=",
+      "value": false,
+      "quote": "Beneficiary will not receive seed support more than once or must not have received similar such support from any other GoI/State Government schemes."
+    }
+  ],
+  "wouldFailChecks": 11
+}

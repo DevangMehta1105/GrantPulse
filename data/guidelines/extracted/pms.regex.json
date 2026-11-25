@@ -2,21 +2,23 @@
   "scheme": "pms",
   "source": "pms.pdf",
   "method": "regex",
-  "sectionFound": true,
+  "inputMode": "whole_short",
   "rules": [
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro",
+        "Small",
+        "Medium"
+      ],
+      "quote": "The PMS Scheme is designed to enhance market access for Micro, Small, and Medium Enterprises (MSMEs) by facilitating their participation in various trade fairs, exhibitions, and market access initiatives."
+    },
     {
       "field": "complianceFlags.hasUdyam",
       "operator": "EQUALS",
       "value": true,
       "quote": " Possess a valid Udyam Registration (UR) Certificate."
-    },
-    {
-      "field": "udyamTier",
-      "operator": "IN",
-      "value": [
-        "Medium"
-      ],
-      "quote": " Medium and large enterprises, or those with customized stall designs, are not eligible for support under this scheme."
     }
   ]
 }

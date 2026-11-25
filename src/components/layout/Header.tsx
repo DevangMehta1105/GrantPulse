@@ -17,7 +17,8 @@ const PRIMARY_NAV = [
 
 const MORE_NAV = [
   { href: "/eligibility", label: "How rules are checked", desc: "Rule-by-rule explanation for each scheme" },
-  { href: "/counterfactual", label: "What-if simulator", desc: "Which schemes open up with more registrations" }
+  { href: "/counterfactual", label: "What-if simulator", desc: "Which schemes open up with more registrations" },
+  { href: "/review", label: "Review extracted rules", desc: "Approve rules taken from guideline PDFs" }
 
 ];
 

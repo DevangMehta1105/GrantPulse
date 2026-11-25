@@ -2,7 +2,7 @@
   "scheme": "msme-scip",
   "source": "msme-scip.pdf",
   "method": "regex",
-  "sectionFound": true,
+  "inputMode": "sections",
   "rules": [
     {
       "field": "udyamTier",
@@ -12,7 +12,7 @@
         "Small",
         "Medium"
       ],
-      "quote": "11 TD-IPR/17/2023-CLCS-DCMSME 264971/2023/CLCS-DCMSME 2/40 Guidelines for MSME SCIP Programme 2 of 11 Abbreviations DC(MSME) Development Commissioner (Micro, Small and Medium Enterprise) DSIR Department of Scientific and Industrial Research GFR General Financial Rules GI Geographical Indication GoI Government of India IA Implementing Agency IPR Intellectual Property Rights IPFC Intellectual Property Facilitation Centers MoU Memorandum of Understanding MSME Micro, Small and Medium Enterprises MoMSME Ministry of Micro, Small and Medium Enterprise MSME – DFO Micro Small and Medium Enterprises – Development and Facilitation Office NIRF National Institutional Ranking Framework PMAC Project Monitoring and Advisory Committee SCIP Support for Commercialization of IP TM Trade Mark TTFC Technology Transfer Facilitation Centre TRP Tangible Research Property TRL Technology Readiness Level TD-IPR/17/2023-CLCS-DCMSME 264971/2023/CLCS-DCMSME 3/40 Guidelines for MSME SCIP Programme 3 of 11"
+      "quote": "In the event of any dispute, infringement of data, or any other legal issue arising, it is expressly understood and agreed that the Ministry of Micro, Small, and Medium Enterprises (MoMSME) shall not be held responsible or party to such matters."
     },
     {
       "field": "complianceFlags.hasUdyam",
@@ -22,10 +22,8 @@
     },
     {
       "field": "entityType",
-      "operator": "IN",
-      "value": [
-        "Partnership"
-      ],
+      "operator": "EQUALS",
+      "value": "Partnership",
       "quote": "In the case of a partnership firm, the applicant has to provide proof of ownership of at least 51% shareholding in the enterprise."
     }
   ]

@@ -28,8 +28,10 @@ const FLAGS: [RegExp, string][] = [
   [/\bCSR[- ]?1\b/, "complianceFlags.hasCsr1"],
   [/\bUdyam\b|\bUdyog Aadhaar\b/i, "complianceFlags.hasUdyam"],
   [/\bGST(?:IN)?\b/, "complianceFlags.hasGstin"],
-  [/\bwom[ae]n\b/i, "complianceFlags.isWomanLed"],
-  [/\bSC\s*\/\s*ST\b|scheduled castes?/i, "complianceFlags.isScStLed"],
+  // Only as a requirement ("owned by women", "the proprietor shall be SC/ST"), not any mention
+  // (schemes often just give these groups a higher subsidy). See gold convention for the flags.
+  [/(?:owned|led|headed|promoted|run) by\s+(?:an?\s+)?wom[ae]n\b|\bwom[ae]n[- ](?:led|owned)\b|\b(?:should|must|shall) be (?:an?\s+)?wom[ae]n\b/i, "complianceFlags.isWomanLed"],
+  [/(?:owned|led|headed|promoted|run) by\s+(?:an?\s+)?(?:SC\s*\/\s*ST|scheduled castes?)\b|\bSC\s*\/\s*ST[- ](?:led|owned)\b|\b(?:should|must|shall) be (?:an?\s+)?(?:SC\s*\/\s*ST|scheduled castes?)\b/i, "complianceFlags.isScStLed"],
   [/\bnew (?:enterprise|unit|project)s?\b|greenfield/i, "complianceFlags.isGreenfield"]
 ];
 
@@ -62,7 +64,11 @@ export function extractRulesRegex(text: string): ExtractedRule[] {
     const tiers = ["Micro", "Small", "Medium"].filter(t => new RegExp(`\\b${t}\\b`, "i").test(s));
     if (tiers.length && /enterprise|MSME|unit/i.test(s)) add({ field: "udyamTier", operator: "IN", value: tiers, quote: s });
 
-    for (const [re, field] of FLAGS) if (re.test(s)) add({ field, operator: "EQUALS", value: true, quote: s });
+    for (const [re, field] of FLAGS) {
+      // "SC/ST and/or women" is an OR across two fields: a human decides (gold convention 9).
+      if (re.test(s) && !/and\s*\/\s*or/i.test(s)) add({ field, operator: "EQUALS", value: true, quote: s });
+    }
   }
-  return rules;
+  // Gold convention 8: one value -> EQUALS, several -> IN.
+  return rules.map(r => ("value" in r && Array.isArray(r.value) && r.value.length === 1 ? { ...r, operator: "EQUALS", value: r.value[0] } : r) as ExtractedRule);
 }

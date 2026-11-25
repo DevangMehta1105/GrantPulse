@@ -2,7 +2,7 @@
   "scheme": "kerala-export",
   "source": "kerala-export.pdf",
   "method": "regex",
-  "sectionFound": true,
+  "inputMode": "whole_short",
   "rules": [
     {
       "field": "udyamTier",
@@ -12,7 +12,7 @@
         "Small",
         "Medium"
       ],
-      "quote": "IV) Eligibility All micro, small and medium enterprises engaged in manufacturing/service activities, set up in the State of Kerala and started exporting after 01/04/2022, which filed Udyam registration, shall be eligible for assistance under the scheme."
+      "quote": "2 Minutes of the meeting of the Departmental Working Group held on 28-06-2022 ORDER State Government have declared 2022-23 as the Year of Enterprises aiming to facilitate the setting up of One Lakh Micro, Small and Medium enterprises in the State."
     },
     {
       "field": "complianceFlags.hasUdyam",

@@ -1,0 +1,20 @@
+[
+  {
+    "field": "project_cost",
+    "operator": "<=",
+    "value": "Rs. 30.00 crore",
+    "quote": "cost of Project of maximum Rs.30.00 crore"
+  },
+  {
+    "field": "goi_grant_share",
+    "operator": "<=",
+    "value": "80%",
+    "quote": "The GoI grant will be restricted to 60% / 70% / 80% of the cost of Project"
+  },
+  {
+    "field": "land_cost_share",
+    "operator": "<=",
+    "value": "25%",
+    "quote": "cost of Land (subject to max. of 25% of Project Cost)"
+  }
+]

@@ -2,6 +2,6 @@
   "scheme": "mse-cdp",
   "source": "mse-cdp.pdf",
   "method": "regex",
-  "sectionFound": true,
+  "inputMode": "sections",
   "rules": []
 }

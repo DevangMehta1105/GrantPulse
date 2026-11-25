@@ -1,0 +1,18 @@
+[
+  {
+    "field": "media_agency_empanelment",
+    "operator": "IN",
+    "value": ["DAVP", "National Film Development Corporation (NFDC)"],
+    "quote": "Reputed Media agencies empanelled with DAVP and National Film Development Corporation (NFDC) would be eligible for making creative multi-media campaign of specialized nature"
+  },
+  {
+    "field": "organisation_type",
+    "operator": "IN",
+    "value": [
+      "Research Organization of the Government",
+      "Empanelled agencies with the Ministry",
+      "Research Organization engaged as per procedure laid down in GFR"
+    ],
+    "quote": "directly from Research Organization of the Government or may be proposed/sponsored directly by the Ministry itself. This can also be done with empanelled agencies with the Ministry following relevant provisions of GFRs. In case of special circumstances, the Ministry may also engage a Research Organization as per procedure laid down in GFR."
+  }
+]

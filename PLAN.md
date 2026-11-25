@@ -1,27 +1,27 @@
 # GrantPulse: Revised Plan (Phase 2)
 
-_Last updated: 2026-11-24. Replaces the old `Spec_v3.md`._
+_Last updated: 2026-11-25. Replaces the old `Spec_v3.md`._
 
 ## 0. Current status (read this first in a new session)
 
 ### Start here (read this first in a new chat)
-**Where we stopped (2026-11-24):** module B has everything it needs for its results: 22 PDFs, 22 gold files and a working Gemini setup. The only missing step is the full LLM run.
+**Where we stopped (2026-11-25):** the section finder and regex baseline are tuned, and the review screen (`/review`) and the source sentences on the scheme pages are built (not committed yet). **The full LLM run is still incomplete:** the free quota ran out after 11 of 22 schemes, and the section-finder change means 21 schemes need new requests (only csr-rules-2021's prompt is unchanged and cached).
 
 **Ground rules from the student:**
 - **Free tools only.** No paid APIs, paid tiers or billing; flag anything that could cost money before doing it.
 - **The student will not write gold rules.** Claude wrote them (see below); new gold files are also Claude's job, following the same blind process.
 
 **Next actions, in order:**
-1. **Run the full LLM extraction:** `npm run guidelines -- extract` (about 42 Gemini requests). The student has put `GEMINI_API_KEY` in `.env.local`. If it stops on "daily free quota used up" or "overloaded", re-run later: finished replies are cached in `data/guidelines/llm-replies/`. Use **one model for the whole run** (default `gemini-3.5-flash`); if `GEMINI_MODEL` changes, delete `llm-replies/` and `extracted/*.llm_*` and re-run everything.
-2. `npm run guidelines -- eval` → `data/guidelines/results/summary.md` and `per-scheme.csv`. Read the errors section; tune the **section finder** and **regex baseline** only (never the gold to fit the output). The section finder still finds no eligibility heading in 6 PDFs (csr-rules-2021, ddrs, ngo-st, nssh, sfurti, swadhar-greh); they fall back to the whole text.
-3. **Module B session 2 UI:** the review screen (source sentence beside each rule; approve / edit / reject → catalog) and showing the source sentence on `src/app/schemes/`.
-4. Connect A and B to the readiness score; then the README rewrite (section 8 checklist).
+1. **Finish the LLM extraction:** `npm run guidelines -- extract`, once a day until every scheme is done. **The `gemini-3.5-flash` free tier allows only about 20 requests a day** (it stopped after 20 on 2026-11-24/25), and 42 are needed (21 schemes × 2 methods), so expect about 3 days. Finished replies are cached, so each run continues where the last stopped. Keep **one model for the whole run**; if `GEMINI_MODEL` changes, delete `llm-replies/` and `extracted/*.llm_*` and re-run everything.
+2. `npm run guidelines -- eval`. It now scores **only schemes that every method has finished with the current section finder** (outputs without `inputMode` are stale and ignored), lists the schemes not yet scored, and adds a "regex (all schemes)" row while the run is incomplete. Don't tune further against the gold: the section finder was already tuned while looking at gold-quote coverage, and the report must say so.
+3. **Student: review the rules** on `/review` (run `npm run dev` locally; saving writes `src/data/reviewed-rules.json`, which is committed to git). Do this after step 1, so the review uses the final extraction. Section 8 needs ≥ 20 schemes reviewed.
+4. Connect A and B to the readiness score (document status → eligibility trace); then the README rewrite (section 8 checklist).
 
 **Waiting on the student (remind them, but don't block on it):**
 - Spot-check about 5 gold files against their PDFs (suggested: cgtmse, standup-india, ddrs, csr-rules-2021, pmfme) and record the agreement, so the report can quantify the AI-written answer key.
 - Later: write the report and results chapter from `data/eval/summary.md` (module A) and `data/guidelines/results/summary.md` (module B), stating that the gold rules were written by an AI model.
 
-**Gemini setup facts:** free tier from Google AI Studio, no billing (**must stay off**). On 2026-11-24 `gemini-3.8-flash`, `gemini-3.7-flash` and `gemini-flash-latest` returned 503 "high demand" for free users; `gemini-3.5-flash` and `gemini-2.5-flash` worked. A 503 is overload, not quota.
+**Gemini setup facts:** free tier from Google AI Studio, no billing (**must stay off**). On 2026-11-24 `gemini-3.8-flash`, `gemini-3.7-flash` and `gemini-flash-latest` returned 503 "high demand" for free users; `gemini-3.5-flash` and `gemini-2.5-flash` worked. A 503 is overload, not quota. The `gemini-3.5-flash` free daily quota ran out after about 20 requests (2026-11-25).
 
 ### Done
 | Date | What | Where |
@@ -32,6 +32,7 @@ _Last updated: 2026-11-24. Replaces the old `Spec_v3.md`._
 | 2026-11-23 | **Module A, session 2:** evaluation script, results and charts. The evaluation found 2 bugs, both fixed (see below). Commit `e694c64`. | `scripts/eval-docs.ts`, `data/eval/` |
 | 2026-11-23 | **Module B, session 1:** the pipeline without the LLM: fixed rule format, section finder, grounding check, regex baseline, scoring, extract/eval script, and the gold-writing guide. **The LLM provider is not chosen yet.** | `src/lib/guidelines/`, `scripts/guidelines.ts`, `data/guidelines/` |
 | 2026-11-24 | **Module B data + LLM.** Gemini free tier wired into `callLlm` (no SDK, replies cached). 22 official guideline PDFs downloaded with `sources.csv`. Section-finder fix (headings preceded by a bullet glyph such as U+F0B7) with a test. **22 gold files written by Claude** (blind, quotes verified). Tested on cgtmse only so far. | `src/lib/guidelines/llm.ts`, `text.ts`, `data/guidelines/` |
+| 2026-11-25 | **Module B session 2 (not committed yet).** LLM run on 11/22 schemes before the free quota ran out. Section finder: 3 bugs fixed (contents-page lines taken as headings; headings that mention eligibility later in the line; roman-numbered list items ending a section). Short documents (< 30,000 characters) now go in whole (`extractionInput`). Gold quotes inside the extraction input: 91/128 → **118/128**. Regex baseline: one value → `EQUALS`; woman/SC-ST flags only as requirements; "and/or" left out. Regex F1 36.9% → **51.6%** (all 22). **Review screen** `/review` + catalog integration + source sentences on scheme pages. Evaluator compares text case-insensitively. 30 tests pass. | `src/lib/guidelines/text.ts`, `baseline-regex.ts`, `review.ts`, `src/app/review/`, `src/data/catalog.ts`, `reviewed-rules.json` |
 
 ### Module A: what exists now
 - `src/lib/docs/checks.ts`: pure validators with no imports. GSTIN check digit (tested against the GST documentation example `27AAPFU0939F1ZV`) and state code; PAN format, holder type (4th character) compared with the organisation type, and name initial (5th character); CIN structure and company type; Udyam, CSR-1 and 12A/80G URN formats; assessment-year validity → expiry date; Jaro-Winkler name matching (threshold 0.9).
@@ -66,6 +67,8 @@ _Last updated: 2026-11-24. Replaces the old `Spec_v3.md`._
 - **Data (2026-11-24):** 22 PDFs `data/guidelines/<id>.pdf` + `sources.csv` (URL, date, ministry, version notes); `text/` (page-text cache); `gold/<id>.json` (22 files, 128 items = 51 rules + 77 judgement; `annotator` and `annotation_note` fields); `extracted/` (regex for all 22; LLM methods for cgtmse only); `llm-replies/` (Gemini reply cache); `results/` (eval output; LLM rows cover 1 scheme only so far).
 - **How the gold was written:** from `text/<id>.json` only, never opening `extracted/`; each quote checked with `findQuote` (pages filled in). Gold for a new PDF should follow the same process and conventions 1–14.
 - Regex baseline on the 22 real PDFs (before any tuning): rule P 36.5%, R 37.3%.
+- **Extraction input** (`extractionInput` in `text.ts`): documents under 30,000 characters go in whole (`whole_short`, 9 PDFs); longer ones are cut to their eligibility sections (`sections`, 13 PDFs); `whole_no_heading` if none is found (0 now). Every method gets the same input. Eval reports how many gold quotes are inside the input (118/128 = 92.2%, an upper bound on recall). Remaining misses: mse-cdp (member rules under an "SPV" heading), zed (PDF reading order puts the sentence before its heading), msme-scip 1 quote.
+- **Review step** (`src/lib/guidelines/review.ts`, `src/app/review/`): the `llm_fixed` output, one card per item: source sentence + page (link to the official PDF at `#page=N`) beside the rule in plain English. Approve / edit (field, operator, value, or turn it into a judgement; **the quote can't be edited**) / reject. Judgement items can be kept as "manual checks". Saving is a server action that re-runs the format and grounding checks, takes the scheme metadata from `sources.csv` (not the browser), and writes `src/data/reviewed-rules.json`. It refuses in production (read-only file system; nobody can change the catalog through the public site). `catalog.ts` turns reviewed schemes into AST rules carrying `source` (quote, page, PDF, review): zed, cgtmse, sisfs, birac-big and csr-rules-2021 (the 4 CSR categories) replace the hand-typed rules; other schemes become new entries (no funding amount or deadline; at least one machine-checkable rule needed). Scheme pages show the quote under each rule, a "Rules extracted from PDF · reviewed" badge and an "Also required (checked by a person, not scored)" list.
 - Limits: rules are a flat AND list (an OR between entity types is handled by `IN`; other ORs become `needs_human_judgement`). Criteria about the applicant's age, education or project cost aren't profile fields, so they become `needs_human_judgement`. Possible extension: add fields to `Organization` and `PROFILE_FIELDS` if many schemes need them.
 
 ### Conventions decided
@@ -87,7 +90,7 @@ _Last updated: 2026-11-24. Replaces the old `Spec_v3.md`._
 2. Optional: a "Re-check all" button; deskew before OCR; feed document status into the eligibility trace.
 3. **Module B**
    - ~~Decision: LLM provider~~ (done 2026-11-24: Gemini free tier). ~~PDFs~~ (22, done). ~~Gold rules~~ (22, written by Claude, done).
-   - **Module B, session 2 (next):** run the full extract and eval on the real PDFs and tune the section finder and regex baseline (not the gold). Then build the **review screen** (source sentence beside the rule; approve, edit or reject → catalog) and show the source sentence on `src/app/schemes/`.
+   - ~~Module B, session 2: tune the section finder and regex baseline; review screen; source sentence on `src/app/schemes/`~~ (built 2026-11-25). **Still open:** finish the LLM run (free quota, about 3 days), final eval, then the student's review of ≥ 20 schemes on `/review`.
 4. Module C (CSR matching) only if time allows. First confirm the dataset columns (section 6).
 5. Rewrite `README.md` for Phase 2 once modules A and B are done; it still describes Phase 1.
 

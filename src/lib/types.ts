@@ -52,6 +52,18 @@ export interface AstConditionNode {
   operator: 'GTE' | 'LTE' | 'EQUALS' | 'IN' | 'CONTAINS';
   value: string | number | boolean | string[];
   description: string; // Human readable rule explanation
+  /** Set for rules extracted from a guideline PDF (module B): the sentence the rule came from. */
+  source?: RuleSource;
+}
+
+/** Where an extracted rule came from: the exact sentence in the official PDF, and its review. */
+export interface RuleSource {
+  quote: string;
+  page?: number;
+  pdf: string; // file name in data/guidelines/
+  sourceUrl?: string; // official URL of that PDF
+  review: 'approved' | 'edited';
+  reviewedOn: string; // ISO date
 }
 
 export interface AstGroupNode {
@@ -72,6 +84,7 @@ export interface TraceNode {
   children?: TraceNode[];
   actualValue?: any;
   targetValue?: any;
+  source?: RuleSource;
 }
 
 export interface EvaluationResult {
@@ -109,6 +122,16 @@ export interface SchemeProvenance {
   verifiedBy?: string;
   /** Known caveats: what was changed, what still needs checking. */
   notes?: string;
+  /** Set when the eligibility rules were extracted from the official guideline PDF and reviewed. */
+  rulesSource?: {
+    pdf: string;
+    sourceUrl?: string;
+    method: string; // extraction method, e.g. "llm_fixed"
+    reviewedOn: string;
+    reviewer: string;
+    /** Criteria a machine can't check; a person must judge them. Shown, not evaluated. */
+    manualChecks: { quote: string; page?: number; description?: string }[];
+  };
 }
 
 export interface Scheme {

@@ -18,7 +18,7 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { screenRules, findEligibilitySections } from "../src/lib/guidelines/text.ts";
+import { screenRules, extractionInput, normalizeForMatch } from "../src/lib/guidelines/text.ts";
 import { extractRulesRegex } from "../src/lib/guidelines/baseline-regex.ts";
 import { fixedPrompt, freePrompt, parseRulesJson } from "../src/lib/guidelines/prompt.ts";
 import { isJudgement, validateRule, type ExtractedRule, type SchemeRules } from "../src/lib/guidelines/schema.ts";
@@ -68,9 +68,9 @@ async function extract() {
   for (const id of ids) {
     const { pages, scanned } = await loadText(id);
     if (scanned) { console.log(`${id}: no text layer (scanned PDF). Run it through OCR first; skipped.`); continue; }
-    const section = findEligibilitySections(pages.join("\n"));
+    const section = extractionInput(pages);
     const save = (method: string, rules: ExtractedRule[], extra: object = {}) =>
-      writeJson(`${DIR}/extracted/${id}.${method}.json`, { scheme: id, source: `${id}.pdf`, method, sectionFound: section.found, rules, ...extra });
+      writeJson(`${DIR}/extracted/${id}.${method}.json`, { scheme: id, source: `${id}.pdf`, method, inputMode: section.mode, rules, ...extra });
 
     if (methods.includes("regex")) save("regex", extractRulesRegex(section.text));
     if (!callLlm) { console.log(`${id}: regex done`); continue; }
@@ -115,13 +115,27 @@ function evaluate() {
   }
   if (goldProblems) return console.log(`Fix the ${goldProblems} problem(s) above in the gold files, then run eval again.`);
 
-  for (const method of SCORED) {
+  // Compare like with like: only schemes that every method has finished.
+  const ids = golds.map(g => g.slice(0, -5));
+  // Outputs without `inputMode` were made by an older section finder; they are stale.
+  const current = (f: string) => existsSync(f) && "inputMode" in readJson<object>(f);
+  const common = ids.filter(id => SCORED.every(m => current(`${DIR}/extracted/${id}.${m}.json`)));
+  const pending = ids.filter(id => !common.includes(id));
+  md.splice(2, 1, `Generated ${new Date().toISOString().slice(0, 10)} from ${golds.length} gold files; ${common.length} schemes have output from every method and are scored. Micro-averaged over schemes.` +
+    (pending.length ? ` **Not yet scored** (some method missing): ${pending.join(", ")}.` : ""));
+
+  // While the LLM run is incomplete, also show the regex baseline on every scheme (not in the CSV).
+  const runs: { method: string; on: string[]; label: string }[] = SCORED.map(m => ({ method: m, on: common, label: m }));
+  const regexAll = ids.filter(id => current(`${DIR}/extracted/${id}.regex.json`));
+  if (pending.length && regexAll.length > common.length) runs.push({ method: "regex", on: regexAll, label: "regex (all schemes)" });
+
+  for (const { method, on, label } of runs) {
+    const main = on === common;
     const scores: SchemeScore[] = [];
     let judgement = 0, total = 0, grounded = 0;
-    for (const g of golds) {
-      const id = g.slice(0, -5);
+    for (const id of on) {
+      const g = `${id}.json`;
       const f = `${DIR}/extracted/${id}.${method}.json`;
-      if (!existsSync(f)) continue;
       const gold = readJson<SchemeRules>(`${DIR}/gold/${g}`);
       const out = readJson<SchemeRules & { rejectedByGrounding?: number }>(f);
       const s = scoreScheme(out.rules, gold.rules);
@@ -129,6 +143,7 @@ function evaluate() {
       judgement += out.rules.filter(isJudgement).length;
       total += out.rules.length;
       grounded += out.rejectedByGrounding ?? 0;
+      if (!main) continue;
       csv.push([id, method, s.rule.tp, s.rule.fp, s.rule.fn, s.field.tp, s.field.fp, s.field.fn, s.exact, s.judgement.predicted, s.judgement.gold, out.rejectedByGrounding ?? ""].join(","));
       if (method === "llm_fixed" && (s.wrongRules.length || s.missedRules.length)) {
         errors.push(`- **${id}**: wrong ${s.wrongRules.map(k => `\`${k}\``).join(", ") || "–"}; missed ${s.missedRules.map(k => `\`${k}\``).join(", ") || "–"}`);
@@ -137,13 +152,39 @@ function evaluate() {
     if (!scores.length) continue;
     const a = aggregate(scores);
     const p = (x: number) => `${(100 * x).toFixed(1)}%`;
-    md.push(`| ${method} | ${a.schemes} | ${p(a.rule.precision)} | ${p(a.rule.recall)} | ${p(a.rule.f1)} | ${p(a.field.precision)} | ${p(a.field.recall)} | ${p(a.exactShare)} | ${total ? p(judgement / total) : "–"} | ${method === "llm_fixed" ? grounded : "–"} |`);
+    md.push(`| ${label} | ${a.schemes} | ${p(a.rule.precision)} | ${p(a.rule.recall)} | ${p(a.rule.f1)} | ${p(a.field.precision)} | ${p(a.field.recall)} | ${p(a.exactShare)} | ${total ? p(judgement / total) : "–"} | ${method === "llm_fixed" ? grounded : "–"} |`);
   }
   md.push("", "Rule = field, operator and value all match the gold rule. Field = the right profile field was used. " +
-    "Judgement share = share of output items marked needs_human_judgement.", "", "## Errors of the proposed method (llm_fixed)", "", ...(errors.length ? errors : ["None."]));
+    "Judgement share = share of output items marked needs_human_judgement.", "", ...inputCoverage(ids),
+    "", "## Errors of the proposed method (llm_fixed)", "", ...(errors.length ? errors : ["None."]));
   writeFileSync(`${DIR}/results/summary.md`, md.join("\n") + "\n");
   writeFileSync(`${DIR}/results/per-scheme.csv`, csv.join("\n") + "\n");
   console.log(md.join("\n"));
+}
+
+/**
+ * How much of the gold can any method see? Share of gold quotes that appear in the text each
+ * method receives (whole short document, or the eligibility sections of a long one). This is an
+ * upper bound on recall. Note: the section finder was tuned while looking at these numbers.
+ */
+function inputCoverage(ids: string[]): string[] {
+  const rows: string[] = [];
+  const modes: Record<string, number> = {};
+  let inside = 0, all = 0;
+  for (const id of ids) {
+    const cache = `${DIR}/text/${id}.json`;
+    if (!existsSync(cache)) continue;
+    const { text, mode } = extractionInput(readJson<{ pages: string[] }>(cache).pages);
+    const input = normalizeForMatch(text);
+    const quotes = readJson<SchemeRules>(`${DIR}/gold/${id}.json`).rules.map(r => normalizeForMatch(r.quote));
+    const n = quotes.filter(q => input.includes(q)).length;
+    inside += n; all += quotes.length; modes[mode] = (modes[mode] ?? 0) + 1;
+    if (n < quotes.length) rows.push(`- ${id} (${mode}): ${n}/${quotes.length} gold quotes in the input`);
+  }
+  const pct = all ? `${(100 * inside / all).toFixed(1)}%` : "–";
+  return ["## Extraction input", "",
+    `Input per scheme: ${Object.entries(modes).map(([m, c]) => `${m} ${c}`).join(", ")} (whole_short = documents under 30,000 characters go in whole).`,
+    `Gold quotes present in the input: ${inside}/${all} (${pct}). This caps the recall of every method.`, "", ...rows];
 }
 
 const cmd = args[0];

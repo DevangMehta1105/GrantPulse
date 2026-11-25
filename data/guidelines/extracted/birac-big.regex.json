@@ -2,7 +2,7 @@
   "scheme": "birac-big",
   "source": "birac-big.pdf",
   "method": "regex",
-  "sectionFound": true,
+  "inputMode": "whole_short",
   "rules": [
     {
       "field": "entityType",

@@ -2,45 +2,13 @@
   "scheme": "sfurti",
   "source": "sfurti.pdf",
   "method": "regex",
-  "sectionFound": false,
+  "inputMode": "sections",
   "rules": [
     {
       "field": "udyamTier",
-      "operator": "IN",
-      "value": [
-        "Micro"
-      ],
-      "quote": "Traditional Industry Cluster, in the context of this document, refers to a geographical concentration of a sizable number of artisans or micro enterprises, suppliers of raw materials, traders, service providers, etc. producing processing and servicing the same or similar types of products and facing common opportunities and threats."
-    },
-    {
-      "field": "complianceFlags.isGreenfield",
       "operator": "EQUALS",
-      "value": true,
-      "quote": "The SFURTI Clusters should preferably be existing clusters (Brownfield) and new clusters (Greenfield), should however be carefully selected after a thorough study of the cluster dynamics and potentiality of the products."
-    },
-    {
-      "field": "complianceFlags.isWomanLed",
-      "operator": "EQUALS",
-      "value": true,
-      "quote": "3 artisans nominated by the IA (including at least one woman) on annual rotation basis, re-nomination may not be allowed in five years;"
-    },
-    {
-      "field": "entityType",
-      "operator": "IN",
-      "value": [
-        "Trust",
-        "Society",
-        "Section 8",
-        "Private Limited",
-        "Partnership"
-      ],
-      "quote": "1860)  Co-operative Society (under appropriate statute)  Registered as Trust  Proprietary firm / partnership  Registered under Companies Act 1956  Private Limited Company  Public Limited Company  Company under Section 8  Producer Company under section 581C  Other (specify) _____________________________ B.2 Date of Incorporation/ Registration (Attach certificate of Incorporation) B.3 Registered Address B.4 Office Address/ Locations B.5 Affiliated to KVIC Yes/ No If yes, provide Certificate No. _________________ Validity of Certificate ____________ II Governance Structure B.6 Composition of the Executive Board / Trustees / Governing Body / Managing Committee and Background of Members # Name of Member Designation Background/ profile Contact Number Email  Not available B.7 In case, IA is registered under Companies Act, provide shareholding pattern # Name of Member Background/ Profile Shareholding (%)  Not available III Operational Profile B.8 Major Objectives – TEMPLATE - SFURTI 45 Vision, Mission, Goal of the organization B.9 What are focus areas of operation  ____________________________________  ____________________________________  ____________________________________  ____________________________________  ____________________________________ B.10 Provide key projects/ activities being undertaken by the IA - Brief description including the project scope, size and duration (mention specific experience in the area/ sector of the proposed project) B.11 Mention key clients/ donors associated with for project implementation along with details on the nature of association B.12 Mention key partnerships/ alliances (if any) IV Management Profile B.13 Background of key Personnel (Professionals and others) with brief profile of the senior management personnel V Financial Position B.14 Key financials of the Organization (provide copy of the audited financial statements for last three years) Fixed Assets Current Assets Current Liabilities Revenue trend for last three years TEMPLATE - SFURTI 46 Profit/ loss for the last three years Any other VI Bank Account Details B.15 Name of Bank B.16 Branch Name B.17 Bank Account Number VII Contact Details B.18 Name of Contact Person B.19 Designation of Contact Person B.20 Correspondence Address B.21 Contact Number B.22 Email Address TEMPLATE - SFURTI 47"
-    },
-    {
-      "field": "yearsOfOperation",
-      "operator": "GTE",
-      "value": 5,
-      "quote": "It shall present the project revenue potential over a 5 year period, starting from commencement of business operations."
+      "value": "Micro",
+      "quote": "(b) In case the PRIs at the cluster level desires to be the IA, it can form an SPV ensuring that the cluster micro-enterprises/beneficiaries hold a minimum 33% of the total equity in the SPV."
     }
   ]
 }

@@ -2,7 +2,7 @@
   "scheme": "nssh",
   "source": "nssh.pdf",
   "method": "regex",
-  "sectionFound": false,
+  "inputMode": "whole_short",
   "rules": [
     {
       "field": "udyamTier",
@@ -18,7 +18,7 @@
       "field": "complianceFlags.isScStLed",
       "operator": "EQUALS",
       "value": true,
-      "quote": "Continuation of National Scheduled Caste and Scheduled Tribe Hub during 15th Financial Cycle i.e. from 2021-22 to 2025-26 — Regarding The undersigned is directed to state that the Standing Finance Committee (SFC) in its meeting held on 11.10.2021 has approved the proposal for continuation of National Scheduled Caste and Scheduled Tribe Hub (NSSH) during 15th Financial Cycle i.e. from 2021-22 to 202526 with an outlay of Rs. 438 crore."
+      "quote": "a) In case of proprietary MSE, the proprietor shall be SC/ST"
     },
     {
       "field": "complianceFlags.hasGstin",

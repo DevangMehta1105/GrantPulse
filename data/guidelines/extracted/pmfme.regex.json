@@ -2,14 +2,12 @@
   "scheme": "pmfme",
   "source": "pmfme.pdf",
   "method": "regex",
-  "sectionFound": true,
+  "inputMode": "sections",
   "rules": [
     {
       "field": "udyamTier",
-      "operator": "IN",
-      "value": [
-        "Micro"
-      ],
+      "operator": "EQUALS",
+      "value": "Micro",
       "quote": "4.2 Eligibility criteria for individual micro enterprises under the scheme:"
     },
     {

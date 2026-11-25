@@ -2,6 +2,17 @@
   "scheme": "kerala-scaleup",
   "source": "kerala-scaleup.pdf",
   "method": "regex",
-  "sectionFound": true,
-  "rules": []
+  "inputMode": "whole_short",
+  "rules": [
+    {
+      "field": "udyamTier",
+      "operator": "IN",
+      "value": [
+        "Micro",
+        "Small",
+        "Medium"
+      ],
+      "quote": "ORDER The objective of the scheme for \"Assistance for Micro to Small, Small to Medium scaling up to MSMEs\" is to provide extensive support to the units which are willing to scale up, by providing financial assistance to the existing MSME units coming under the categories of micro, small or medium category."
+    }
+  ]
 }

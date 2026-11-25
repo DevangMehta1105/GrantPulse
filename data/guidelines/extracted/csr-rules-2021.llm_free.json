@@ -1,0 +1,41 @@
+{
+  "scheme": "csr-rules-2021",
+  "source": "csr-rules-2021.pdf",
+  "method": "llm_free",
+  "inputMode": "whole_short",
+  "rules": [
+    {
+      "field": "entity_type",
+      "operator": "IN",
+      "value": [
+        "Company established under section 8 of the Act",
+        "Registered public trust",
+        "Registered society",
+        "Entity established under an Act of Parliament or a State legislature"
+      ],
+      "quote": "a company established under section 8 of the Act, or a registered public trust or a registered society... or any entity established under an Act of Parliament or a State legislature"
+    },
+    {
+      "field": "tax_registration",
+      "operator": "IN",
+      "value": [
+        "Section 12A of the Income Tax Act, 1961",
+        "Section 80G of the Income Tax Act, 1961"
+      ],
+      "quote": "registered under section 12A and 80 G of the Income Tax Act, 1961"
+    },
+    {
+      "field": "track_record_in_similar_activities",
+      "operator": ">=",
+      "value": "3 years",
+      "quote": "having an established track record of at least three years in undertaking similar activities"
+    },
+    {
+      "field": "registration_requirement",
+      "operator": "equals",
+      "value": "Filing Form CSR-1 electronically with the Registrar",
+      "quote": "Every entity, covered under sub-rule (1), who intends to undertake any CSR activity, shall register itself with the Central Government by filing the form CSR-1 electronically with the Registrar"
+    }
+  ],
+  "wouldFailChecks": 4
+}

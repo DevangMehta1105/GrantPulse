@@ -57,8 +57,37 @@ export function screenRules(raw: unknown[], pages: string[], opts: { schema: boo
 
 // An optional bullet may precede a heading: •, ●, ▪, ■, ➢, ✓, ·, *, - or a private-use font
 // symbol (PDFs often draw bullets as U+F0B7 and similar).
-const HEADINGS = /^\s*(?:[•●▪■➢✓✔·*--]\s*)?(?:\d+(?:\.\d+)*\.?|[ivx]+[.)]|[a-z][.)]|\(\w+\))?\s*(eligibility(?: criteria| conditions| norms)?|who (?:can|is eligible to) apply|eligible (?:entities|beneficiaries|applicants|organi[sz]ations|institutions)|documents? required|required documents|(?:conditions|criteria) for (?:eligibility|assistance|selection)|qualifying criteria|target beneficiaries)\b/i;
-const ANY_HEADING = /^\s*(?:\d+(?:\.\d+)*\.?|[ivx]+[.)]|[A-Z][.)])\s+[A-Z][A-Za-z ,&/()-]{2,60}:?\s*$|^\s*[A-Z][A-Z ,&/()-]{4,60}:?\s*$/;
+const BULLET = String.raw`(?:[•●▪■➢✓✔·*--]\s*)?`;
+const NUMBERING = String.raw`(?:\d+(?:\.\d+)*\.?|[ivx]+[.)]|[a-z][.)]|\(\w+\))`;
+const STARTS_WITH_KEYWORD = new RegExp(String.raw`^\s*${BULLET}${NUMBERING}?\s*(eligibility(?: criteria| conditions| norms)?|who (?:can|is eligible to) apply|eligible (?:entities|beneficiaries|applicants|organi[sz]ations|institutions)|documents? required|required documents|list of documents|documents to be (?:submitted|uploaded)|(?:conditions|criteria) for (?:eligibility|assistance|selection)|qualifying criteria|target beneficiaries)\b`, "i");
+// A numbered line that mentions eligibility anywhere: "3.2. Other Key Stakeholders and their
+// Eligibility Criteria", "F. Implementing Agencies and Eligibility Criteria", "2. Scope and
+// Eligibility". "eligib\w*" also catches the misspelling "ELIGIBLITY" seen in one PDF.
+const NUMBERED_MENTIONS_ELIGIBILITY = new RegExp(String.raw`^\s*${BULLET}${NUMBERING}\s+.{0,80}\beligib\w*`, "i");
+// A short numbered heading naming the agency that applies: "4.4 Implementing Agency (IA)".
+const NUMBERED_AGENCY_HEADING = new RegExp(String.raw`^\s*${NUMBERING}\s+(?:\w+\s+){0,2}implementing agenc(?:y|ies)\b[^.]{0,20}$`, "i");
+// A table-of-contents entry: ends in a page number or has dot leaders ("2.4. Eligibility 5").
+const TOC_LINE = /(?:\s\d{1,3}|\.{4,}\s*\d{0,3})\s*$/;
+
+/** Does this line start an eligibility-type section? (Table-of-contents lines don't.) */
+export function isEligibilityHeading(line: string): boolean {
+  if (line.length > 140 || TOC_LINE.test(line)) return false;
+  return STARTS_WITH_KEYWORD.test(line) || NUMBERED_MENTIONS_ELIGIBILITY.test(line) || NUMBERED_AGENCY_HEADING.test(line);
+}
+
+/**
+ * Does this line look like some other heading, ending the current section? Only short
+ * arabic-numbered titles ("6. Funding Pattern") and ALL-CAPS lines count: roman and letter items
+ * ("iii) The Institute should have been ...") are list items inside a section far more often.
+ */
+export function isOtherHeading(line: string): boolean {
+  const m = /^\s*\d+(?:\.\d+)*\.?\s+([A-Z][A-Za-z ,&/()'-]{2,70}?):?\s*$/.exec(line);
+  if (m) {
+    const title = m[1].trim();
+    return title.split(/\s+/).length <= 8 && !/\b(?:the|of|for|and|to|a|an|in|with|by|or)$/i.test(title);
+  }
+  return /^\s*[A-Z][A-Z ,&/()-]{4,60}:?\s*$/.test(line);
+}
 
 /**
  * Text of the sections headed "Eligibility", "Who can apply", "Documents required" and similar.
@@ -69,18 +98,35 @@ export function findEligibilitySections(text: string): { text: string; found: bo
   const lines = text.split(/\r?\n/);
   const out: string[] = [];
   for (let i = 0; i < lines.length; i++) {
-    if (!HEADINGS.test(lines[i])) continue;
+    if (!isEligibilityHeading(lines[i])) continue;
     out.push(lines[i]);
     let j = i + 1;
     for (; j < lines.length && j - i <= 60; j++) {
-      if (HEADINGS.test(lines[j])) break;
-      if (ANY_HEADING.test(lines[j]) && j - i > 2) break;
+      if (isEligibilityHeading(lines[j])) break;
+      if (isOtherHeading(lines[j]) && j - i > 2) break;
       out.push(lines[j]);
     }
     out.push("");
     i = j - 1;
   }
   return out.length ? { text: out.join("\n").trim(), found: true } : { text, found: false };
+}
+
+/** Below this many characters (about 8 dense pages) the whole document is the extraction input. */
+export const SHORT_DOC_CHARS = 30_000;
+
+export type InputMode = "whole_short" | "sections" | "whole_no_heading";
+
+/**
+ * The text every extraction method receives. Short documents go in whole: their criteria are
+ * often spread over several pages, and there is nothing to save by cutting them. Long documents
+ * are cut to their eligibility sections, or go in whole if no such heading is found.
+ */
+export function extractionInput(pages: string[]): { text: string; mode: InputMode } {
+  const text = pages.join("\n");
+  if (text.length <= SHORT_DOC_CHARS) return { text, mode: "whole_short" };
+  const s = findEligibilitySections(text);
+  return { text: s.text, mode: s.found ? "sections" : "whole_no_heading" };
 }
 
 /** Splits text into sentences (also on list items), for the regex baseline. */

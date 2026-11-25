@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { TraceNode } from "@/lib/types";
 import { Check, ChevronDown, ChevronRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { RuleSourceQuote } from "@/components/provenance/RuleSourceQuote";
 
 interface AstNodeVisualizerProps {
   trace: TraceNode;
@@ -71,6 +72,7 @@ export function AstNodeVisualizer({ trace, level = 0 }: AstNodeVisualizerProps) 
       <div className="min-w-0 flex-1">
         <div className="text-[14px] font-semibold text-[var(--ink)]">{trace.description}</div>
         <div className="text-[13px] text-[var(--ink-soft)] mt-0.5">{trace.reason}</div>
+        {trace.source && <RuleSourceQuote source={trace.source} />}
         {trace.targetValue !== undefined && (
           <div className="mt-2 grid grid-cols-2 gap-3 text-[13px] max-w-md">
             <div>

@@ -1,0 +1,34 @@
+{
+  "scheme": "msme-scip",
+  "source": "msme-scip.pdf",
+  "method": "llm_fixed_unchecked",
+  "sectionFound": true,
+  "rules": [
+    {
+      "field": "complianceFlags.hasUdyam",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "Prospective applicants/entities/units seeking reimbursement must possess a valid\nUdyam Registration."
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "It is mandatory for applicants to furnish a self-declaration confirming non-receipt of\nfunding from either Central or State Government sources for the same IP access.",
+      "description": "Requires verification of a self-declaration confirming non-receipt of funding from Central or State Government sources for the same IP access."
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "ForeignTrademark/ Design registered in the name of individuals are also eligible for\nreimbursement subject to holding an Udyam Registration in their name and having full ownership of the\nenterprise.",
+      "description": "Requires verification that an individual applicant holding the foreign trademark/design has an Udyam registration in their name and possesses full ownership of the enterprise."
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "In the case of a partnership firm, the applicant has to provide proof of ownership of at least\n51% shareholding in the enterprise.",
+      "description": "Requires verification of proof of ownership showing at least 51% shareholding in the enterprise for partnership firms."
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "It is mandatory for applicants to furnish a self-declaration confirming non-receipt of\nfunding from either Central or State Government sources for the same IP asset.",
+      "description": "Requires verification of a self-declaration confirming non-receipt of funding from Central or State Government sources for the same IP asset."
+    }
+  ]
+}

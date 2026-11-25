@@ -1,0 +1,66 @@
+{
+  "scheme": "ddrs",
+  "source": "ddrs.pdf",
+  "method": "llm_fixed",
+  "sectionFound": false,
+  "rules": [
+    {
+      "field": "entityType",
+      "operator": "IN",
+      "value": [
+        "Society",
+        "Trust",
+        "Section 8"
+      ],
+      "quote": "3.4.1 The following categories of organizations shall be eligible for applying for financial assistance under this scheme:\ni. Organizations registered under the Societies Registration Act, 1860 (XXI of 1860), or any relevant Act of the State/Union Territory; or,\nii. A Trust registered under the Indian Trust Act, 1882 or any other similar Act for the time being in force; or,\niii. A Not-for-Profit company registered under Section 8 of the Companies Act, 2013 or any relevant Act for the time being in force.",
+      "page": 11
+    },
+    {
+      "field": "yearsOfOperation",
+      "operator": "GTE",
+      "value": 2,
+      "quote": "Further, the registration should have been in force for at least 2 years at the time of applying for grant under this scheme.",
+      "page": 11
+    },
+    {
+      "field": "complianceFlags.hasNgoDarpan",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "The PIAs seeking Grant-in-Aid under the scheme must register themselves in the NITI Aayog portal (NGO-Darpan) portal and obtain Unique ID of NGO-Darpan before applying for Grant under the scheme.",
+      "page": 11
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Every organisation seeking Grant-in-Aid must be registered either under erstwhile Persons with Disabilities Act, 1995 or Rights of Persons with Disabilities Act, 2016.",
+      "description": "Requires verification that the organization is registered under the Persons with Disabilities Act, 1995 or Rights of Persons with Disabilities Act, 2016.",
+      "page": 11
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "It should have a managing body with its powers, duties and responsibilities clearly defined and laid down in Memorandum of Association.",
+      "description": "Requires checking that the organization has a managing body with powers, duties, and responsibilities clearly specified in its Memorandum of Association.",
+      "page": 11
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "It should have resources, facilities and experience for undertaking the programme.",
+      "description": "Requires evaluation of the organization's resources, facilities, and experience to carry out the programme.",
+      "page": 11
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "It should not be run for profit to any individual or a body of individuals.",
+      "description": "Requires verification that the organization operates on a not-for-profit basis.",
+      "page": 12
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The organisation seeking Grant-in-Aid should also certify that it has not obtained or applied for grants for the same purpose or activity from any other Ministry or Department of Government of India or State Government.",
+      "description": "Requires verification of non-duplication certification for funds applied for or received from other government bodies.",
+      "page": 13
+    }
+  ],
+  "rejected": [],
+  "rejectedByGrounding": 0,
+  "rejectedBySchema": 0
+}

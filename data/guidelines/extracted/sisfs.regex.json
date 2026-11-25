@@ -2,15 +2,19 @@
   "scheme": "sisfs",
   "source": "sisfs.pdf",
   "method": "regex",
-  "sectionFound": true,
+  "inputMode": "whole_short",
   "rules": [
     {
       "field": "entityType",
-      "operator": "IN",
-      "value": [
-        "Private Limited"
-      ],
+      "operator": "EQUALS",
+      "value": "Private Limited",
       "quote": "Shareholding by Indian promoters in the startup should be at least 51% at the time of application to incubator for the scheme, as per Companies Act, 2013 and SEBI (ICDR) Regulations, 2018"
+    },
+    {
+      "field": "complianceFlags.has12A",
+      "operator": "EQUALS",
+      "value": true,
+      "quote": "If the selected startup does not want to utilize the physical infrastructure of the incubator, the incubator shall offer all other resources and services to the startup 5.12 A startup selected by an incubator for assistance under this scheme shall not be charged any fees"
     }
   ]
 }

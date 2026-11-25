@@ -6,7 +6,15 @@ export const AstConditionNodeSchema: z.ZodType<any> = z.lazy(() =>
     field: z.string().min(1, "Field path is required (e.g. turnoverInr, complianceFlags.has80G)"),
     operator: z.enum(["GTE", "LTE", "EQUALS", "IN", "CONTAINS"]),
     value: z.union([z.string(), z.number(), z.boolean(), z.array(z.string()), z.array(z.number())]),
-    description: z.string().min(1, "Rule description is required")
+    description: z.string().min(1, "Rule description is required"),
+    source: z.object({
+      quote: z.string().min(1),
+      page: z.number().optional(),
+      pdf: z.string().min(1),
+      sourceUrl: z.string().optional(),
+      review: z.enum(["approved", "edited"]),
+      reviewedOn: z.string()
+    }).optional()
   })
 );
 
@@ -38,7 +46,15 @@ export const NormalizedSchemeSchema = z.object({
     sourceUrl: z.string().optional(),
     lastVerifiedAt: z.string().nullable(),
     verifiedBy: z.string().optional(),
-    notes: z.string().optional()
+    notes: z.string().optional(),
+    rulesSource: z.object({
+      pdf: z.string(),
+      sourceUrl: z.string().optional(),
+      method: z.string(),
+      reviewedOn: z.string(),
+      reviewer: z.string(),
+      manualChecks: z.array(z.object({ quote: z.string(), page: z.number().optional(), description: z.string().optional() }))
+    }).optional()
   }),
   title: z.string().min(3, "Title must be at least 3 characters"),
   ministryOrFunder: z.string().min(2, "Ministry or funder name is required"),

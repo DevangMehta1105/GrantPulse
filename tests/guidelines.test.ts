@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { validateRule, ruleKey, type ExtractedRule } from "../src/lib/guidelines/schema.ts";
-import { findQuote, screenRules, findEligibilitySections, normalizeForMatch } from "../src/lib/guidelines/text.ts";
+import { findQuote, screenRules, findEligibilitySections, normalizeForMatch, isEligibilityHeading, extractionInput } from "../src/lib/guidelines/text.ts";
 import { extractRulesRegex } from "../src/lib/guidelines/baseline-regex.ts";
 import { scoreScheme, aggregate } from "../src/lib/guidelines/score.ts";
 
@@ -85,6 +85,42 @@ test("findEligibilitySections accepts a bullet before the heading (real CGTMSE s
   assert.match(findEligibilitySections("• Who can apply\nTrusts and societies.").text, /Trusts and societies/);
 });
 
+test("section finder: skips contents lines, keeps list items, finds headings that mention eligibility later", () => {
+  // Table of contents (page numbers) must not start a section; the real heading later must.
+  const toc = ["CONTENTS", "2.4. Eligibility 5", "2.5. Stakeholders 6", "1. Introduction", "Text.",
+    "2.4 Eligibility", "All MSMEs registered on Udyam are eligible.", "2.5 Stakeholders", "Banks."].join("\n");
+  const t = findEligibilitySections(toc).text;
+  assert.match(t, /registered on Udyam/);
+  assert.doesNotMatch(t, /Stakeholders 6/);
+  // Roman-numbered list items inside a section don't end it (real Naya Savera layout).
+  const list = ["5. ELIGIBILITY CRITERIA FOR EMPANELMENT", "i) The institute should be registered.", "ii) Registered for three years.",
+    "iii) The Institute should have been fully functional for a", "minimum period of 3 years.", "6. Funding Pattern", "Grant of 90%."].join("\n");
+  const l = findEligibilitySections(list).text;
+  assert.match(l, /fully functional/);
+  assert.doesNotMatch(l, /Grant of 90%/);
+  // Eligibility mentioned later in a numbered heading, and a misspelt one (real PM VIKAS / DDRS).
+  assert.match(findEligibilitySections("3.2. Other Key Stakeholders and their Eligibility Criteria\nRegistered on NGO Darpan.").text, /NGO Darpan/);
+  assert.match(findEligibilitySections("3.4 CONDITIONS OF ELIGIBLITY OF PROGRAMME IMPLEMENTING\nSocieties registered.").text, /Societies registered/);
+  assert.ok(isEligibilityHeading("4.4 Implementing Agency (IA)"));
+  assert.ok(!isEligibilityHeading("The implementing agency will furnish two colour photographs."));
+});
+
+test("extractionInput sends short documents whole and cuts long ones to their sections", () => {
+  assert.equal(extractionInput(["Short scheme. Eligibility: trusts."]).mode, "whole_short");
+  const long = ["x ".repeat(20_000), "Eligibility\nOnly trusts may apply.\n6. Funding Pattern\nNinety per cent."];
+  const r = extractionInput(long);
+  assert.equal(r.mode, "sections");
+  assert.match(r.text, /Only trusts/);
+  assert.equal(extractionInput(["y ".repeat(20_000)]).mode, "whole_no_heading");
+});
+
+test("regex baseline: one value is EQUALS; group flags only when they are a requirement", () => {
+  const keys = extractRulesRegex("The applicant must be a registered trust under the Act.\nHigher subsidy of 35% for SC/ST and women entrepreneurs.").map(ruleKey);
+  assert.ok(keys.includes("entityType|EQUALS|trust"), keys.join(", "));
+  assert.ok(!keys.some(k => k.includes("isWomanLed") || k.includes("isScStLed")), keys.join(", "));
+  assert.ok(extractRulesRegex("In case of proprietary MSE, the proprietor shall be SC/ST.").map(ruleKey).includes("complianceFlags.isScStLed|EQUALS|true"));
+});
+
 test("regex baseline finds the simple rules", () => {
   const keys = extractRulesRegex(TEXT).map(ruleKey);
   for (const k of ["turnoverInr|LTE|50000000", "yearsOfOperation|GTE|3", "complianceFlags.has12A|EQUALS|true", "complianceFlags.has80G|EQUALS|true"]) {
@@ -102,4 +138,42 @@ test("scoring: precision, recall and exact match", () => {
   const agg = aggregate([perfect, partial]);
   assert.equal(agg.exactShare, 0.5);
   assert.equal(agg.rule.precision, 6 / 7);
+});
+
+// ---------------------------------------------------------------- review step
+import { describeRule, validateReview, reviewedAst, manualChecks, documentKeywords, type ReviewedScheme } from "../src/lib/guidelines/review.ts";
+
+const REVIEW_PAGES = ["The applicant must be a registered trust or society.", "It should have been registered for at least three years and hold 12A registration. The project must be viable."];
+
+test("review: an edited rule keeps its quote, and every kept quote must be in the PDF", () => {
+  const original = { field: "yearsOfOperation", operator: "GTE" as const, value: 2, quote: "registered for at least three years" };
+  const fixed = { ...original, value: 3 };
+  assert.deepEqual(validateReview([{ decision: "edited", rule: fixed, original }], REVIEW_PAGES), []);
+  const moved = { ...fixed, quote: "registered for at least five years" };
+  const errs = validateReview([{ decision: "edited", rule: moved, original }], REVIEW_PAGES);
+  assert.ok(errs.some(e => e.includes("quote can't be edited")) && errs.some(e => e.includes("not found")), errs.join("; "));
+  // A rejected rule is not checked at all; an approved one must still follow the format.
+  assert.deepEqual(validateReview([{ decision: "rejected", rule: moved }], REVIEW_PAGES), []);
+  assert.ok(validateReview([{ decision: "approved", rule: { ...fixed, field: "age" } }], REVIEW_PAGES).length > 0);
+});
+
+test("review: approved rules become an AST with their source; judgements become manual checks", () => {
+  const s: ReviewedScheme = {
+    scheme: "demo", title: "Demo scheme", ministry: "Demo", pdf: "demo.pdf", sourceUrl: "https://example.gov.in/demo.pdf",
+    grantType: "Subsidy", method: "llm_fixed", reviewedOn: "2026-11-25", reviewer: "Tester",
+    items: [
+      { decision: "approved", rule: { field: "entityType", operator: "IN", value: ["Trust", "Society"], quote: "must be a registered trust or society", page: 1 } },
+      { decision: "rejected", rule: { field: "turnoverInr", operator: "LTE", value: 1, quote: "must be a registered trust or society" } },
+      { decision: "approved", rule: { field: "complianceFlags.has12A", operator: "EQUALS", value: true, quote: "hold 12A registration", page: 2 } },
+      { decision: "approved", rule: { needs_human_judgement: true, quote: "The project must be viable.", page: 2 } }
+    ]
+  };
+  const ast = reviewedAst(s)!;
+  assert.equal(ast.children.length, 2);
+  const first = ast.children[0] as { description: string; source?: { page?: number; quote: string } };
+  assert.equal(first.description, "Applicant must be one of: Trust, Society");
+  assert.equal(first.source?.page, 1);
+  assert.deepEqual(manualChecks(s), [{ quote: "The project must be viable.", page: 2 }]);
+  assert.deepEqual(documentKeywords(s), ["12a"]);
+  assert.equal(describeRule({ field: "turnoverInr", operator: "LTE", value: 50_000_000, quote: "x" }), "Annual turnover at most ₹5 crore");
 });

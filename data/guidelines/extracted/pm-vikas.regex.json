@@ -2,13 +2,13 @@
   "scheme": "pm-vikas",
   "source": "pm-vikas.pdf",
   "method": "regex",
-  "sectionFound": true,
+  "inputMode": "sections",
   "rules": [
     {
       "field": "complianceFlags.hasNgoDarpan",
       "operator": "EQUALS",
       "value": true,
-      "quote": "d) The institution must have been registered on NITI Aayog Portal i.e. http://ngodarpan.gov.in."
+      "quote": "b) Should be registered on the NITI Aayog’s NGO Darpan Portal."
     }
   ]
 }

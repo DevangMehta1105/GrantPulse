@@ -2,37 +2,13 @@
   "scheme": "ddrs",
   "source": "ddrs.pdf",
   "method": "regex",
-  "sectionFound": false,
+  "inputMode": "sections",
   "rules": [
-    {
-      "field": "complianceFlags.isGreenfield",
-      "operator": "EQUALS",
-      "value": true,
-      "quote": "Budget Estimate/Standardised Calculation Sheet for new projects and continuing projects 81"
-    },
     {
       "field": "complianceFlags.hasNgoDarpan",
       "operator": "EQUALS",
       "value": true,
       "quote": "3.4.3 The PIAs seeking Grant-in-Aid under the scheme must register themselves in the NITI Aayog portal (NGO-Darpan) portal and obtain Unique ID of NGO-Darpan before applying for Grant under the scheme."
-    },
-    {
-      "field": "complianceFlags.isScStLed",
-      "operator": "EQUALS",
-      "value": true,
-      "quote": "the organisation should provide for reservation for Scheduled Castes and Scheduled Tribes or OBC in posts and services as per the prescribed guidelines."
-    },
-    {
-      "field": "yearsOfOperation",
-      "operator": "GTE",
-      "value": 5,
-      "quote": "No. Name of Posts Amended proposed qualification and experience 1 Project Director/ Coordinator Post Graduate in related field from any recognized University with 5 Years experience 2 Medical Doctor (Pediatrician/ Psychiatrist/ ENT Specialist/ Neurologist/ Orthopedic Surgeon/etc.) MD or PG Diploma in area of Specialization 3 Nurse Degree or Diploma in nursing 4 Senior Occupational Therapist Post Graduate in related field with 2 Years experience or Graduate in related field with 5 Years experience 5 Junior Occupational Therapist Graduate in related field with 2 years experience."
-    },
-    {
-      "field": "complianceFlags.isWomanLed",
-      "operator": "EQUALS",
-      "value": true,
-      "quote": "\"haemophilia\" means an inheritable disease, usually affecting only male but transmitted by women to their male children, characterised by loss or impairment of the normal clotting ability of blood so that a minor would may result in fatal bleeding;"
     }
   ]
 }

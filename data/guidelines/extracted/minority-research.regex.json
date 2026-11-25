@@ -2,6 +2,6 @@
   "scheme": "minority-research",
   "source": "minority-research.pdf",
   "method": "regex",
-  "sectionFound": true,
+  "inputMode": "sections",
   "rules": []
 }

@@ -14,6 +14,12 @@ function getNestedValue(obj: any, path: string): any {
   return current;
 }
 
+/** Equality that ignores case for text: PDF-extracted rules may say "manufacturing", a profile "Manufacturing". */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (typeof a === "string" && typeof b === "string") return a.trim().toLowerCase() === b.trim().toLowerCase();
+  return a === b;
+}
+
 /**
  * Evaluates a single leaf condition node against the organization profile.
  */
@@ -24,7 +30,7 @@ function evaluateConditionNode(node: AstConditionNode, org: Organization, idPref
 
   switch (node.operator) {
     case 'EQUALS':
-      passed = actualValue === node.value;
+      passed = sameValue(actualValue, node.value);
       reason = passed 
         ? `Matched requirement: ${node.description}`
         : `Expected "${node.value}", but entity has "${actualValue ?? 'Not Set'}"`;
@@ -46,7 +52,7 @@ function evaluateConditionNode(node: AstConditionNode, org: Organization, idPref
 
     case 'IN':
       if (Array.isArray(node.value)) {
-        passed = (node.value as any[]).includes(actualValue);
+        passed = (node.value as any[]).some(v => sameValue(actualValue, v));
         reason = passed
           ? `Qualified: "${actualValue}" is in allowed types [${(node.value as any[]).join(', ')}]`
           : `Entity type "${actualValue ?? 'Unknown'}" is not eligible. Allowed: [${(node.value as any[]).join(', ')}]`;
@@ -87,6 +93,7 @@ function evaluateConditionNode(node: AstConditionNode, org: Organization, idPref
     reason,
     actualValue,
     targetValue: node.value,
+    ...(node.source ? { source: node.source } : {}),
   };
 }
 

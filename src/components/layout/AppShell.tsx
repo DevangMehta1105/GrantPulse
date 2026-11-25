@@ -88,7 +88,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
           <nav aria-label="Footer: about the data" className="space-y-2 text-[14px]">
             <div className="label">About the data</div>
-            {[["/eligibility", "How rules are checked"], ["/counterfactual", "What-if simulator"]].map(([href, label]) => (
+            {[["/eligibility", "How rules are checked"], ["/counterfactual", "What-if simulator"], ["/review", "Review extracted rules"]].map(([href, label]) => (
               <Link key={href} href={href} className="block text-[var(--ink-soft)] hover:text-[var(--ink)] no-underline">{label}</Link>
             ))}
           </nav>

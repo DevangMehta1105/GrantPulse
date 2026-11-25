@@ -2,26 +2,18 @@
   "scheme": "standup-india",
   "source": "standup-india.pdf",
   "method": "regex",
-  "sectionFound": true,
+  "inputMode": "whole_short",
   "rules": [
     {
-      "field": "complianceFlags.isWomanLed",
+      "field": "complianceFlags.isGreenfield",
       "operator": "EQUALS",
       "value": true,
-      "quote": " SC/ST and/or women entrepreneurs, above 18 years of age  Loans under the scheme are available for only green field projects."
-    },
-    {
-      "field": "complianceFlags.isScStLed",
-      "operator": "EQUALS",
-      "value": true,
-      "quote": " SC/ST and/or women entrepreneurs, above 18 years of age  Loans under the scheme are available for only green field projects."
+      "quote": "Objective  Promote entrepreneurship amongst women, SC & ST category  Provide loans for greenfield enterprises in manufacturing, services or the trading sector and activities allied to agriculture 1 https://www.narendramodi.in/pm-modi-at-the-launch-of-stand-up-india-initiative-in-noida-uttar-pradesh-440007 2https://pib.gov.in/PressReleaseIframePage.aspx?PRID=1737320#:~:text=Key%20Highlights%3A,Scheduled%20Tribe%20and%20women% 20borrowers."
     },
     {
       "field": "udyamTier",
-      "operator": "IN",
-      "value": [
-        "Small"
-      ],
+      "operator": "EQUALS",
+      "value": "Small",
       "quote": "Apart from linking prospective borrowers to banks for loans, the online portal https://www.standupmitra.in/ developed by Small Industries Development Bank of India (SIDBI) for Stand-Up India Scheme is also providing guidance to prospective entrepreneurs in their endeavour to set up business enterprises, starting from training to filling up loan applications, as per bank requirements."
     },
     {

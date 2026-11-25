@@ -1,0 +1,10 @@
+{
+  "scheme": "mse-cdp",
+  "source": "mse-cdp.pdf",
+  "method": "llm_fixed",
+  "sectionFound": true,
+  "rules": [],
+  "rejected": [],
+  "rejectedByGrounding": 0,
+  "rejectedBySchema": 0
+}

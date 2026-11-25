@@ -1,0 +1,45 @@
+{
+  "scheme": "kerala-scaleup",
+  "source": "kerala-scaleup.pdf",
+  "method": "llm_fixed",
+  "sectionFound": true,
+  "rules": [
+    {
+      "needs_human_judgement": true,
+      "quote": "Expansion period should start from one year after the date of commencement of production.",
+      "description": "Requires verifying that the unit's expansion period started at least one year after the date of commencement of production.",
+      "page": 3
+    },
+    {
+      "field": "sector",
+      "operator": "IN",
+      "value": [
+        "manufacturing",
+        "service"
+      ],
+      "quote": "Any units engaged in manufacturing or service sectorcan apply.",
+      "page": 3
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Working capital assistance will get onlyifthe units avail working capital loan from any financial institution, Kerala financial Corporation(KFC) or Kerala State Industrial Development Corporation (KSIDC).",
+      "description": "Requires verifying whether the unit has availed a working capital loan from an eligible financial institution.",
+      "page": 3
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Units expansion period starting from 01-01-2021 is eligible for applying this scheme.",
+      "description": "Requires verifying that the unit's expansion period started on or after 01-01-2021.",
+      "page": 4
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "All machineries which are availed subsidy from District Industries Centre (DIC) or any other department and existing working capital loan is not eligible for assistance under this scheme.",
+      "description": "Requires checking that machineries or working capital loans have not already received subsidies from DIC or other departments.",
+      "page": 4
+    }
+  ],
+  "rejected": [],
+  "rejectedByGrounding": 0,
+  "rejectedBySchema": 0
+}

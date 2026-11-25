@@ -1,0 +1,67 @@
+{
+  "scheme": "naya-savera",
+  "source": "naya-savera.pdf",
+  "method": "llm_fixed",
+  "sectionFound": true,
+  "rules": [
+    {
+      "needs_human_judgement": true,
+      "quote": "The institute should be registered body or run by any organisation registered under the Societies Registration Act, 1860 / Companies Act, 2014 or any other relevant /act of the State/Union Territory.",
+      "description": "Requires verification of registration under the Societies Registration Act, 1860, Companies Act, 2014, or any relevant State/UT Act.",
+      "page": 3
+    },
+    {
+      "field": "yearsOfOperation",
+      "operator": "GTE",
+      "value": 3,
+      "quote": "The registration for at least three years will be required in respect of the organizations/implementing agency which desired to apply for empanelment as on date of notification inviting applications from States/UTs/ Coaching Institutions.",
+      "page": 3
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The School/ College / institutes should have the required number of qualified faculty members either on its pay roll or on part-time basis.",
+      "description": "Requires verification of required number of qualified faculty members on payroll or part-time basis.",
+      "page": 15
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The School/ College / institutes should have necessary infrastructure such as premises, library, requisite equipment etc. to run the coaching classes.",
+      "description": "Requires verification of infrastructure including premises, library, and requisite equipment.",
+      "page": 15
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The institution should have residential facility with separate hostels for boys and girls equipped with security guards.",
+      "description": "Requires verification of residential facilities with separate hostels for boys and girls and security guards.",
+      "page": 15
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "Hostels must have proper Mess facility, electricity, drinking water and sufficient number of toilets/bathrooms etc.",
+      "description": "Requires verification of hostel amenities including mess, electricity, drinking water, and toilets/bathrooms.",
+      "page": 15
+    },
+    {
+      "field": "yearsOfOperation",
+      "operator": "GTE",
+      "value": 3,
+      "quote": "The School/College/institutes institutes should have minimum three years experience of imparting coaching for the relevant Course.",
+      "page": 15
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The School/College/institutes Coaching institutes should have a minimum success rate of 15% in coaching for admission to professional/technical courses.",
+      "description": "Requires verification of minimum 15% success rate in coaching for admission to professional/technical courses.",
+      "page": 15
+    },
+    {
+      "needs_human_judgement": true,
+      "quote": "The Institutes/Schools/Colleges should be affiliated with CBSE/ICSE or State Education Boards to be eligible for this component and should have been fully functional for a minimum period of three years at the time of applying under this scheme.",
+      "description": "Requires verification of affiliation with CBSE/ICSE or State Education Boards and operational duration of at least three years.",
+      "page": 15
+    }
+  ],
+  "rejected": [],
+  "rejectedByGrounding": 0,
+  "rejectedBySchema": 0
+}

@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { cn, formatFunding, formatDate } from "@/lib/utils";
 import { listLeafRules } from "@/lib/ast-engine/rules";
 import { SourceBadge, VerificationLine } from "@/components/provenance/SourceBadge";
+import { RulesSourceLine } from "@/components/provenance/RuleSourceQuote";
 import { PageHeader, EmptyState } from "@/components/ui/PageHeader";
 import { CATALOG_VERSION } from "@/data/catalog";
 
@@ -194,6 +195,7 @@ export default function SchemesPage() {
                 <div className="flex flex-wrap items-center gap-1.5 mb-3">
                   <span className="pill pill-accent">{scheme.grantType}</span>
                   <SourceBadge source={scheme.dataSource} />
+                  <RulesSourceLine rulesSource={scheme.provenance?.rulesSource} />
                   {app && <span className="pill pill-ok">In tracker · {STATE_LABEL[app.currentState] || app.currentState}</span>}
                 </div>
 
