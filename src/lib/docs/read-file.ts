@@ -4,8 +4,10 @@
  * - PDF with a text layer (downloaded from a portal): text is read directly with pdf.js.
  * - Scanned PDF or image: pages are rendered and read with Tesseract OCR.
  *
- * Tesseract downloads its engine and English language data from a CDN the first time it runs
- * (a few MB, then cached by the browser). Only the model is downloaded; the document stays local.
+ * Tesseract's engine and English model are served from public/tesseract/ when present
+ * (`npm run ocr:offline`, run automatically before `npm run dev`), so OCR works offline.
+ * Otherwise they are downloaded from a CDN the first time (then cached by the browser).
+ * Either way only the engine comes over the network; the document stays local.
  */
 
 export type TextMethod = "pdf_text_layer" | "ocr";
@@ -49,10 +51,25 @@ function fragmentsToLines(items: PositionedText[]): string {
     .join("\n");
 }
 
+/** Base URL of the local OCR files if they are served, else null (then Tesseract uses its CDN). */
+async function localOcrAssets(): Promise<string | null> {
+  const base = `${window.location.origin}/tesseract`;
+  try {
+    const res = await fetch(`${base}/eng.traineddata`, { method: "HEAD" });
+    return res.ok ? base : null;
+  } catch {
+    return null;
+  }
+}
+
 async function ocrImages(images: (HTMLCanvasElement | File)[], onProgress?: Progress): Promise<{ text: string; confidence: number }> {
   const { createWorker } = await import("tesseract.js");
   onProgress?.("Loading the OCR engine (first time only)…");
+  const local = await localOcrAssets();
   const worker = await createWorker("eng", undefined, {
+    // Local copies in public/tesseract/ (npm run ocr:offline) make OCR work without internet.
+    // Absolute URLs: the worker runs from a blob URL, where relative paths don't resolve.
+    ...(local ? { workerPath: `${local}/worker.min.js`, corePath: local, langPath: local, gzip: false } : {}),
     logger: m => {
       if (m.status === "recognizing text") onProgress?.("Reading text…", m.progress);
     }

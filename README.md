@@ -37,7 +37,7 @@ GrantPulse helps Indian MSMEs and NGOs work out how ready they are to apply for 
 |---|---|---|
 | Scheme rules | 22 official guideline PDFs in `data/guidelines/`, downloaded once by hand. URL, download date and version notes are in [`sources.csv`](data/guidelines/sources.csv). | Nothing in the running app contacts a government website. Rules reach the catalog only after human review (`src/data/reviewed-rules.json`). |
 | Other catalog entries | Typed in by hand in [`src/data/catalog.ts`](src/data/catalog.ts), each with its official link and a "last verified" date, or "not yet verified". | |
-| Organisation documents | Uploaded by the user. Read **in the browser**; files never leave it. | The OCR model downloads from a CDN on first use. |
+| Organisation documents | Uploaded by the user. Read **in the browser**; files never leave it. | OCR works offline: `npm run dev` first copies the engine and model into `public/tesseract/` (`npm run ocr:offline`). Without them it falls back to a CDN. |
 | Evaluation documents | **Synthetic**, generated from templates (`src/lib/docs/samples.ts`), always labelled "SAMPLE DOCUMENT". | No real official documents were available. |
 | Answer key for module B | `data/guidelines/gold/`, 22 files, 128 items. | **Written by an AI model (Claude), not by a person**: blind to the methods' output, every quote verified against the PDF. See [`data/guidelines/README.md`](data/guidelines/README.md). |
 
@@ -73,7 +73,7 @@ From `npm run guidelines -- eval` ([full results](data/guidelines/results/summar
 
 ```bash
 npm install
-npm run dev          # http://localhost:3000
+npm run dev          # http://localhost:3000 (first sets up offline OCR files)
 npm test             # unit tests (Node's built-in runner, no extra packages)
 npm run build
 ```

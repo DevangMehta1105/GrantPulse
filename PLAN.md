@@ -38,7 +38,7 @@ _Last updated: 2026-11-25. Replaces the old `Spec_v3.md`._
 ### Module A: what exists now
 - `src/lib/docs/checks.ts`: pure validators with no imports. GSTIN check digit (tested against the GST documentation example `27AAPFU0939F1ZV`) and state code; PAN format, holder type (4th character) compared with the organisation type, and name initial (5th character); CIN structure and company type; Udyam, CSR-1 and 12A/80G URN formats; assessment-year validity → expiry date; Jaro-Winkler name matching (threshold 0.9).
 - `src/lib/docs/analyze.ts`: `classifyDocument` (keywords), field extraction (`findPan`, `findGstin`, `findUrn`, `findUdyam`, `findCsr1`, `findCin`, `findName`), `repairByShape` (fixes OCR letter/digit swaps), `runChecks` (including cross-checks against PAN/GSTIN already saved), and `analyzeDocument` → `{docType, fields, checks, status}`. Status is one of `valid | expiring | mismatch | expired | unreadable`.
-- `src/lib/docs/read-file.ts`: browser only. pdf.js reads the PDF text layer; if there is too little text, pages are rendered at 300 dpi and read with Tesseract OCR (`tesseract.js`, English). Files never leave the browser. Tesseract downloads its model from a CDN on first use.
+- `src/lib/docs/read-file.ts`: browser only. pdf.js reads the PDF text layer; if there is too little text, pages are rendered at 300 dpi and read with Tesseract OCR (`tesseract.js`, English). Files never leave the browser. Tesseract's engine and model are served from `public/tesseract/` (git-ignored; `npm run ocr:offline`, run by `predev`), so OCR works offline; CDN fallback if missing.
 - `src/lib/docs/samples.ts`: **synthetic** sample documents built for the current organisation, in five variants: `valid | bad_checksum | wrong_pan | wrong_name | expired`. **The student has no real official documents**, so synthetic samples are the test data and will be the evaluation dataset.
 - `src/app/documents/page.tsx`: upload or load a sample → automatic analysis → list of checks → editable read text (the checks re-run live) → save. Documents with failed checks are saved but marked FAILED. Only VERIFIED documents (status valid or expiring) count towards readiness. A new upload of the same type replaces the old one.
 - `src/context/AppContext.tsx`: `addDocument(..., { analysis })` → `addAnalyzedDocument`. The check results are stored inside `ocrExtractedData` (a JSONB column in Supabase), so **no database migration was needed**.
@@ -83,7 +83,7 @@ _Last updated: 2026-11-25. Replaces the old `Spec_v3.md`._
 
 ### Known limits and open issues (module A)
 - ~~Cross-checks only compare against documents already saved~~ (fixed 2026-11-25): every upload re-checks the organisation's other documents, and the Documents page has a "Re-check all" button (`src/lib/docs/recheck.ts`). It re-runs the checks on the stored fields (no OCR), so it also catches orders that expired since upload and profile changes. The CIN is stored from now on; older documents read it again from the stored text.
-- The first OCR run needs internet (CDN model download). Could self-host later.
+- ~~The first OCR run needs internet~~ (fixed 2026-11-25: local engine and model in `public/tesseract/`, same `4.0.0_best_int` model the evaluation measured; checked with a Node OCR run on the local model).
 - The 12A/80G URN structure (PAN + section letter + year + serial) is based on the format as commonly described; check it against one public sample order if one can be found.
 
 ### Next steps, in order

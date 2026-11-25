@@ -42,3 +42,6 @@ next-env.d.ts
 
 # evaluation: Tesseract model cache
 /data/eval/.cache/
+
+# OCR engine and model for offline use (npm run ocr:offline)
+/public/tesseract/
