@@ -15,7 +15,7 @@ _Last updated: 2026-11-25. Replaces the old `Spec_v3.md`._
 1. **Finish the LLM extraction:** `npm run guidelines -- extract`, once a day until every scheme is done. **The `gemini-3.5-flash` free tier allows only about 20 requests a day** (it stopped after 20 on 2026-11-24/25), and 42 are needed (21 schemes × 2 methods), so expect about 3 days. Finished replies are cached, so each run continues where the last stopped. Keep **one model for the whole run**; if `GEMINI_MODEL` changes, delete `llm-replies/` and `extracted/*.llm_*` and re-run everything.
 2. `npm run guidelines -- eval`. It now scores **only schemes that every method has finished with the current section finder** (outputs without `inputMode` are stale and ignored), lists the schemes not yet scored, and adds a "regex (all schemes)" row while the run is incomplete. Don't tune further against the gold: the section finder was already tuned while looking at gold-quote coverage, and the report must say so.
 3. **Student: review the rules** on `/review` (run `npm run dev` locally; saving writes `src/data/reviewed-rules.json`, which is committed to git). Do this after step 1, so the review uses the final extraction. Section 8 needs ≥ 20 schemes reviewed.
-4. ~~Connect A and B to the readiness score~~ (done 2026-11-25, see the Done table). Next: the README rewrite (section 8 checklist). Optional: show the combined readiness on the schemes list and home page (only the scheme detail page shows it now).
+4. ~~Connect A and B to the readiness score~~ (done 2026-11-25, see the Done table). ~~README rewrite~~ (done 2026-11-25). After the final eval, replace the "Results pending" block in README.md with the module B table. Optional: show the combined readiness on the schemes list and home page (only the scheme detail page shows it now).
 
 **Waiting on the student (remind them, but don't block on it):**
 - Spot-check about 5 gold files against their PDFs (suggested: cgtmse, standup-india, ddrs, csr-rules-2021, pmfme) and record the agreement, so the report can quantify the AI-written answer key.
@@ -237,7 +237,7 @@ Before deleting, check `src/components/layout/` (navigation) and `src/app/api/` 
 - [ ] At least 20 guideline PDFs are processed, reviewed and in the catalog, each rule linked to its source sentence.
 - [ ] The three-way extraction comparison has a results table.
 - [x] The readiness score combines extracted rules with checked documents, and every rule shows its reason (built 2026-11-25; extracted rules appear once reviewed on `/review`).
-- [ ] The README is updated: modules, data sources, limits.
+- [x] The README is updated: modules, data sources, limits (rewritten 2026-11-25; **the module B results table is a placeholder** until the Gemini run and final eval are done).
 - [ ] (Optional) CSR matching with the history-based evaluation.
 
 ## 9. Viva talking points

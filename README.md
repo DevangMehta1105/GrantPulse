@@ -1,48 +1,71 @@
 # GrantPulse
 
-> **Phase 2 in progress.** See [PLAN.md](PLAN.md) for the revised scope, what is being removed, and the build plan. Parts of this README describe Phase 1 modules that are scheduled for removal.
+GrantPulse helps Indian MSMEs and NGOs work out how ready they are to apply for a government scheme or a CSR category. It turns two kinds of unstructured input, **official scheme guideline PDFs** and **the organisation's own registration documents**, into a readiness score in which every rule and every document carries its reason.
 
-A readiness portal for Indian MSMEs and NGOs. It tells an organisation how ready it is for each government scheme or CSR category, explains every eligibility rule it passes or fails, and lists what is missing.
+**What it does not do:** it does not crawl government or CSR portals, submit applications, or confirm with an issuing authority that a registration number was actually issued.
 
-**What GrantPulse does not do:** it does not crawl government or CSR portals, it does not submit applications anywhere, and it does not verify registration numbers with issuing authorities.
+> Build history, decisions and the remaining work are in [PLAN.md](PLAN.md).
+
+---
+
+## How it fits together
+
+```
+ Guideline PDF ──► Module B: PDF to rules ──► human review ──► scheme catalog ─┐
+                   (LLM, fixed format,       (/review)                        │
+                    grounding check)                                          ▼
+                                                                    Rule engine ──► readiness score
+                                                                      ▲              (with a reason
+ Uploaded document ──► Module A: document checker ──► evidence ───────┘               for every item)
+                       (OCR, offline checks)
+```
+
+| Part | Where | What it does |
+|---|---|---|
+| **Module A: document checker** | `src/lib/docs/`, `/documents` | Reads a PAN card, GST certificate, Udyam certificate, 12A/80G order or CSR-1 registration in the browser (PDF text layer, or Tesseract OCR for scans and photos). Then checks it offline: GSTIN check digit and state code, PAN format and holder type, the PAN embedded in GSTIN and 12A/80G numbers, CIN structure, name consistency (Jaro-Winkler), and expiry dates. Each document gets a status: `valid`, `expiring`, `mismatch`, `expired` or `unreadable`. |
+| **Module B: guideline PDF to rules** | `src/lib/guidelines/`, `scripts/guidelines.ts`, `/review` | Finds the eligibility sections of a scheme's guideline PDF and asks an LLM for rules in a **fixed format** (only the profile fields the rule engine knows). Every rule must quote its source sentence, and a **grounding check** rejects any rule whose quote is not in the PDF. Criteria a machine can't check are kept as `needs_human_judgement`. A person then approves, edits or rejects each rule on `/review`; only approved rules reach the catalog. |
+| **Rule engine** | `src/lib/ast-engine/` | Evaluates AND/OR/NOT rule trees against the organisation profile and explains every rule. Uploaded documents are **evidence**: a checked document makes a "must hold X" rule pass, an expired one makes it fail, and without one the answer rests on the self-declared profile (and says so). |
+| **Readiness score** | `src/lib/ast-engine/readiness.ts`, scheme page | Every scheme rule and every mandatory document counts as one requirement; the score is the share met. Each requirement shows its reason. |
+| Application tracker | `src/lib/fsm/`, `/pipeline` | Records an application from shortlist to sanction in a SHA-256 hash-linked history. You apply on the official portal yourself. |
+| What-if simulator | `/counterfactual` | Shows which schemes would open up with more registrations. It uses the profile only, not documents. |
 
 ---
 
 ## Data sources
 
-Every record on screen carries one of these labels:
+| Data | Source | Notes |
+|---|---|---|
+| Scheme rules | 22 official guideline PDFs in `data/guidelines/`, downloaded once by hand. URL, download date and version notes are in [`sources.csv`](data/guidelines/sources.csv). | Nothing in the running app contacts a government website. Rules reach the catalog only after human review (`src/data/reviewed-rules.json`). |
+| Other catalog entries | Typed in by hand in [`src/data/catalog.ts`](src/data/catalog.ts), each with its official link and a "last verified" date, or "not yet verified". | |
+| Organisation documents | Uploaded by the user. Read **in the browser**; files never leave it. | The OCR model downloads from a CDN on first use. |
+| Evaluation documents | **Synthetic**, generated from templates (`src/lib/docs/samples.ts`), always labelled "SAMPLE DOCUMENT". | No real official documents were available. |
+| Answer key for module B | `data/guidelines/gold/`, 22 files, 128 items. | **Written by an AI model (Claude), not by a person**: blind to the methods' output, every quote verified against the PDF. See [`data/guidelines/README.md`](data/guidelines/README.md). |
 
-| Label | Meaning |
-|---|---|
-| **Curated catalog** | Typed in by hand from official guidelines, in [`src/data/catalog.ts`](src/data/catalog.ts). Each entry links to its official source and shows its "last verified" date, or "not yet verified". |
-| **Uploaded file** | Imported by a user from CSV/JSON. Not checked by GrantPulse. |
-| **Live sandbox** | Reserved for the NIC e-invoice sandbox (test data only). **Not connected yet.** |
-| **Synthetic demo** | Made-up data for demos and tests, including legacy rows from the old fixture data. |
+Every record on screen carries a source label (curated catalog, uploaded file, synthetic demo); PDF-extracted rules also show their source sentence and page.
 
-Why there is no live scheme data: Indian government portals have no public scheme APIs, use CAPTCHAs and sessions, and publish rules in PDF notifications. An earlier version presented hand-written fixtures as "live crawls"; that code has been removed.
-
-### Verifying a catalog entry
-
-1. Open the entry's `sourceUrl` and compare the amounts, deadline and eligibility rules.
-2. Correct the entry in `src/data/catalog.ts`.
-3. Set `lastVerifiedAt` (ISO date) and `verifiedBy`, and bump `CATALOG_VERSION`.
-
-Never set `lastVerifiedAt` without actually checking the source.
+**Why not scrape the portals?** They have no public APIs, use CAPTCHAs and login sessions, and publish eligibility rules only as PDF notifications. That finding is why the project works from downloaded PDFs and uploaded documents.
 
 ---
 
-## Modules and their limits
+## Results
 
-| Module | What it does | Limits |
-|---|---|---|
-| Eligibility rules (`src/lib/ast-engine`) | Evaluates AND/OR/NOT rule trees against the organisation profile, with a reason for every rule. | Profile data is self-declared. Rules are only as good as the catalog entry. |
-| What-if simulator | Shows which entries would pass if you held more registrations. | The total is a sum of listed maximums, not a forecast. Cost/time figures are rough, unsourced guesses. |
-| Document vault | Checks that a registration number has the expected **format** (regex). | No OCR: scanned PDFs and images cannot be read; the user types the details. A well-formed fake number passes. Files are not stored. |
-| Keyword overlap | Counts shared terms from a fixed ~70-word list. | Not a language model or learned embedding. |
-| Application tracker | Records status from shortlist to sanction, in a SHA-256 hash-linked history. | You submit on the official portal yourself. The hash chain catches partial edits but is not tamper-proof: anyone with write access can rebuild it. |
-| Proposal drafter | Fills a fixed template with profile facts. | Not AI-generated, not ready to file. Unknowns are `[placeholders]`; the budget split is illustrative. |
-| Utilization ledger | Records expenses against a sanctioned amount and prints a **draft** UC in the Form GFR 12-A layout. | Does not audit. The draft must be certified by the authorised signatory. Budget-head percentages are illustrative, not from GFR. |
-| Form field mapper (`src/lib/autofill`) | Maps profile fields onto form fields. | Tested only on synthetic forms with fictional funders. Leaves registration numbers, declarations and file uploads for the applicant; never invents values. |
+### Module A: document checker
+From `npm run eval:docs` ([full results](data/eval/summary.md)): 46 synthetic documents (2 organisations × 6 types × tampering variants) in 8 image conditions, 368 OCR runs.
+
+- Clean, low-contrast, JPEG-compressed and "phone photo" images: **100%** of registration numbers read exactly; every tampering variant (bad checksum, wrong PAN, wrong name, expired) gets the right verdict on clean images.
+- Mild blur (σ 1.5): 97.8% of numbers; 3° rotation: 91.3%. Heavy blur (σ 3) and 8° rotation break OCR (0%).
+- **No tampered document was ever judged valid.** Bad OCR leads to `unreadable` or a false alarm, never to a missed tampering.
+
+### Module B: guideline PDF to rules
+From `npm run guidelines -- eval` ([full results](data/guidelines/results/summary.md)). Three methods are compared on the 22 PDFs:
+
+| Method | Description |
+|---|---|
+| Baseline 1 (`regex`) | Regex and keyword extraction |
+| Baseline 2 (`llm_free`) | LLM without the fixed output format |
+| Proposed (`llm_fixed`) | LLM with the fixed format and the grounding check |
+
+> **Results pending.** The LLM run uses the Gemini free tier (about 20 requests a day) and was still in progress on 2026-11-25. The final table will go here. Measured so far: the regex baseline reaches rule-level F1 51.6% on all 22 PDFs; 118 of the 128 answer-key quotes (92%) are inside the text the methods receive, which caps every method's recall.
 
 ---
 
@@ -50,22 +73,51 @@ Never set `lastVerifiedAt` without actually checking the source.
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
-npm run build && npm run start
+npm run dev          # http://localhost:3000
+npm test             # unit tests (Node's built-in runner, no extra packages)
+npm run build
 ```
 
+### Environment (`.env.local`, see `.env.example`)
+
+| Variable | Needed for |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Accounts and cloud storage (optional: without them, data stays in the browser's localStorage) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-side database access (optional) |
+| `GEMINI_API_KEY` | Module B extraction only. A **free** key from Google AI Studio; billing must stay off. |
+| `GEMINI_MODEL` | Optional, default `gemini-3.5-flash`. Use one model for a whole evaluation run. |
+
 ### Supabase (optional)
+1. Run `supabase/schema.sql` in the Supabase SQL editor (on an existing database, also run the files in `supabase/migrations/`).
+2. Put the project URL and keys in `.env.local`.
+If the database can't be reached, the app shows a banner and keeps working locally.
 
-Without Supabase, data is kept in the browser (localStorage) and the catalog is built in.
+### Reproducing the evaluations
 
-1. Run `supabase/schema.sql` in the Supabase SQL editor.
-2. **Existing databases:** also run `supabase/migrations/20261104_honest_source_type.sql`. It relabels old `scraped` rows as `legacy_fixture` and allows the `curated` source type. Writes fail until it has been run.
-3. Put the project URL and anon key in `.env.local` (see `.env.example`).
+```bash
+npm run eval:docs                  # Module A, about 4 minutes -> data/eval/
+npm run guidelines -- extract      # Module B: PDF text, then each method -> data/guidelines/extracted/
+npm run guidelines -- eval         # score against the answer key -> data/guidelines/results/
+```
 
-If the database cannot be reached, the app shows a banner saying so.
+Every LLM reply is cached in `data/guidelines/llm-replies/` (keyed by model and prompt), so a re-run costs no quota and gives the same output. When the daily free quota runs out, the extraction stops with a message; run it again the next day and it continues from the cache.
+
+### Reviewing extracted rules
+Run the app locally and open `/review`. For each rule, read the source sentence (with a link to that page of the official PDF), then approve, edit or reject it. The quote itself can't be edited. Saving re-runs the format and grounding checks and writes `src/data/reviewed-rules.json`, which is committed with the code. Saving is disabled on a deployed site.
+
+---
+
+## Limits
+
+- **A checked document is well-formed and consistent, not proven genuine.** Confirming that a number was issued needs the GST portal (CAPTCHA) or paid APIs; that is future work.
+- **Profile details are self-declared.** Where no checked document backs a rule, the rule page says so.
+- **OCR** is English only and fails on heavy blur and rotation above a few degrees (no deskewing yet). Cross-checks only compare against documents already saved.
+- **Module B rules are a flat AND list.** An OR between entity types becomes `IN`; other ORs, and criteria outside the profile (age, education, project cost), become `needs_human_judgement`.
+- **The answer key was written by an AI model**, and the section finder was tuned while looking at how many answer-key quotes it captured. Both are stated in the results.
+- **Catalog entries built from PDFs** carry no funding amount or deadline; check the official source.
 
 ---
 
 ## Tech stack
 
-Next.js 16 (App Router, TypeScript), Tailwind CSS v4, React Context, `@dnd-kit`, Zod, Supabase, Web Crypto SHA-256.
+Next.js 16 (App Router, TypeScript), Tailwind CSS v4, React Context, Zod, Supabase, pdf.js, Tesseract.js, Gemini API (free tier, plain REST), Node's built-in test runner.
