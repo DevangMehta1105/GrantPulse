@@ -13,7 +13,7 @@ import { PageHeader, EmptyState } from "@/components/ui/PageHeader";
 import { CATALOG_VERSION } from "@/data/catalog";
 
 type StatusFilter = "ALL" | "ELIGIBLE" | "ACTION_NEEDED" | "IN_PIPELINE";
-type SortKey = "RULES" | "KEYWORDS" | "AMOUNT";
+type SortKey = "READINESS" | "AMOUNT";
 
 const STATE_LABEL: Record<string, string> = {
   Discovered: "Shortlisted",
@@ -30,14 +30,14 @@ function displayDeadline(deadline: string) {
 }
 
 export default function SchemesPage() {
-  const { schemes, currentOrg, getOrgEvaluation, applications, isHydrating } = useApp();
+  const { schemes, currentOrg, getOrgEvaluation, getOrgReadiness, applications, isHydrating } = useApp();
   const { user } = useAuth();
   const hasOrg = !!currentOrg.id;
 
   const [query, setQuery] = useState("");
   const [grantType, setGrantType] = useState("ALL");
   const [status, setStatus] = useState<StatusFilter>("ALL");
-  const [sortBy, setSortBy] = useState<SortKey>("RULES");
+  const [sortBy, setSortBy] = useState<SortKey>("READINESS");
 
   const enriched = useMemo(() => {
     const seen = new Set<string>();
@@ -51,10 +51,11 @@ export default function SchemesPage() {
       .map(scheme => ({
         scheme,
         result: getOrgEvaluation(scheme.id),
+        readiness: getOrgReadiness(scheme.id),
         ruleCount: listLeafRules(scheme.eligibilityAst).length,
         app: applications.find(a => a.orgId === currentOrg.id && a.schemeId === scheme.id)
       }));
-  }, [schemes, getOrgEvaluation, currentOrg, applications]);
+  }, [schemes, getOrgEvaluation, getOrgReadiness, currentOrg, applications]);
 
   const counts = {
     ALL: enriched.length,
@@ -79,7 +80,8 @@ export default function SchemesPage() {
     })
     .sort((a, b) => {
       if (sortBy === "AMOUNT") return b.scheme.maxFundingAmount - a.scheme.maxFundingAmount;
-      return (b.result?.matchScore || 0) - (a.result?.matchScore || 0);
+      // Readiness (rules + documents) first; rules passed breaks ties.
+      return (b.readiness?.score || 0) - (a.readiness?.score || 0) || (b.result?.matchScore || 0) - (a.result?.matchScore || 0);
     });
 
   const grantTypes = Array.from(new Set(schemes.map(s => s.grantType)));
@@ -177,7 +179,7 @@ export default function SchemesPage() {
             aria-label="Sort by"
             className="h-10 px-3 rounded-lg border border-[var(--rule-strong)] bg-[var(--surface)] text-[14px] text-[var(--ink)] cursor-pointer"
           >
-            <option value="RULES">Sort: rules passed</option>
+            <option value="READINESS">Sort: readiness</option>
             <option value="AMOUNT">Sort: listed maximum</option>
           </select>
         </div>
@@ -186,10 +188,11 @@ export default function SchemesPage() {
       {/* Results */}
       {visible.length > 0 ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visible.map(({ scheme, result, ruleCount, app }) => {
+          {visible.map(({ scheme, result, readiness, ruleCount, app }) => {
             const passed = result?.passedRulesCount ?? 0;
             const total = result?.totalRulesCount ?? ruleCount;
-            const pct = total > 0 ? Math.round((passed / total) * 100) : 0;
+            const docItems = readiness?.items.filter(i => i.kind === "document") ?? [];
+            const docsMet = docItems.filter(i => i.met).length;
             return (
               <article key={scheme.id} className="card interactive-card p-5 flex flex-col">
                 <div className="flex flex-wrap items-center gap-1.5 mb-3">
@@ -219,16 +222,20 @@ export default function SchemesPage() {
                 </dl>
 
                 <div className="mt-4 pt-4 border-t border-[var(--rule)] space-y-2">
-                  {hasOrg && result ? (
+                  {hasOrg && result && readiness ? (
                     <>
                       <div className="flex items-center justify-between text-[13px]">
-                        <span className={cn("font-semibold", result.isEligible ? "text-[var(--verified)]" : "text-[var(--ink)]")}>
-                          {result.isEligible ? "All rules pass" : `${passed} of ${total} rules pass`}
+                        <span className={cn("font-semibold", readiness.ready ? "text-[var(--verified)]" : "text-[var(--ink)]")}>
+                          {readiness.ready ? "Ready: rules and documents" : `Readiness · ${readiness.met} of ${readiness.total} met`}
                         </span>
-                        <span className="text-[var(--ink-muted)] tabular">{pct}%</span>
+                        <span className="text-[var(--ink-muted)] tabular">{readiness.score}%</span>
                       </div>
                       <div className="meter" aria-hidden>
-                        <span style={{ width: `${pct}%`, background: result.isEligible ? "var(--verified)" : "var(--pending)" }} />
+                        <span style={{ width: `${readiness.score}%`, background: readiness.ready ? "var(--verified)" : "var(--pending)" }} />
+                      </div>
+                      <div className="text-[12px] text-[var(--ink-muted)] tabular">
+                        Rules {passed} of {total} pass · documents {docsMet} of {docItems.length} checked
+                        {readiness.selfDeclaredPasses > 0 && ` · ${readiness.selfDeclaredPasses} self-declared`}
                       </div>
                     </>
                   ) : (

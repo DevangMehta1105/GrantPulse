@@ -42,17 +42,21 @@ const STEPS = [
 ];
 
 export default function HomePage() {
-  const { currentOrg, schemes, getOrgEvaluation } = useApp();
+  const { currentOrg, schemes, getOrgEvaluation, getOrgReadiness } = useApp();
   const { user } = useAuth();
   const hasOrg = !!currentOrg.id;
 
-  // Pick the scheme to show: the closest match for an enrolled organisation, else the first catalog entry.
+  // Pick the scheme to show: the most ready one (rules + documents) for an enrolled organisation,
+  // else the first catalog entry.
   const evaluations = hasOrg
-    ? schemes.map(s => ({ scheme: s, result: getOrgEvaluation(s.id) }))
+    ? schemes.map(s => ({ scheme: s, result: getOrgEvaluation(s.id), readiness: getOrgReadiness(s.id) }))
     : [];
   const featured = hasOrg
-    ? [...evaluations].sort((a, b) => (b.result?.matchScore || 0) - (a.result?.matchScore || 0))[0]?.scheme
+    ? [...evaluations].sort((a, b) =>
+        (b.readiness?.score || 0) - (a.readiness?.score || 0) || (b.result?.matchScore || 0) - (a.result?.matchScore || 0))[0]?.scheme
     : schemes[0];
+  const featuredReadiness = featured && hasOrg ? getOrgReadiness(featured.id) : null;
+  const fullyReady = evaluations.filter(e => e.readiness?.ready).length;
   const evalResult = featured && hasOrg ? getOrgEvaluation(featured.id) : null;
   const checkedRules = leafTrace(evalResult?.trace);
   const uncheckedRules = featured && !hasOrg ? listLeafRules(featured.eligibilityAst) : [];
@@ -132,6 +136,19 @@ export default function HomePage() {
                     {featured.title}
                   </Link>
                   <VerificationLine scheme={featured} className="mt-1" />
+                  {featuredReadiness && (
+                    <div className="mt-3">
+                      <div className="flex items-center justify-between text-[13px]">
+                        <span className="font-semibold text-[var(--ink)]">
+                          Readiness · {featuredReadiness.met} of {featuredReadiness.total} requirements met
+                        </span>
+                        <span className="tabular text-[var(--ink-muted)]">{featuredReadiness.score}%</span>
+                      </div>
+                      <div className="meter mt-1" aria-hidden>
+                        <span style={{ width: `${featuredReadiness.score}%`, background: featuredReadiness.ready ? "var(--verified)" : "var(--pending)" }} />
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {hasOrg && (
@@ -171,6 +188,7 @@ export default function HomePage() {
                     <>
                       <span className="stamp">{eligible.length} of {schemes.length} pass all rules</span>
                       <p className="text-[13px] text-[var(--ink-soft)] max-w-xs">
+                        {fullyReady > 0 && `${fullyReady} ${fullyReady === 1 ? "is" : "are"} fully ready, with every mandatory document checked. `}
                         {eligible.length === 0
                           ? "Open a scheme to see which rule is blocking you."
                           : listedMaximum > 0
