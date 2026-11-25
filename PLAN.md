@@ -5,23 +5,29 @@ _Last updated: 2026-11-25. Replaces the old `Spec_v3.md`._
 ## 0. Current status (read this first in a new session)
 
 ### Start here (read this first in a new chat)
-**Where we stopped (2026-11-25):** the section finder and regex baseline are tuned, and the review screen (`/review`) and the source sentences on the scheme pages are built (not committed yet). **The full LLM run is still incomplete:** the free quota ran out after 11 of 22 schemes, and the section-finder change means 21 schemes need new requests (only csr-rules-2021's prompt is unchanged and cached).
+**Where we stopped (2026-11-25, end of day):** all code for modules A and B is built and committed (last commit `9359fa9`). Module B's **results are waiting on the daily Gemini run**. Module C's **dataset is in the repo** (`data/csr/`) but no module C code exists yet. The student will present **from their laptop** (`npm run dev`), not a deployed site.
 
 **Ground rules from the student:**
-- **Free tools only.** No paid APIs, paid tiers or billing; flag anything that could cost money before doing it.
+- **Free tools only.** No paid APIs, paid tiers, subscriptions or billing; flag anything that could cost money before doing it. (This is why Dataful's CSR data was rejected.)
 - **The student will not write gold rules.** Claude wrote them (see below); new gold files are also Claude's job, following the same blind process.
+- **Work step by step:** do one item, report, and ask before the next. Commit only when the student says so.
 
 **Next actions, in order:**
-1. **Finish the LLM extraction:** `npm run guidelines -- extract`, once a day until every scheme is done. **The `gemini-3.5-flash` free tier allows only about 20 requests a day** (it stopped after 20 on 2026-11-24/25), and 42 are needed (21 schemes × 2 methods), so expect about 3 days. Finished replies are cached, so each run continues where the last stopped. Keep **one model for the whole run**; if `GEMINI_MODEL` changes, delete `llm-replies/` and `extracted/*.llm_*` and re-run everything.
-2. `npm run guidelines -- eval`. It now scores **only schemes that every method has finished with the current section finder** (outputs without `inputMode` are stale and ignored), lists the schemes not yet scored, and adds a "regex (all schemes)" row while the run is incomplete. Don't tune further against the gold: the section finder was already tuned while looking at gold-quote coverage, and the report must say so.
-3. **Student: review the rules** on `/review` (run `npm run dev` locally; saving writes `src/data/reviewed-rules.json`, which is committed to git). Do this after step 1, so the review uses the final extraction. Section 8 needs ≥ 20 schemes reviewed.
-4. ~~Connect A and B to the readiness score~~ (done 2026-11-25, see the Done table). ~~README rewrite~~ (done 2026-11-25). After the final eval, replace the "Results pending" block in README.md with the module B table. ~~Show the combined readiness on the schemes list and home page~~ (done 2026-11-25: cards show readiness with the rules/documents split; default sort is readiness; the home case file features the most ready scheme). ~~Demo data for the viva~~ (done 2026-11-25): "Load demo organisations" on the home and onboarding pages builds 2 synthetic organisations (`src/lib/demo.ts`; ids start with `demo-`, kept in the browser, never written to Supabase, kept when Supabase reloads, removable). Asha Vidya Trust: expired 80G order fails the CSR 80G rule. Sunrise Precision Components: GST certificate with another PAN, so ZED rules pass but it is not ready. Click path: `docs/demo-script.md`.
+1. **Daily, by the student: `npm run guidelines -- extract`** until all 22 schemes are done. The `gemini-3.5-flash` free tier allows **about 20 requests a day**; the quota resets at midnight Pacific time (about 1:30 PM IST). Done with the current section finder: csr-rules-2021, birac-big. **Left: 20 schemes = 40 requests, about 2 days.** Replies are cached, so each run continues where the last stopped. Keep **one model for the whole run**; if `GEMINI_MODEL` changes, delete `llm-replies/` and `extracted/*.llm_*` and re-run everything. Commit the new `extracted/` and `llm-replies/` files after each run.
+2. **When all 22 are done: `npm run guidelines -- eval`**, read `data/guidelines/results/summary.md` with the student, and replace the "Results pending" block in README.md with the final table. Eval scores only schemes every method finished with the current section finder (outputs without `inputMode` are stale and ignored). **Don't tune further against the gold:** the section finder was tuned while looking at gold-quote coverage, and the report must say so.
+3. **Student: review ≥ 20 schemes on `/review`** (after step 1, so it uses the final extraction). Saving writes `src/data/reviewed-rules.json` (commit it).
+4. **Module C (optional, the student hasn't decided whether to start it):** see section 6. Data confirmed 2026-11-25; plan: import → company profiles → fit score → ranked list with reasons → history-based evaluation. Probably two sessions. Ask the student before starting.
 
 **Waiting on the student (remind them, but don't block on it):**
-- Spot-check about 5 gold files against their PDFs (suggested: cgtmse, standup-india, ddrs, csr-rules-2021, pmfme) and record the agreement, so the report can quantify the AI-written answer key.
-- Later: write the report and results chapter from `data/eval/summary.md` (module A) and `data/guidelines/results/summary.md` (module B), stating that the gold rules were written by an AI model.
+- Spot-check about 5 gold files against their PDFs (suggested: cgtmse, standup-india, ddrs, csr-rules-2021, pmfme) and record the agreement, so the report can quantify the AI-written answer key. `docs/demo-script.md` has a "(fill in)" for this number. Offered help: a per-file checklist (gold rule + quote + page).
+- Confirm the **licence** of the CSR file on the India Data Portal page and fill it in `data/csr/README.md`.
+- A **dress rehearsal with Wi-Fi off** following `docs/demo-script.md` (OCR now works offline; check one real scan in the browser).
+- The report: module A results are final (`data/eval/summary.md`, with the pre-deskew run in `data/eval/no-deskew/` for a before/after); module B after step 2. State that the gold rules were written by an AI model.
 
-**Gemini setup facts:** free tier from Google AI Studio, no billing (**must stay off**). On 2026-11-24 `gemini-3.8-flash`, `gemini-3.7-flash` and `gemini-flash-latest` returned 503 "high demand" for free users; `gemini-3.5-flash` and `gemini-2.5-flash` worked. A 503 is overload, not quota. The `gemini-3.5-flash` free daily quota ran out after about 20 requests (2026-11-25).
+**Gemini setup facts:** free tier from Google AI Studio, no billing (**must stay off**). On 2026-11-24 `gemini-3.8-flash`, `gemini-3.7-flash` and `gemini-flash-latest` returned 503 "high demand" for free users; `gemini-3.5-flash` and `gemini-2.5-flash` worked. A 503 is overload, not quota. The `gemini-3.5-flash` free daily quota ran out after about 20 requests (2026-11-24 and again 2026-11-25).
+
+**Practical notes for Claude in this repo (Windows):** most files use CRLF line endings, so scripted find-and-replace must normalise `
+` first (or use the Edit tool). The `git checkout -- <file>` restore was blocked by the permission classifier; repair files in place instead.
 
 ### Done
 | Date | What | Where |
@@ -32,8 +38,15 @@ _Last updated: 2026-11-25. Replaces the old `Spec_v3.md`._
 | 2026-11-23 | **Module A, session 2:** evaluation script, results and charts. The evaluation found 2 bugs, both fixed (see below). Commit `e694c64`. | `scripts/eval-docs.ts`, `data/eval/` |
 | 2026-11-23 | **Module B, session 1:** the pipeline without the LLM: fixed rule format, section finder, grounding check, regex baseline, scoring, extract/eval script, and the gold-writing guide. **The LLM provider is not chosen yet.** | `src/lib/guidelines/`, `scripts/guidelines.ts`, `data/guidelines/` |
 | 2026-11-24 | **Module B data + LLM.** Gemini free tier wired into `callLlm` (no SDK, replies cached). 22 official guideline PDFs downloaded with `sources.csv`. Section-finder fix (headings preceded by a bullet glyph such as U+F0B7) with a test. **22 gold files written by Claude** (blind, quotes verified). Tested on cgtmse only so far. | `src/lib/guidelines/llm.ts`, `text.ts`, `data/guidelines/` |
-| 2026-11-25 | **Module B session 2 (not committed yet).** LLM run on 11/22 schemes before the free quota ran out. Section finder: 3 bugs fixed (contents-page lines taken as headings; headings that mention eligibility later in the line; roman-numbered list items ending a section). Short documents (< 30,000 characters) now go in whole (`extractionInput`). Gold quotes inside the extraction input: 91/128 → **118/128**. Regex baseline: one value → `EQUALS`; woman/SC-ST flags only as requirements; "and/or" left out. Regex F1 36.9% → **51.6%** (all 22). **Review screen** `/review` + catalog integration + source sentences on scheme pages. Evaluator compares text case-insensitively. 30 tests pass. | `src/lib/guidelines/text.ts`, `baseline-regex.ts`, `review.ts`, `src/app/review/`, `src/data/catalog.ts`, `reviewed-rules.json` |
-| 2026-11-25 | **A + B → readiness.** Uploaded documents are evidence for "must hold X" rules (`buildFlagEvidence`): a checked document makes the rule pass ("Document checked"), an expired one makes it fail (also when the expiry date passed after upload), a failed one or none falls back to the profile ("Document failed checks" / "Self-declared"). Combined score (`combineReadiness`): every rule and every mandatory document counts one; score = met / total, each with its reason. Shown on the scheme page (Readiness fact, evidence pill per rule, note on self-declared passes). The what-if simulator still uses the profile only. 5 new tests (35 in total). | `src/lib/ast-engine/evidence.ts`, `readiness.ts`, `evaluator.ts`, `src/context/AppContext.tsx` |
+| 2026-11-25 | **Module B session 2.** Commit `a5abed2`. LLM run on 11/22 schemes before the free quota ran out. Section finder: 3 bugs fixed (contents-page lines taken as headings; headings that mention eligibility later in the line; roman-numbered list items ending a section). Short documents (< 30,000 characters) now go in whole (`extractionInput`). Gold quotes inside the extraction input: 91/128 → **118/128**. Regex baseline: one value → `EQUALS`; woman/SC-ST flags only as requirements; "and/or" left out. Regex F1 36.9% → **51.6%** (all 22). **Review screen** `/review` + catalog integration + source sentences on scheme pages. Evaluator compares text case-insensitively. 30 tests pass. | `src/lib/guidelines/text.ts`, `baseline-regex.ts`, `review.ts`, `src/app/review/`, `src/data/catalog.ts`, `reviewed-rules.json` |
+| 2026-11-25 | **A + B → readiness.** Uploaded documents are evidence for "must hold X" rules (`buildFlagEvidence`): a checked document makes the rule pass ("Document checked"), an expired one makes it fail (also when the expiry date passed after upload), a failed one or none falls back to the profile ("Document failed checks" / "Self-declared"). Combined score (`combineReadiness`): every rule and every mandatory document counts one; score = met / total, each with its reason. Shown on the scheme page (Readiness fact, evidence pill per rule, note on self-declared passes). The what-if simulator still uses the profile only. 5 new tests (35 in total). Commit `7f46e63`. | `src/lib/ast-engine/evidence.ts`, `readiness.ts`, `evaluator.ts`, `src/context/AppContext.tsx` |
+| 2026-11-25 | **README rewritten for Phase 2** (modules, data sources, results, limits). Module B results table is a placeholder. Commit `1a81225`. | `README.md` |
+| 2026-11-25 | **Re-check documents against each other:** every upload re-checks the organisation's other documents; "Re-check all" button on the Documents page. Runs on stored fields (no OCR); catches orders that expired since upload. CIN now stored. Commit `5f99e92`. | `src/lib/docs/recheck.ts` |
+| 2026-11-25 | **Readiness on the schemes list and home page** (cards show readiness with the rules/documents split; default sort is readiness). Commit `b55a43d`. | `src/app/schemes/page.tsx`, `src/app/page.tsx` |
+| 2026-11-25 | **Demo data for the viva:** "Load demo organisations" (home and onboarding) builds 2 synthetic organisations through the real checks; ids `demo-…`, browser only, never written to Supabase, removable. Viva click path in `docs/demo-script.md`. Commit `5fb8c25`. | `src/lib/demo.ts`, `src/lib/docs/record.ts`, `docs/demo-script.md` |
+| 2026-11-25 | **Offline OCR:** Tesseract engine and model served from `public/tesseract/` (git-ignored, ~30 MB, set up by `npm run ocr:offline`, run automatically by `predev`); CDN fallback. Commit `676d13a`. | `scripts/ocr-offline.ts`, `src/lib/docs/read-file.ts` |
+| 2026-11-25 | **Deskew before OCR:** our own skew measurement (Tesseract's `rotateAuto` reported 0° on 8° images). Rotation 8° numbers 0% → 100%; correct verdicts on noisy images ≈68% → ≈84%. Commit `72ac19e`. | `src/lib/docs/deskew.ts`, `ocr-settings.ts`, `data/eval/` |
+| 2026-11-25 | **Module C data:** India Data Portal "CSR Projects By Companies" downloaded by the student and profiled (see section 6). Commit `9359fa9`. | `data/csr/` |
 
 ### Module A: what exists now
 - `src/lib/docs/checks.ts`: pure validators with no imports. GSTIN check digit (tested against the GST documentation example `27AAPFU0939F1ZV`) and state code; PAN format, holder type (4th character) compared with the organisation type, and name initial (5th character); CIN structure and company type; Udyam, CSR-1 and 12A/80G URN formats; assessment-year validity → expiry date; Jaro-Winkler name matching (threshold 0.9).
@@ -43,7 +56,7 @@ _Last updated: 2026-11-25. Replaces the old `Spec_v3.md`._
 - `src/app/documents/page.tsx`: upload or load a sample → automatic analysis → list of checks → editable read text (the checks re-run live) → save. Documents with failed checks are saved but marked FAILED. Only VERIFIED documents (status valid or expiring) count towards readiness. A new upload of the same type replaces the old one.
 - `src/context/AppContext.tsx`: `addDocument(..., { analysis })` → `addAnalyzedDocument`. The check results are stored inside `ocrExtractedData` (a JSONB column in Supabase), so **no database migration was needed**.
 - `src/lib/types.ts`: `UserDocument.textSource` gained `pdf_text_layer | ocr`; `ocrExtractedData` gained `checks`, `docStatus`, `validity` and `ocrConfidence`.
-- Tests: `tests/docs-checks.test.ts`, 17 tests (plus 7 for module B in `tests/guidelines.test.ts`, 24 in total) that all pass, including every sample variant for two organisations. Run them with `npm test` (Node's built-in runner, no extra packages).
+- Tests (44 in total on 2026-11-25, all pass): `docs-checks` (module A, every sample variant for two organisations), `guidelines` (module B incl. section finder and review), `readiness` (documents as evidence, combined score), `recheck`, `demo` (the two viva stories), `deskew`. Run them with `npm test` (Node's built-in runner, no extra packages).
 - Old `src/lib/ocr/` (regex only) is still used for the types without full checks (FCRA, NGO Darpan, financials, proposal) and by `calculateDocumentReadiness`.
 
 ### Module A evaluation (session 2)
@@ -92,9 +105,9 @@ _Last updated: 2026-11-25. Replaces the old `Spec_v3.md`._
 2. ~~"Re-check all" button~~, ~~document status in the eligibility trace~~ (both done 2026-11-25). ~~Deskew before OCR~~ (done 2026-11-25).
 3. **Module B**
    - ~~Decision: LLM provider~~ (done 2026-11-24: Gemini free tier). ~~PDFs~~ (22, done). ~~Gold rules~~ (22, written by Claude, done).
-   - ~~Module B, session 2: tune the section finder and regex baseline; review screen; source sentence on `src/app/schemes/`~~ (built 2026-11-25). **Still open:** finish the LLM run (free quota, about 3 days), final eval, then the student's review of ≥ 20 schemes on `/review`.
-4. Module C (CSR matching) only if time allows. First confirm the dataset columns (section 6).
-5. Rewrite `README.md` for Phase 2 once modules A and B are done; it still describes Phase 1.
+   - ~~Module B, session 2: tune the section finder and regex baseline; review screen; source sentence on `src/app/schemes/`~~ (built 2026-11-25). **Still open:** finish the LLM run (free quota, about 2 more days), final eval, then the student's review of ≥ 20 schemes on `/review`.
+4. Module C (CSR matching) only if time allows. ~~Confirm the dataset columns~~ (done 2026-11-25, section 6). Not started.
+5. ~~Rewrite `README.md` for Phase 2~~ (done 2026-11-25); fill in the module B results after the final eval.
 
 ## 1. Why the scope changed
 
@@ -208,14 +221,17 @@ Before deleting, check `src/components/layout/` (navigation) and `src/app/api/` 
 
 ## 6. Module C: CSR funder matching (extension)
 
-**Data:** MCA CSR spending (company, CIN, financial year, state, district, sector, amount). **The source is not confirmed yet.** Before starting, download a candidate file, open it, and confirm those columns exist.
-- Primary: India Data Portal, "CSR Projects By Companies" (CSV).
-- Fallback: Dataful CSR master data (check the licence).
-- Cite csr.gov.in as the original source. **No scraping.**
+**Data (confirmed 2026-11-25):** `data/csr/csr-projects-by-companies.csv`, India Data Portal "CSR Projects By Companies" (originally csr.gov.in, MCA), downloaded by the student, committed unchanged. Details and profile in `data/csr/README.md`:
+- 36,664 project rows, 17 columns incl. `year`, `state_name`, `district_name`, `development_sector` (29 Schedule VII categories), `company_name`, `cin`, `amount_spent_in_lakhs` (₹ lakh).
+- 7 financial years, `year` 2014-01-01 … 2020-01-01 (read as FY 2014-15 … 2020-21).
+- **693 companies, almost all listed**; about half of national CSR spend. 444 companies appear in all 7 years.
+- States reliable ("All India" 18% of rows, "Not Mentioned" 2%); **two thirds of rows have no district**, and some district names are wrong for their state (e.g. Prayagraj under Gujarat).
+- Licence: **to be confirmed by the student** on the portal page.
+- Rejected: Dataful "CSR Master Data" (dataset 1612) has the same fields up to 2024-25 but is "Exclusive" (subscription) → breaks the free-tools rule. data.gov.in has only state totals. csr.gov.in has CAPTCHAs. Cite csr.gov.in as the original source. **No scraping.**
 
 **Steps:** a one-time import script → standardise sectors to the Schedule VII categories → company profiles (sector share, locations, typical project size, consistency) → fit score (sector, location, capacity, consistency, plus AST eligibility rules) → ranked list with explanations.
 
-**Evaluation:** test against history. Build the profiles from FY15–FY22, predict FY23–24, and report precision@10 and recall against the "largest spenders" and "random" baselines.
+**Evaluation:** test against history. With this data: build the profiles from FY 2014-15 … 2018-19, predict FY 2019-20 and 2020-21, and report precision@10 and recall against the "largest spenders" and "random" baselines. Match mainly on **sector and state**; district only as a bonus where present. State the limits (listed companies only, data ends FY 2020-21).
 
 ## 7. Timeline (about 6 weeks)
 
