@@ -15,6 +15,18 @@ import {
 import { evaluateSchemeEligibility } from "../lib/ast-engine/evaluator";
 import { buildFlagEvidence } from "../lib/ast-engine/evidence";
 import { recheckDocuments, type RecheckChange } from "../lib/docs/recheck";
+import { buildAnalyzedDocument } from "../lib/docs/record";
+import { buildDemoData, isDemoId } from "../lib/demo";
+
+/** Demo records cached in the browser, kept when the database list replaces the local one. */
+function localDemo<T>(key: string, owner: (x: T) => string): T[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(parsed) ? parsed.filter((x: T) => isDemoId(owner(x))) : [];
+  } catch {
+    return [];
+  }
+}
 
 /** Document ids are made in upload handlers, never during render. */
 const newDocumentId = () => `doc-${Date.now()}`;
@@ -101,6 +113,10 @@ interface AppContextType {
   currentOrg: Organization;
   setCurrentOrgId: (id: string) => void;
   addOrganization: (org: Organization) => void;
+  /** Synthetic demo organisations (ids "demo-..."), kept in the browser only. */
+  hasDemoData: boolean;
+  loadDemoData: () => void;
+  removeDemoData: () => void;
   schemes: Scheme[];
   addScheme: (scheme: Scheme) => void;
   batchAddSchemes: (newSchemes: Scheme[]) => void;
@@ -215,7 +231,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async function hydrateFromSupabase() {
       clearLastDbError();
       try {
-        const [orgs, dbSchemes, docs, apps, exps] = await Promise.all([
+        // eslint-disable-next-line prefer-const
+        let [orgs, dbSchemes, docs, apps, exps] = await Promise.all([
           fetchOrganizationsFromDb(),
           fetchSchemesFromDb(),
           fetchUserDocumentsFromDb(),
@@ -224,6 +241,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ]);
 
         if (orgs.length > 0) {
+          orgs = [...orgs, ...localDemo<Organization>("grantpulse_orgs", o => o.id)];
           setOrganizations(orgs);
           try {
             localStorage.setItem("grantpulse_orgs", JSON.stringify(orgs));
@@ -242,6 +260,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (docs.length > 0) {
+          docs = [...docs, ...localDemo<UserDocument>("grantpulse_docs", d => d.orgId)];
           setDocuments(docs);
           try {
             localStorage.setItem("grantpulse_docs", JSON.stringify(docs));
@@ -249,6 +268,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (apps.length > 0) {
+          apps = [...apps, ...localDemo<Application>("grantpulse_apps", a => a.orgId)];
           setApplications(apps);
           try {
             localStorage.setItem("grantpulse_apps", JSON.stringify(apps));
@@ -300,6 +320,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (isSupabaseConfigured) {
       insertOrganizationToDb(org);
     }
+  };
+
+  /** Loads the two synthetic demo organisations with their checked documents (browser only). */
+  const loadDemoData = () => {
+    const demo = buildDemoData();
+    const orgs = [...demo.orgs, ...organizations.filter(o => !isDemoId(o.id))];
+    const docs = [...demo.docs, ...documents.filter(d => !isDemoId(d.orgId))];
+    setOrganizations(orgs);
+    setDocuments(docs);
+    try {
+      localStorage.setItem("grantpulse_orgs", JSON.stringify(orgs));
+      localStorage.setItem("grantpulse_docs", JSON.stringify(docs));
+    } catch {}
+    handleSetCurrentOrgId(demo.orgs[0].id);
+  };
+
+  /** Removes the demo organisations and everything attached to them; real data is untouched. */
+  const removeDemoData = () => {
+    const orgs = organizations.filter(o => !isDemoId(o.id));
+    const docs = documents.filter(d => !isDemoId(d.orgId));
+    const apps = applications.filter(a => !isDemoId(a.orgId));
+    setOrganizations(orgs);
+    setDocuments(docs);
+    setApplications(apps);
+    try {
+      localStorage.setItem("grantpulse_orgs", JSON.stringify(orgs));
+      localStorage.setItem("grantpulse_docs", JSON.stringify(docs));
+      localStorage.setItem("grantpulse_apps", JSON.stringify(apps));
+    } catch {}
+    if (isDemoId(currentOrgId)) handleSetCurrentOrgId(orgs[0]?.id ?? "");
   };
 
   const addScheme = (newScheme: Scheme) => {
@@ -380,33 +430,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     options: AddDocumentOptions,
     analysis: DocAnalysis
   ): { success: boolean; document: UserDocument; error?: string; recheckChanges?: RecheckChange[] } => {
-    const usable = analysis.status === "valid" || analysis.status === "expiring";
-    const problems = analysis.checks.filter(c => c.status !== "pass").map(c => `${c.label}: ${c.detail}`);
-    const newDoc: UserDocument = {
+    const newDoc = buildAnalyzedDocument({
       id: newDocumentId(),
       orgId: currentOrg.id,
       docType,
       fileName,
       fileSize: options.fileSize,
-      fileUrl: "",
-      uploadedAt: new Date().toISOString(),
-      verificationStatus: usable ? "VERIFIED" : "FAILED",
       textSource: options.textSource,
-      ocrExtractedData: {
-        extractedId: analysis.fields.id,
-        extractedName: analysis.fields.name,
-        expiryDate: analysis.fields.validity?.expiresOn,
-        validity: analysis.fields.validity,
-        ...(analysis.fields.cin ? { cin: analysis.fields.cin } : {}),
-        rawTextSnippet: rawText.slice(0, 1500),
-        confidenceScore: usable ? 100 : 0,
-        checks: analysis.checks,
-        docStatus: analysis.status,
-        ocrConfidence: options.ocrConfidence
-      },
-      validationErrors: problems,
-      verifiedAt: usable ? new Date().toISOString() : undefined
-    };
+      rawText,
+      analysis,
+      ocrConfidence: options.ocrConfidence
+    });
+    const problems = newDoc.validationErrors ?? [];
     if (analysis.status === "unreadable") {
       return { success: false, document: newDoc, error: problems.join(" ") || "No registration number could be read." };
     }
@@ -607,6 +642,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         currentOrg,
         setCurrentOrgId: handleSetCurrentOrgId,
         addOrganization,
+        hasDemoData: organizations.some(o => isDemoId(o.id)),
+        loadDemoData,
+        removeDemoData,
         schemes,
         addScheme,
         batchAddSchemes,

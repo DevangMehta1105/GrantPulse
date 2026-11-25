@@ -7,6 +7,7 @@ import { useApp } from "@/context/AppContext";
 import { EntityType, UdyamTier } from "@/lib/types";
 import { Building2, CheckCircle2, ShieldCheck, ArrowRight, Loader2, Sparkles, FileText } from "lucide-react";
 import Link from "next/link";
+import { DemoDataCard } from "@/components/demo/DemoDataCard";
 
 const INDIAN_STATES = [
   "Karnataka", "Maharashtra", "Delhi", "Gujarat", "Tamil Nadu",
@@ -134,6 +135,8 @@ export default function OnboardingPage() {
             <span>Profile Incomplete</span>
           </div>
         </div>
+
+        <DemoDataCard className="mb-6" />
 
         {/* Info Banner */}
         <div className="mb-6 p-4 bg-[var(--paper)] border border-[var(--rule)] rounded-xl flex items-start gap-3.5">

@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { DemoDataCard } from "@/components/demo/DemoDataCard";
 import { ArrowRight, FileCheck2, ListChecks, Route, Check, X } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
@@ -42,7 +43,7 @@ const STEPS = [
 ];
 
 export default function HomePage() {
-  const { currentOrg, schemes, getOrgEvaluation, getOrgReadiness } = useApp();
+  const { currentOrg, schemes, getOrgEvaluation, getOrgReadiness, hasDemoData } = useApp();
   const { user } = useAuth();
   const hasOrg = !!currentOrg.id;
 
@@ -79,6 +80,8 @@ export default function HomePage() {
             <Link href="/onboarding" className="btn btn-primary">Finish profile</Link>
           </div>
         )}
+
+        {(!hasOrg || hasDemoData) && <DemoDataCard className="mb-10" />}
 
         <div className="grid lg:grid-cols-[1fr_1.05fr] gap-12 lg:gap-14 items-start">
           {/* Left: message */}

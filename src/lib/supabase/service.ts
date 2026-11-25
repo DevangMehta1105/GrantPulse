@@ -1,4 +1,5 @@
 import { Organization, Scheme, UserDocument, Application, GrantExpense } from "../types";
+import { isDemoId } from "../demo";
 import { getBrowserSupabase } from "./client";
 import { schemeToDbRow, dbRowToScheme } from "./scheme-row";
 
@@ -63,6 +64,7 @@ export async function fetchOrganizationsFromDb(): Promise<Organization[]> {
 }
 
 export async function insertOrganizationToDb(org: Organization): Promise<boolean> {
+  if (isDemoId(org.id)) return false; // synthetic demo data stays in the browser
   const supabase = getBrowserSupabase();
   if (!supabase) return false;
 
@@ -207,6 +209,7 @@ export async function fetchUserDocumentsFromDb(): Promise<UserDocument[]> {
 }
 
 export async function insertUserDocumentToDb(doc: UserDocument): Promise<boolean> {
+  if (isDemoId(doc.orgId)) return false; // synthetic demo data stays in the browser
   const supabase = getBrowserSupabase();
   if (!supabase) return false;
 
@@ -234,6 +237,7 @@ export async function insertUserDocumentToDb(doc: UserDocument): Promise<boolean
 }
 
 export async function deleteUserDocumentFromDb(docId: string): Promise<boolean> {
+  if (isDemoId(docId)) return false; // synthetic demo data stays in the browser
   const supabase = getBrowserSupabase();
   if (!supabase) return false;
 
@@ -298,6 +302,7 @@ export async function fetchApplicationsFromDb(): Promise<Application[]> {
 }
 
 export async function saveApplicationToDb(app: Application): Promise<boolean> {
+  if (isDemoId(app.orgId)) return false; // synthetic demo data stays in the browser
   const supabase = getBrowserSupabase();
   if (!supabase) return false;
 

@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { isDemoId } from "@/lib/demo";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { Menu, X, ChevronDown, Check, Plus, LogOut, Building2, User, AlertCircle } from "lucide-react";
@@ -175,7 +176,9 @@ export function Header() {
                         >
                           <span className="min-w-0">
                             <span className="block truncate text-[14px] font-semibold text-[var(--ink)]">{org.name}</span>
-                            <span className="block text-[12px] text-[var(--ink-soft)]">{org.entityType} · {org.state}</span>
+                            <span className="block text-[12px] text-[var(--ink-soft)]">
+                              {org.entityType} · {org.state}{isDemoId(org.id) && <span className="text-[var(--pending)] font-semibold"> · Synthetic demo</span>}
+                            </span>
                           </span>
                           {isCurrent && <Check className="w-4 h-4 text-[var(--stamp)] flex-shrink-0" />}
                         </button>
