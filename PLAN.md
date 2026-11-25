@@ -79,16 +79,16 @@ _Last updated: 2026-11-25. Replaces the old `Spec_v3.md`._
 - Synthetic data is always labelled ("SAMPLE DOCUMENT" header, `synthetic_demo` text source, Synthetic demo badge).
 - **Free tools only** (student's rule, 2026-11-24). Module B uses the Gemini free tier; never enable billing or add paid services.
 - **Gold rules are written by Claude**, not the student (student's decision, 2026-11-24): blind to method output, quotes verified, disclosed in each file and in the report.
-- Before committing: run `npm run build`, `npm test`, and `npx eslint` on the changed files. The lint errors in older files (`any` types, and 2 in `AppContext.tsx` at the setState-in-effect and `Date.now()` lines) were there before Phase 2.
+- Before committing: run `npm run build`, `npm test`, and `npx eslint` on the changed files. The lint errors in older files (`any` types, and 1 in `AppContext.tsx` at the setState-in-effect line) were there before Phase 2. The `Date.now()` one was fixed on 2026-11-25.
 
 ### Known limits and open issues (module A)
-- Cross-checks only compare against documents **already saved**. Uploading the PAN after the GST certificate does not re-check the GST certificate. Possible fix: a "Re-check all" button.
+- ~~Cross-checks only compare against documents already saved~~ (fixed 2026-11-25): every upload re-checks the organisation's other documents, and the Documents page has a "Re-check all" button (`src/lib/docs/recheck.ts`). It re-runs the checks on the stored fields (no OCR), so it also catches orders that expired since upload and profile changes. The CIN is stored from now on; older documents read it again from the stored text.
 - The first OCR run needs internet (CDN model download). Could self-host later.
 - The 12A/80G URN structure (PAN + section letter + year + serial) is based on the format as commonly described; check it against one public sample order if one can be found.
 
 ### Next steps, in order
 1. ~~Student browser test~~ (done), ~~commit session 1~~ (done), ~~Module A session 2: evaluation~~ (done 2026-11-23, committed).
-2. Optional: a "Re-check all" button; deskew before OCR; feed document status into the eligibility trace.
+2. ~~"Re-check all" button~~, ~~document status in the eligibility trace~~ (both done 2026-11-25). Optional: deskew before OCR.
 3. **Module B**
    - ~~Decision: LLM provider~~ (done 2026-11-24: Gemini free tier). ~~PDFs~~ (22, done). ~~Gold rules~~ (22, written by Claude, done).
    - ~~Module B, session 2: tune the section finder and regex baseline; review screen; source sentence on `src/app/schemes/`~~ (built 2026-11-25). **Still open:** finish the LLM run (free quota, about 3 days), final eval, then the student's review of ≥ 20 schemes on `/review`.

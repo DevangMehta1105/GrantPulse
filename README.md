@@ -111,7 +111,7 @@ Run the app locally and open `/review`. For each rule, read the source sentence 
 
 - **A checked document is well-formed and consistent, not proven genuine.** Confirming that a number was issued needs the GST portal (CAPTCHA) or paid APIs; that is future work.
 - **Profile details are self-declared.** Where no checked document backs a rule, the rule page says so.
-- **OCR** is English only and fails on heavy blur and rotation above a few degrees (no deskewing yet). Cross-checks only compare against documents already saved.
+- **OCR** is English only and fails on heavy blur and rotation above a few degrees (no deskewing yet). Documents are re-checked against each other after every upload and with "Re-check all".
 - **Module B rules are a flat AND list.** An OR between entity types becomes `IN`; other ORs, and criteria outside the profile (age, education, project cost), become `needs_human_judgement`.
 - **The answer key was written by an AI model**, and the section finder was tuned while looking at how many answer-key quotes it captured. Both are stated in the results.
 - **Catalog entries built from PDFs** carry no funding amount or deadline; check the official source.

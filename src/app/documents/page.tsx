@@ -9,6 +9,11 @@ import { formatDate, cn } from "@/lib/utils";
 import { SourceBadge } from "@/components/provenance/SourceBadge";
 import { analyzeDocument, DOC_TYPE_LABELS, type CheckedDocType, type DocAnalysis, type DocStatus, type OtherDocs } from "@/lib/docs/analyze";
 import type { CheckResult } from "@/lib/docs/checks";
+import type { RecheckChange } from "@/lib/docs/recheck";
+
+const usableStatus = (s: DocStatus) => s === "valid" || s === "expiring";
+const describeChanges = (changes: RecheckChange[]) =>
+  changes.map(c => `${c.label} ${c.from ? `${c.from} → ` : "now "}${c.to}`).join("; ");
 import { readDocumentFile, ACCEPTED_FILE_TYPES, type ReadResult } from "@/lib/docs/read-file";
 import { makeSampleText, SAMPLE_VARIANT_LABELS, type SampleVariant } from "@/lib/docs/samples";
 import {
@@ -74,7 +79,7 @@ function CheckList({ checks }: { checks: CheckResult[] }) {
 }
 
 export default function DocumentsPage() {
-  const { documents, currentOrg, addDocument, deleteDocument, schemes, getOrgDocumentReadiness } = useApp();
+  const { documents, currentOrg, addDocument, deleteDocument, recheckOrgDocuments, schemes, getOrgDocumentReadiness } = useApp();
 
   const [typeChoice, setTypeChoice] = useState<"AUTO" | DocumentType>("AUTO");
   const [fileName, setFileName] = useState("");
@@ -157,16 +162,29 @@ export default function DocumentsPage() {
     });
     if (result.success) {
       const st = result.document.ocrExtractedData?.docStatus;
+      const ok = st === "valid" || st === "expiring" || (!st && result.document.verificationStatus === "VERIFIED");
+      const changed = result.recheckChanges ?? [];
       setAlert({
-        ok: st === "valid" || st === "expiring" || (!st && result.document.verificationStatus === "VERIFIED"),
-        message: st && st !== "valid"
+        ok: ok && !changed.some(c => !usableStatus(c.to)),
+        message: (st && st !== "valid"
           ? `Saved ${typeLabel(docType)} with problems. It will not count towards scheme readiness until fixed.`
-          : `Saved ${typeLabel(docType)}. The checks show the number is well-formed and consistent, not that it was issued.`
+          : `Saved ${typeLabel(docType)}. The checks show the number is well-formed and consistent, not that it was issued.`) +
+          (changed.length ? ` Re-checked your other documents against it: ${describeChanges(changed)}.` : "")
       });
       reset();
     } else {
       setAlert({ ok: false, message: `Not saved: ${result.error}` });
     }
+  };
+
+  const recheckAll = () => {
+    const changed = recheckOrgDocuments();
+    setAlert({
+      ok: !changed.some(c => !usableStatus(c.to)),
+      message: changed.length
+        ? `Re-checked ${orgDocs.length} documents against each other and your profile: ${describeChanges(changed)}.`
+        : `Re-checked ${orgDocs.length} documents against each other and your profile. No status changed.`
+    });
   };
 
   const busy = !!progress;
@@ -361,7 +379,19 @@ export default function DocumentsPage() {
                 <h3 className="font-serif font-bold text-lg text-[var(--ink)]">Saved documents ({orgDocs.length})</h3>
                 <p className="text-xs text-[var(--ink-soft)]">Only documents whose checks passed count towards scheme readiness.</p>
               </div>
-              <span className="pill pill-ok flex-shrink-0">{orgDocs.filter(d => d.verificationStatus === "VERIFIED").length} usable</span>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <span className="pill pill-ok">{orgDocs.filter(d => d.verificationStatus === "VERIFIED").length} usable</span>
+                {orgDocs.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={recheckAll}
+                    className="btn btn-secondary btn-sm"
+                    title="Re-run the offline checks on every saved document, against each other and your current profile. Also catches orders that expired since upload."
+                  >
+                    Re-check all
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="space-y-3">

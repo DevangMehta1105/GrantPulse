@@ -14,6 +14,10 @@ import {
 } from "../lib/types";
 import { evaluateSchemeEligibility } from "../lib/ast-engine/evaluator";
 import { buildFlagEvidence } from "../lib/ast-engine/evidence";
+import { recheckDocuments, type RecheckChange } from "../lib/docs/recheck";
+
+/** Document ids are made in upload handlers, never during render. */
+const newDocumentId = () => `doc-${Date.now()}`;
 import { combineReadiness, type Readiness } from "../lib/ast-engine/readiness";
 import { createTransitionLog, canTransition } from "../lib/fsm/state-machine";
 import { validateDocumentOcr, calculateDocumentReadiness } from "../lib/ocr/validator";
@@ -101,8 +105,10 @@ interface AppContextType {
   addScheme: (scheme: Scheme) => void;
   batchAddSchemes: (newSchemes: Scheme[]) => void;
   documents: UserDocument[];
-  addDocument: (docType: DocumentType, fileName: string, rawText: string, options: AddDocumentOptions) => { success: boolean; document: UserDocument; error?: string };
+  addDocument: (docType: DocumentType, fileName: string, rawText: string, options: AddDocumentOptions) => { success: boolean; document: UserDocument; error?: string; recheckChanges?: RecheckChange[] };
   deleteDocument: (docId: string) => void;
+  /** Re-runs the offline checks on all saved documents of the current organisation. */
+  recheckOrgDocuments: () => RecheckChange[];
   applications: Application[];
   moveApplicationState: (
     appId: string, 
@@ -324,12 +330,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     fileName: string,
     rawText: string,
     options: AddDocumentOptions
-  ): { success: boolean; document: UserDocument; error?: string } => {
+  ): { success: boolean; document: UserDocument; error?: string; recheckChanges?: RecheckChange[] } => {
     if (options.analysis) return addAnalyzedDocument(docType, fileName, rawText, options, options.analysis);
     // Types without offline checks (FCRA, NGO Darpan, financials, proposal): format check only.
     const check = validateDocumentOcr(docType, rawText);
     const newDoc: UserDocument = {
-      id: `doc-${Date.now()}`,
+      id: newDocumentId(),
       orgId: currentOrg.id,
       docType,
       fileName,
@@ -373,11 +379,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     rawText: string,
     options: AddDocumentOptions,
     analysis: DocAnalysis
-  ): { success: boolean; document: UserDocument; error?: string } => {
+  ): { success: boolean; document: UserDocument; error?: string; recheckChanges?: RecheckChange[] } => {
     const usable = analysis.status === "valid" || analysis.status === "expiring";
     const problems = analysis.checks.filter(c => c.status !== "pass").map(c => `${c.label}: ${c.detail}`);
     const newDoc: UserDocument = {
-      id: `doc-${Date.now()}`,
+      id: newDocumentId(),
       orgId: currentOrg.id,
       docType,
       fileName,
@@ -391,6 +397,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         extractedName: analysis.fields.name,
         expiryDate: analysis.fields.validity?.expiresOn,
         validity: analysis.fields.validity,
+        ...(analysis.fields.cin ? { cin: analysis.fields.cin } : {}),
         rawTextSnippet: rawText.slice(0, 1500),
         confidenceScore: usable ? 100 : 0,
         checks: analysis.checks,
@@ -408,15 +415,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     // A new upload of the same type replaces the old one.
     const replaced = documents.filter(d => d.orgId === newDoc.orgId && d.docType === newDoc.docType);
     if (isSupabaseConfigured) replaced.forEach(d => deleteUserDocumentFromDb(d.id));
-    setDocuments(prev => {
-      const updated = [newDoc, ...prev.filter(d => !(d.orgId === newDoc.orgId && d.docType === newDoc.docType))];
-      try { localStorage.setItem("grantpulse_docs", JSON.stringify(updated)); } catch {}
-      return updated;
-    });
-    if (isSupabaseConfigured) {
-      insertUserDocumentToDb(newDoc);
-    }
-    return { success: true, document: newDoc };
+    const next = [newDoc, ...documents.filter(d => !(d.orgId === newDoc.orgId && d.docType === newDoc.docType))];
+    // The new document may change the cross-checks of the ones already saved (e.g. a PAN
+    // uploaded after the GST certificate), so re-check the organisation's other documents.
+    const { all, changes } = recheckIn(next, newDoc.id);
+    saveDocuments(all, all.filter(d => d.orgId === newDoc.orgId));
+    return { success: true, document: newDoc, recheckChanges: changes };
+  };
+
+  /** Re-checks the current organisation's documents in `list`; `keepId` (just analysed) is kept as is. */
+  const recheckIn = (list: UserDocument[], keepId?: string) => {
+    const org = { name: currentOrg.name, entityType: currentOrg.entityType, state: currentOrg.state };
+    const mine = list.filter(d => d.orgId === currentOrg.id);
+    const { documents: rechecked, changes } = recheckDocuments(mine, org);
+    const byId = new Map(rechecked.filter(d => d.id !== keepId).map(d => [d.id, d]));
+    return { all: list.map(d => byId.get(d.id) ?? d), changes: changes.filter(c => c.docId !== keepId) };
+  };
+
+  const saveDocuments = (all: UserDocument[], changed: UserDocument[]) => {
+    setDocuments(all);
+    try { localStorage.setItem("grantpulse_docs", JSON.stringify(all)); } catch {}
+    if (isSupabaseConfigured) changed.forEach(d => insertUserDocumentToDb(d));
+  };
+
+  /** "Re-check all": re-runs the offline checks on the saved fields of every document. */
+  const recheckOrgDocuments = (): RecheckChange[] => {
+    if (!currentOrg.id) return [];
+    const { all, changes } = recheckIn(documents);
+    saveDocuments(all, all.filter(d => d.orgId === currentOrg.id));
+    return changes;
   };
 
   const deleteDocument = (docId: string) => {
@@ -586,6 +613,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         documents,
         addDocument,
         deleteDocument,
+        recheckOrgDocuments,
         applications,
         moveApplicationState,
         createNewApplication,

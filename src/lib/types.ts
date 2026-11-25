@@ -237,6 +237,10 @@ export interface UserDocument {
     validity?: { fromAy: string; toAy: string; expiresOn: string };
     /** Mean OCR word confidence 0-100, when the text came from OCR. */
     ocrConfidence?: number;
+    /** Company number read from the document, if any (checked against the profile). */
+    cin?: string;
+    /** When the checks were last re-run on the saved fields (see src/lib/docs/recheck.ts). */
+    recheckedAt?: string;
   };
   validationErrors?: string[];
   verifiedAt?: string;
