@@ -5,6 +5,7 @@ import { TraceNode } from "@/lib/types";
 import { Check, ChevronDown, ChevronRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { RuleSourceQuote } from "@/components/provenance/RuleSourceQuote";
+import type { EvidenceKind } from "@/lib/ast-engine/evidence";
 
 interface AstNodeVisualizerProps {
   trace: TraceNode;
@@ -24,6 +25,14 @@ function formatRuleValue(val: unknown): string {
   if (val === undefined || val === null || val === "") return "Not provided";
   return String(val);
 }
+
+/** What a "must hold X" answer rests on: a checked document, or only the self-declared profile. */
+const EVIDENCE: Record<EvidenceKind, { label: string; cls: string }> = {
+  document: { label: "Document checked", cls: "pill-ok" },
+  expired: { label: "Document expired", cls: "pill-accent" },
+  document_problem: { label: "Document failed checks", cls: "pill-warn" },
+  self_declared: { label: "Self-declared", cls: "pill-neutral" }
+};
 
 const GROUP_LABEL: Record<string, string> = {
   AND: "All of these must pass",
@@ -70,7 +79,10 @@ export function AstNodeVisualizer({ trace, level = 0 }: AstNodeVisualizerProps) 
         {trace.passed ? <Check className="w-3.5 h-3.5" /> : <X className="w-3.5 h-3.5" />}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="text-[14px] font-semibold text-[var(--ink)]">{trace.description}</div>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-[14px] font-semibold text-[var(--ink)]">{trace.description}</span>
+          {trace.evidence && <span className={cn("pill", EVIDENCE[trace.evidence.kind].cls)}>{EVIDENCE[trace.evidence.kind].label}</span>}
+        </div>
         <div className="text-[13px] text-[var(--ink-soft)] mt-0.5">{trace.reason}</div>
         {trace.source && <RuleSourceQuote source={trace.source} />}
         {trace.targetValue !== undefined && (

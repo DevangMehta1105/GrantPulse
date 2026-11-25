@@ -27,7 +27,7 @@ export default function SchemeDetailPage({ params }: { params: Promise<{ id: str
   const { id } = use(params);
   const router = useRouter();
   const { user } = useAuth();
-  const { schemes, currentOrg, getOrgEvaluation, getOrgDocumentReadiness, createNewApplication, applications, isHydrating } = useApp();
+  const { schemes, currentOrg, getOrgEvaluation, getOrgDocumentReadiness, getOrgReadiness, createNewApplication, applications, isHydrating } = useApp();
   const [isAdding, setIsAdding] = useState(false);
 
   const scheme = schemes.find(s => s.id === id);
@@ -49,6 +49,7 @@ export default function SchemeDetailPage({ params }: { params: Promise<{ id: str
   const hasOrg = !!currentOrg.id;
   const evalResult = getOrgEvaluation(scheme.id);
   const readiness = getOrgDocumentReadiness(scheme.id);
+  const overall = getOrgReadiness(scheme.id);
   const existingApp = applications.find(a => a.orgId === currentOrg.id && a.schemeId === scheme.id);
   const rules = listLeafRules(scheme.eligibilityAst);
   const mandatoryDocs = scheme.requiredDocuments.filter(d => d.isMandatory);
@@ -62,6 +63,11 @@ export default function SchemeDetailPage({ params }: { params: Promise<{ id: str
   };
 
   const facts = [
+    {
+      label: "Readiness",
+      value: hasOrg && overall ? `${overall.score}% · ${overall.met} of ${overall.total} met` : "Not checked",
+      tone: hasOrg && overall ? (overall.ready ? "ok" : "warn") : undefined
+    },
     { label: "Listed maximum", value: formatFunding(scheme.maxFundingAmount, true) },
     { label: "Deadline", value: deadline },
     {
@@ -124,7 +130,7 @@ export default function SchemeDetailPage({ params }: { params: Promise<{ id: str
           </div>
         )}
 
-        <dl className="grid grid-cols-2 lg:grid-cols-4 gap-px mt-6 rounded-lg overflow-hidden border border-[var(--rule)] bg-[var(--rule)]">
+        <dl className="grid grid-cols-2 lg:grid-cols-5 gap-px mt-6 rounded-lg overflow-hidden border border-[var(--rule)] bg-[var(--rule)]">
           {facts.map(f => (
             <div key={f.label} className="bg-[var(--paper)] p-4">
               <dt className="text-[12px] text-[var(--ink-muted)]">{f.label}</dt>
@@ -154,8 +160,15 @@ export default function SchemeDetailPage({ params }: { params: Promise<{ id: str
           {hasOrg && evalResult ? (
             <>
               <p className="text-[14px] text-[var(--ink-soft)]">
-                Checked against {currentOrg.name}&apos;s profile. Profile details are self-declared.
+                Checked against {currentOrg.name}&apos;s profile and uploaded documents. A registration rule is
+                backed by a document when that document passed its offline checks; otherwise it rests on the profile.
               </p>
+              {overall && overall.selfDeclaredPasses > 0 && (
+                <p className="text-[13px] p-3 rounded-lg bg-[var(--pending-bg)] text-[var(--ink)]">
+                  {overall.selfDeclaredPasses} passing rule{overall.selfDeclaredPasses === 1 ? " rests" : "s rest"} only on your profile.{" "}
+                  <Link href="/documents" className="underline underline-offset-2">Upload the documents</Link> to back {overall.selfDeclaredPasses === 1 ? "it" : "them"}.
+                </p>
+              )}
               <AstNodeVisualizer trace={evalResult.trace} />
             </>
           ) : (

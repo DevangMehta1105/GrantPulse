@@ -1,4 +1,8 @@
-import { AstConditionNode, AstGroupNode, AstNode, EvaluationResult, Organization, TraceNode } from "../types";
+import type { AstConditionNode, AstGroupNode, AstNode, EvaluationResult, Organization, TraceNode } from "../types.ts";
+import type { FlagEvidence } from "./evidence.ts";
+
+/** Document evidence per profile flag (see evidence.ts). Optional: without it, the profile alone decides. */
+export type Evidence = Record<string, FlagEvidence>;
 
 /**
  * Extracts a nested property value from an object using a dot-delimited path (e.g. "complianceFlags.has80G")
@@ -23,8 +27,8 @@ function sameValue(a: unknown, b: unknown): boolean {
 /**
  * Evaluates a single leaf condition node against the organization profile.
  */
-function evaluateConditionNode(node: AstConditionNode, org: Organization, idPrefix: string): TraceNode {
-  const actualValue = getNestedValue(org, node.field);
+function evaluateConditionNode(node: AstConditionNode, org: Organization, idPrefix: string, evidence?: Evidence): TraceNode {
+  let actualValue = getNestedValue(org, node.field);
   let passed = false;
   let reason = "";
 
@@ -84,6 +88,14 @@ function evaluateConditionNode(node: AstConditionNode, org: Organization, idPref
       reason = `Unknown condition operator`;
   }
 
+  // "Must hold X" rules: a checked document backs the rule, an expired one fails it.
+  const ev = evidence?.[node.field];
+  if (ev && node.operator === 'EQUALS' && node.value === true) {
+    if (ev.kind === 'document') { passed = true; actualValue = true; }
+    if (ev.kind === 'expired') passed = false;
+    reason = ev.kind === 'document' || ev.kind === 'expired' ? ev.note : `${reason}. ${ev.note}`;
+  }
+
   return {
     id: idPrefix,
     type: 'condition',
@@ -94,15 +106,16 @@ function evaluateConditionNode(node: AstConditionNode, org: Organization, idPref
     actualValue,
     targetValue: node.value,
     ...(node.source ? { source: node.source } : {}),
+    ...(ev && node.operator === 'EQUALS' && node.value === true ? { evidence: ev } : {}),
   };
 }
 
 /**
  * Recursively evaluates an AST node (Group or Condition) and generates full explainability trace.
  */
-export function evaluateAstNode(node: AstNode, org: Organization, idPrefix: string = "node-0"): TraceNode {
+export function evaluateAstNode(node: AstNode, org: Organization, idPrefix: string = "node-0", evidence?: Evidence): TraceNode {
   if ('field' in node) {
-    return evaluateConditionNode(node as AstConditionNode, org, idPrefix);
+    return evaluateConditionNode(node as AstConditionNode, org, idPrefix, evidence);
   }
 
   const groupNode = node as AstGroupNode;
@@ -112,7 +125,7 @@ export function evaluateAstNode(node: AstNode, org: Organization, idPrefix: stri
   if (groupNode.operator === 'AND') {
     passed = true;
     for (let i = 0; i < groupNode.children.length; i++) {
-      const childTrace = evaluateAstNode(groupNode.children[i], org, `${idPrefix}-${i}`);
+      const childTrace = evaluateAstNode(groupNode.children[i], org, `${idPrefix}-${i}`, evidence);
       childrenTraces.push(childTrace);
       if (!childTrace.passed) {
         passed = false;
@@ -121,7 +134,7 @@ export function evaluateAstNode(node: AstNode, org: Organization, idPrefix: stri
   } else if (groupNode.operator === 'OR') {
     passed = false;
     for (let i = 0; i < groupNode.children.length; i++) {
-      const childTrace = evaluateAstNode(groupNode.children[i], org, `${idPrefix}-${i}`);
+      const childTrace = evaluateAstNode(groupNode.children[i], org, `${idPrefix}-${i}`, evidence);
       childrenTraces.push(childTrace);
       if (childTrace.passed) {
         passed = true;
@@ -129,7 +142,7 @@ export function evaluateAstNode(node: AstNode, org: Organization, idPrefix: stri
     }
   } else if (groupNode.operator === 'NOT') {
     const child = groupNode.children[0];
-    const childTrace = evaluateAstNode(child, org, `${idPrefix}-0`);
+    const childTrace = evaluateAstNode(child, org, `${idPrefix}-0`, evidence);
     childrenTraces.push(childTrace);
     passed = !childTrace.passed;
   }
@@ -153,8 +166,8 @@ export function evaluateAstNode(node: AstNode, org: Organization, idPrefix: stri
 /**
  * Evaluates an entire scheme's AST against an organization profile.
  */
-export function evaluateSchemeEligibility(ast: AstGroupNode, org: Organization): EvaluationResult {
-  const rootTrace = evaluateAstNode(ast, org, "root");
+export function evaluateSchemeEligibility(ast: AstGroupNode, org: Organization, evidence?: Evidence): EvaluationResult {
+  const rootTrace = evaluateAstNode(ast, org, "root", evidence);
 
   // Collect flat lists of passes and failures
   const missingRequirements: string[] = [];

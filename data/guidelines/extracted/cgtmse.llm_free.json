@@ -2,19 +2,19 @@
   "scheme": "cgtmse",
   "source": "cgtmse.pdf",
   "method": "llm_free",
-  "sectionFound": true,
+  "inputMode": "whole_short",
   "rules": [
     {
       "field": "applicant_type",
       "operator": "in",
       "value": [
-        "existing entrepreneurs",
-        "aspiring entrepreneurs"
+        "existing entrepreneur",
+        "aspiring entrepreneur"
       ],
       "quote": "The scheme is open to both existing and aspiring entrepreneurs"
     },
     {
-      "field": "business_assessment",
+      "field": "mli_assessment",
       "operator": "equals",
       "value": "viable and profitable, with a good track record",
       "quote": "Assesment by Member Lending Institution (MLI) as viable and profitable, with a good track record."
@@ -28,7 +28,7 @@
     {
       "field": "msme_recognition",
       "operator": "equals",
-      "value": "recognized as per MSME ACT 2006",
+      "value": "Recognized as per MSME Act 2006",
       "quote": "MSME must be recognized as per MSME ACT 2006."
     }
   ],

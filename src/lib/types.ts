@@ -1,5 +1,6 @@
 import type { CheckResult } from "./docs/checks.ts";
 import type { DocStatus } from "./docs/analyze.ts";
+import type { FlagEvidence } from "./ast-engine/evidence.ts";
 // Core Domain Types for GrantPulse Operating System
 
 export type EntityType = 'Private Limited' | 'LLP' | 'Trust' | 'Society' | 'Section 8' | 'Proprietorship' | 'Partnership';
@@ -85,6 +86,8 @@ export interface TraceNode {
   actualValue?: any;
   targetValue?: any;
   source?: RuleSource;
+  /** For "must hold X" rules: what backs the answer (a checked document, or only the profile). */
+  evidence?: FlagEvidence;
 }
 
 export interface EvaluationResult {

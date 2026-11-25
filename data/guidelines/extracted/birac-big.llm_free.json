@@ -2,50 +2,62 @@
   "scheme": "birac-big",
   "source": "birac-big.pdf",
   "method": "llm_free",
-  "sectionFound": true,
+  "inputMode": "whole_short",
   "rules": [
     {
-      "field": "registration_status",
-      "operator": "registered_under",
-      "value": "Indian Companies Act, 1956/2013",
+      "field": "legal_entity_registration",
+      "operator": "EQUALS",
+      "value": "Registered under Indian Companies Act, 1956/2013",
       "quote": "The Company/LLP should be registered under the Indian Companies Act, 1956/2013"
     },
     {
-      "field": "company_age_at_call_launch",
-      "operator": "less_than_or_equal_to",
-      "value": "5 years",
+      "field": "company_age_years",
+      "operator": "LESS_THAN_OR_EQUAL_TO",
+      "value": "5 years from launch of call",
       "quote": "The incorporation date of the Company/LLP should not be earlier than 5 years from the date of launch of a particular BIG call."
     },
     {
-      "field": "resident_indian_capital_ownership",
-      "operator": "greater_than_or_equal_to",
-      "value": "51%",
-      "quote": "A company is considered as 'owned’ by resident Indian citizen(s) if minimum 51% of the capital is beneficially owned by resident Indian citizen(s) and / or Indian companies, which are ultimately owned and controlled by resident Indian citizens"
+      "field": "resident_indian_ownership_percentage",
+      "operator": "GREATER_THAN_OR_EQUAL_TO",
+      "value": 51,
+      "quote": "minimum 51% of the capital is beneficially owned by resident Indian citizen(s) and / or Indian companies, which are ultimately owned and controlled by resident Indian citizens"
     },
     {
-      "field": "project_leader_representation",
-      "operator": "equal_to",
+      "field": "represented_by_project_leader",
+      "operator": "EQUALS",
       "value": true,
       "quote": "Company/LLP’s application should be represented by a Project Leader (defined under Section 7.1)."
     },
     {
       "field": "rd_facility_or_incubation",
-      "operator": "equal_to",
-      "value": "Functional in-house R&D facility or incubated at an incubator",
-      "quote": "The Company/LLP must have its own in-house R&D facility that is functional and adequate to execute the project. If the Company/LLP does not have a functional and adequate laboratory of its own then it should be incubated at an incubator (This shall be verified and confirmed by BIG Partner )"
+      "operator": "EQUALS",
+      "value": "Must have functional in-house R&D facility or be incubated at an incubator",
+      "quote": "The Company/LLP must have its own in-house R&D facility that is functional and adequate to execute the project. If the Company/LLP does not have a functional and adequate laboratory of its own then it should be incubated at an incubator"
     },
     {
-      "field": "promoter_holding_20_percent_linked_to_ineligible_biotech_entity",
-      "operator": "equal_to",
+      "field": "promoter_cross_holding_ineligibility",
+      "operator": "EQUALS",
       "value": false,
       "quote": "If an applicant company, in which any promoter holding more than or equal to 20% of the shares, is a co-promoter of another ineligible company or a partner in another ineligible LLP, then the applicant will not be eligible. The only exception to this shall be a situation wherein the latter ineligible company/LLP is operating in a non-biotech domain."
     },
     {
       "field": "birac_loan_default_status",
-      "operator": "equal_to",
+      "operator": "EQUALS",
       "value": false,
       "quote": "Companies that are in default of loan repayment to BIRAC, as well as their promoters, shall be deemed ineligible to apply under the scheme."
+    },
+    {
+      "field": "duplicate_funding_for_objectives",
+      "operator": "EQUALS",
+      "value": false,
+      "quote": "The proposed objectives and deliverables should not have received funding support from any other agency"
+    },
+    {
+      "field": "prior_big_grant_received",
+      "operator": "EQUALS",
+      "value": false,
+      "quote": "BIG support can be provided only once to any startup."
     }
   ],
-  "wouldFailChecks": 7
+  "wouldFailChecks": 9
 }

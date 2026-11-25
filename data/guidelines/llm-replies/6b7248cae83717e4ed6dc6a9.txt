@@ -1,0 +1,58 @@
+[
+  {
+    "field": "entityType",
+    "operator": "IN",
+    "value": [
+      "Private Limited",
+      "LLP",
+      "Section 8"
+    ],
+    "quote": "The Company/LLP should be registered under the Indian Companies Act, 1956/2013"
+  },
+  {
+    "field": "yearsOfOperation",
+    "operator": "LTE",
+    "value": 5,
+    "quote": "The incorporation date of the Company/LLP should not be earlier than 5 years from the date of launch of a particular BIG call."
+  },
+  {
+    "needs_human_judgement": true,
+    "quote": "A company is considered as 'owned’ by resident Indian citizen(s) if minimum 51% of the capital is beneficially owned by resident Indian citizen(s) and / or Indian companies, which are ultimately owned and controlled by resident Indian citizens",
+    "description": "Requires verifying beneficial ownership structure and Indian residency status of shareholders."
+  },
+  {
+    "needs_human_judgement": true,
+    "quote": "The Company/LLP must have its own in-house R&D facility that is functional and adequate to execute the project. If the Company/LLP does not have a functional and adequate laboratory of its own then it should be incubated at an incubator (This shall be verified and confirmed by BIG Partner ),",
+    "description": "Requires technical verification of functional in-house R&D lab or incubation status."
+  },
+  {
+    "needs_human_judgement": true,
+    "quote": "If an applicant company, in which any promoter holding more than or equal to 20% of the shares, is a co-promoter of another ineligible company or a partner in another ineligible LLP, then the applicant will not be eligible.",
+    "description": "Requires checking shareholding across multiple entities and eligibility status of co-promoted entities."
+  },
+  {
+    "needs_human_judgement": true,
+    "quote": "Companies that are in default of loan repayment to BIRAC, as well as their promoters, shall be deemed ineligible to apply under the scheme.",
+    "description": "Requires checking loan default records against BIRAC defaulter database."
+  },
+  {
+    "needs_human_judgement": true,
+    "quote": "The Project Leader must be technically qualified to undertake the project. The Project Leader must have completed basic undergraduate training in any discipline.",
+    "description": "Requires checking educational degree and technical competence of the Project Leader."
+  },
+  {
+    "needs_human_judgement": true,
+    "quote": "Project Leader must be a shareholder in the applicant company.",
+    "description": "Requires verifying shareholding register to confirm Project Leader holds shares."
+  },
+  {
+    "needs_human_judgement": true,
+    "quote": "The proposed objectives and deliverables should not have received funding support from any other agency and Undertaking by the applicant that the project with same objectives and deliverables has not received funding from any other agency.",
+    "description": "Requires evaluating proposed objectives against prior grant/funding history."
+  },
+  {
+    "needs_human_judgement": true,
+    "quote": "BIG support can be provided only once to any startup.",
+    "description": "Requires checking prior BIRAC BIG scheme grant records for the applicant startup."
+  }
+]

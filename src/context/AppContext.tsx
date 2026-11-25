@@ -13,6 +13,8 @@ import {
   DocumentType
 } from "../lib/types";
 import { evaluateSchemeEligibility } from "../lib/ast-engine/evaluator";
+import { buildFlagEvidence } from "../lib/ast-engine/evidence";
+import { combineReadiness, type Readiness } from "../lib/ast-engine/readiness";
 import { createTransitionLog, canTransition } from "../lib/fsm/state-machine";
 import { validateDocumentOcr, calculateDocumentReadiness } from "../lib/ocr/validator";
 import { isSupabaseConfigured } from "../lib/supabase/client";
@@ -114,6 +116,8 @@ interface AppContextType {
   addExpense: (expense: Omit<GrantExpense, "id" | "timestamp">) => void;
   getOrgEvaluation: (schemeId: string) => EvaluationResult | null;
   getOrgDocumentReadiness: (schemeId: string) => ReturnType<typeof calculateDocumentReadiness>;
+  /** Rules (with document evidence) and mandatory documents combined into one explained score. */
+  getOrgReadiness: (schemeId: string) => Readiness | null;
   /** True only when Supabase is configured AND the last load succeeded. */
   isCloudConnected: boolean;
   /** Last database error, shown to the user instead of silently falling back. */
@@ -430,7 +434,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!currentOrg || !currentOrg.id) return null;
     const scheme = schemes.find(s => s.id === schemeId);
     if (!scheme) return null;
-    return evaluateSchemeEligibility(scheme.eligibilityAst, currentOrg);
+    // Uploaded documents are evidence for the "must hold X" rules (module A -> rule engine).
+    const evidence = buildFlagEvidence(documents.filter(d => d.orgId === currentOrg.id));
+    return evaluateSchemeEligibility(scheme.eligibilityAst, currentOrg, evidence);
+  };
+
+  const getOrgReadiness = (schemeId: string): Readiness | null => {
+    const scheme = schemes.find(s => s.id === schemeId);
+    const evaluation = getOrgEvaluation(schemeId);
+    if (!scheme || !evaluation) return null;
+    return combineReadiness(evaluation, scheme.requiredDocuments, getOrgDocumentReadiness(schemeId));
   };
 
   const getOrgDocumentReadiness = (schemeId: string) => {
@@ -580,6 +593,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addExpense,
         getOrgEvaluation,
         getOrgDocumentReadiness,
+        getOrgReadiness,
         isCloudConnected,
         cloudError,
         isHydrating
