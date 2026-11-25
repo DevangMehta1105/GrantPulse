@@ -10,6 +10,8 @@
  * Either way only the engine comes over the network; the document stays local.
  */
 
+import { deskewOptions, recognizeOptions } from "./ocr-settings";
+
 export type TextMethod = "pdf_text_layer" | "ocr";
 
 export interface ReadResult {
@@ -62,6 +64,29 @@ async function localOcrAssets(): Promise<string | null> {
   }
 }
 
+/**
+ * Measures the page's skew on a copy at most 1000 px wide (the angle doesn't depend on size) and
+ * returns the matching recognize options. Falls back to Tesseract's own detection on any error.
+ */
+async function measureDeskew(image: HTMLCanvasElement | File) {
+  try {
+    const source = image instanceof File ? await createImageBitmap(image) : image;
+    const scale = Math.min(1, 1000 / source.width);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(source.width * scale));
+    canvas.height = Math.max(1, Math.round(source.height * scale));
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return recognizeOptions(0);
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const gray = new Uint8Array(canvas.width * canvas.height);
+    for (let i = 0; i < gray.length; i++) gray[i] = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
+    return deskewOptions(gray, canvas.width, canvas.height, 1);
+  } catch {
+    return recognizeOptions(0);
+  }
+}
+
 async function ocrImages(images: (HTMLCanvasElement | File)[], onProgress?: Progress): Promise<{ text: string; confidence: number }> {
   const { createWorker } = await import("tesseract.js");
   onProgress?.("Loading the OCR engine (first time only)…");
@@ -79,7 +104,7 @@ async function ocrImages(images: (HTMLCanvasElement | File)[], onProgress?: Prog
     let confSum = 0;
     for (let i = 0; i < images.length; i++) {
       onProgress?.(`Reading page ${i + 1} of ${images.length}…`);
-      const { data } = await worker.recognize(images[i]);
+      const { data } = await worker.recognize(images[i], await measureDeskew(images[i]));
       texts.push(data.text);
       confSum += data.confidence;
     }

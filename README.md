@@ -53,7 +53,8 @@ Every record on screen carries a source label (curated catalog, uploaded file, s
 From `npm run eval:docs` ([full results](data/eval/summary.md)): 46 synthetic documents (2 organisations × 6 types × tampering variants) in 8 image conditions, 368 OCR runs.
 
 - Clean, low-contrast, JPEG-compressed and "phone photo" images: **100%** of registration numbers read exactly; every tampering variant (bad checksum, wrong PAN, wrong name, expired) gets the right verdict on clean images.
-- Mild blur (σ 1.5): 97.8% of numbers; 3° rotation: 91.3%. Heavy blur (σ 3) and 8° rotation break OCR (0%).
+- Rotated photos are straightened before reading (deskew, `src/lib/docs/deskew.ts`): 3° and 8° rotation now give **100%** of numbers (before: 91.3% and 0%; [results without deskew](data/eval/no-deskew/summary.md)). Mild blur (σ 1.5): 97.8%. Only heavy blur (σ 3) still breaks OCR (0%).
+- Across all noisy images, correct verdicts rose from about 68% to about 84% with deskew.
 - **No tampered document was ever judged valid.** Bad OCR leads to `unreadable` or a false alarm, never to a missed tampering.
 
 ### Module B: guideline PDF to rules
@@ -111,7 +112,7 @@ Run the app locally and open `/review`. For each rule, read the source sentence 
 
 - **A checked document is well-formed and consistent, not proven genuine.** Confirming that a number was issued needs the GST portal (CAPTCHA) or paid APIs; that is future work.
 - **Profile details are self-declared.** Where no checked document backs a rule, the rule page says so.
-- **OCR** is English only and fails on heavy blur and rotation above a few degrees (no deskewing yet). Documents are re-checked against each other after every upload and with "Re-check all".
+- **OCR** is English only and fails on heavy blur. Tilts up to ±15° are straightened before reading. Documents are re-checked against each other after every upload and with "Re-check all".
 - **Module B rules are a flat AND list.** An OR between entity types becomes `IN`; other ORs, and criteria outside the profile (age, education, project cost), become `needs_human_judgement`.
 - **The answer key was written by an AI model**, and the section finder was tuned while looking at how many answer-key quotes it captured. Both are stated in the results.
 - **Catalog entries built from PDFs** carry no funding amount or deadline; check the official source.

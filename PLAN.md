@@ -50,11 +50,12 @@ _Last updated: 2026-11-25. Replaces the old `Spec_v3.md`._
 - Run with `npm run eval:docs` (about 4 minutes; Node + `tesseract.js` with the app's default settings, images drawn with `sharp`). The Tesseract model is cached in `data/eval/.cache/` (git-ignored).
 - Dataset (kept small on purpose): 2 organisations × 6 document types × applicable tampering variants = 46 synthetic documents, each in 8 image conditions (clean, blur σ1.5/σ3, rotation 3°/8°, low contrast, JPEG q8, "phone photo" mix) = 368 OCR runs.
 - Outputs: `data/eval/summary.md` (all tables), `results.csv` (one row per image), `ocr_accuracy.png`, `detection.png`, and `examples/` (one GST certificate in every condition).
-- **Headline results:** clean, low-contrast, JPEG and phone-mix images give 100% correct registration numbers and 100% correct verdicts for every tampering variant (the phone mix has an 83% valid pass rate). Blur σ1.5 is still ≥83%. Rotation 3° gives 67–92%. Blur σ3 and rotation 8° break OCR (0–17%). **No tampered document was ever judged valid:** bad OCR leads to `unreadable` or `mismatch` (false alarms), never to a missed tampering.
+- **Headline results (before deskew; see the Deskew bullet below):** clean, low-contrast, JPEG and phone-mix images give 100% correct registration numbers and 100% correct verdicts for every tampering variant (the phone mix has an 83% valid pass rate). Blur σ1.5 is still ≥83%. Rotation 3° gives 67–92%. Blur σ3 and rotation 8° break OCR (0–17%). **No tampered document was ever judged valid:** bad OCR leads to `unreadable` or `mismatch` (false alarms), never to a missed tampering.
 - **Bugs the evaluation found and fixed:**
   1. OCR read the GSTIN's 14th character ("Z") as 2 or 7. `repairByShape` now supports fixed literal characters; the GSTIN shape is `DDLLLLLDDDDLXZX`. Number accuracy at rotation 3° went from 73.9% to 91.3%.
   2. A 12A/80G order whose validity line could not be read was marked `valid` (verified), so 1 expired order got through. It is now `unreadable` and does not count as verified. Missed tampering went from 3.1% to 0% for `expired`.
-- Possible further improvements (not needed): deskew images before OCR (would fix rotation); treat the name as fuzzy in the field-accuracy metric (the verdict already uses Jaro-Winkler).
+- **Deskew (2026-11-25):** `src/lib/docs/deskew.ts` measures the skew (projection profile over ±15°, adaptive dark/light cut-off) and the image is straightened by it before OCR; below 0.5° Tesseract's `rotateAuto` takes over. Shared by the app and the evaluation (`ocr-settings.ts`). Tesseract's `rotateAuto` alone fixed 3° but reported 0° on 8° images. Results: rotation 3° numbers 91.3% → 100%, rotation 8° 0% → 100%; correct verdicts over all noisy images ≈68% → ≈84%; unreadable ≈25–31% → 12.5–14.6%; still 0% missed tampering. The pre-deskew results are kept in `data/eval/no-deskew/` (`npm run eval:docs -- --no-deskew`). Only blur σ3 still fails.
+- Possible further improvement (not needed): treat the name as fuzzy in the field-accuracy metric (the verdict already uses Jaro-Winkler).
 
 ### Module B: what exists now
 - `src/lib/guidelines/schema.ts`: **the fixed format**. `PROFILE_FIELDS` is the only allowed field list (it mirrors `Organization`: entityType, udyamTier, turnoverInr, yearsOfOperation, state, sector, and the complianceFlags booleans). `ExtractedRule` is either `{field, operator, value, quote, page?}` or `{needs_human_judgement: true, quote}`. Also `validateRule` and `ruleKey` (field|operator|value, lists sorted).
@@ -88,7 +89,7 @@ _Last updated: 2026-11-25. Replaces the old `Spec_v3.md`._
 
 ### Next steps, in order
 1. ~~Student browser test~~ (done), ~~commit session 1~~ (done), ~~Module A session 2: evaluation~~ (done 2026-11-23, committed).
-2. ~~"Re-check all" button~~, ~~document status in the eligibility trace~~ (both done 2026-11-25). Optional: deskew before OCR.
+2. ~~"Re-check all" button~~, ~~document status in the eligibility trace~~ (both done 2026-11-25). ~~Deskew before OCR~~ (done 2026-11-25).
 3. **Module B**
    - ~~Decision: LLM provider~~ (done 2026-11-24: Gemini free tier). ~~PDFs~~ (22, done). ~~Gold rules~~ (22, written by Claude, done).
    - ~~Module B, session 2: tune the section finder and regex baseline; review screen; source sentence on `src/app/schemes/`~~ (built 2026-11-25). **Still open:** finish the LLM run (free quota, about 3 days), final eval, then the student's review of ≥ 20 schemes on `/review`.
