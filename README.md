@@ -68,7 +68,18 @@ From `npm run guidelines -- eval` ([full results](data/guidelines/results/summar
 | Baseline 2 (`llm_free`) | LLM without the fixed output format |
 | Proposed (`llm_fixed`) | LLM with the fixed format and the grounding check |
 
-> **Results pending.** The LLM run uses the Gemini free tier (about 20 requests a day) and was still in progress on 2026-11-25. The final table will go here. Measured so far: the regex baseline reaches rule-level F1 51.6% on all 22 PDFs; 118 of the 128 answer-key quotes (92%) are inside the text the methods receive, which caps every method's recall.
+> **Partial results: 6 of 22 schemes** (birac-big, cgtmse, csr-rules-2021, ddrs, kerala-export, kerala-scaleup; 2026-11-26). The LLM run uses the Gemini free tier, whose daily allowance (about 7–20 requests) covers only a few schemes a day; the run continues and this table will be replaced. These 6 are simply the first in alphabetical order, not chosen for their results, and they hold only **17 answer-key rules**, so one rule moves recall by about 6 points.
+
+| Method | Rule precision | Rule recall | Rule F1 | Whole scheme exact | Rejected by grounding check |
+|---|---|---|---|---|---|
+| Baseline 1 (`regex`) | 81.8% | 52.9% | 64.3% | 0 of 6 | – |
+| Baseline 2 (`llm_free`) | 0.0% | 0.0% | 0.0% | 0 of 6 | – |
+| **Proposed (`llm_fixed`)** | **87.5%** | **82.4%** | **84.8%** | **3 of 6** | 1 item |
+
+- **The fixed format is what makes LLM output usable.** Without it, the model often understands a rule but writes it in its own words: for ddrs it returned `organisation_type IN ["Society registered under Societies Registration Act, 1860 …", …]` instead of `entityType IN [Society, Trust, Section 8]`. The rule engine cannot run that, so it scores 0.
+- **The proposed method** found 14 of the 17 rules, with 2 wrong ones (cgtmse: "must hold Udyam" instead of "Udyam tier is micro, small or medium"; birac-big: one entity type too many). It marked 18 items as needing human judgement (answer key: 20).
+- **The grounding check** removed 1 item whose quote was not in the PDF (kerala-export); on these 6 schemes it did not change the rule scores.
+- Regex on all 22 PDFs: rule F1 51.6%. 118 of the 128 answer-key quotes (92%) are inside the text the methods receive, which caps every method's recall.
 
 ### Module C: CSR funder matching
 From `npm run csr -- eval` ([full results](data/csr/results/summary.md)): a test against history. Every method learns from FY 2014-15 to 2018-19 only; the right answers are the companies that actually spent money on each cause in each state in FY 2019-20 and 2020-21. 188 cause × state queries (those with at least 5 such companies).
