@@ -1,4 +1,264 @@
 {
   "version": 1,
-  "schemes": {}
+  "schemes": {
+    "kerala-scaleup": {
+      "scheme": "kerala-scaleup",
+      "title": "Assistance for Scaling Up of MSMEs (Kerala)",
+      "ministry": "Kerala Industries Department",
+      "pdf": "kerala-scaleup.pdf",
+      "sourceUrl": "https://www.keralaindustry.org/images/2022/GO/704_2022.pdf",
+      "grantType": "CSR Grant",
+      "method": "llm_fixed",
+      "reviewedOn": "2026-11-26",
+      "reviewer": "Devang",
+      "items": [
+        {
+          "decision": "approved",
+          "rule": {
+            "field": "udyamTier",
+            "operator": "IN",
+            "value": [
+              "Micro",
+              "Small",
+              "Medium"
+            ],
+            "quote": "This scheme aims to give financial assistance for existing MSME units which are micro or small or medium category.",
+            "page": 3
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "needs_human_judgement": true,
+            "quote": "Expansion period should start from one year after the date of commencement of production.",
+            "description": "Requires verifying whether the unit's expansion period started at least one year after its date of commencement of production.",
+            "page": 3
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "field": "sector",
+            "operator": "IN",
+            "value": [
+              "manufacturing",
+              "service"
+            ],
+            "quote": "Any units engaged in manufacturing or service sectorcan apply.",
+            "page": 3
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "needs_human_judgement": true,
+            "quote": "Units expansion period starting from 01-01-2021 is eligible for applying this scheme.",
+            "description": "Requires checking whether the unit's expansion period started on or after 01-01-2021.",
+            "page": 4
+          }
+        }
+      ]
+    },
+    "birac-big": {
+      "scheme": "birac-big",
+      "title": "Biotechnology Ignition Grant (BIG)",
+      "ministry": "Science and Technology (DBT / BIRAC)",
+      "pdf": "birac-big.pdf",
+      "sourceUrl": "https://www.birac.nic.in/webcontent/1761936564_big_new_guidelines_nov_2025.pdf",
+      "grantType": "Equity-free Grant",
+      "method": "llm_fixed",
+      "reviewedOn": "2026-11-26",
+      "reviewer": "Devang",
+      "items": [
+        {
+          "decision": "approved",
+          "rule": {
+            "field": "entityType",
+            "operator": "IN",
+            "value": [
+              "Private Limited",
+              "LLP",
+              "Section 8"
+            ],
+            "quote": "The Company/LLP should be registered under the Indian Companies Act, 1956/2013",
+            "page": 4
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "field": "yearsOfOperation",
+            "operator": "LTE",
+            "value": 5,
+            "quote": "The incorporation date of the Company/LLP should not be earlier than 5 years from the date of launch of a particular BIG call.",
+            "page": 4
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "needs_human_judgement": true,
+            "quote": "A company is considered as 'owned’ by resident Indian citizen(s) if minimum 51% of the capital is beneficially owned by resident Indian citizen(s) and / or Indian companies, which are ultimately owned and controlled by resident Indian citizens",
+            "description": "Requires verifying beneficial ownership structure and Indian residency status of shareholders.",
+            "page": 4
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "needs_human_judgement": true,
+            "quote": "The Company/LLP must have its own in-house R&D facility that is functional and adequate to execute the project. If the Company/LLP does not have a functional and adequate laboratory of its own then it should be incubated at an incubator (This shall be verified and confirmed by BIG Partner ),",
+            "description": "Requires technical verification of functional in-house R&D lab or incubation status.",
+            "page": 4
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "needs_human_judgement": true,
+            "quote": "If an applicant company, in which any promoter holding more than or equal to 20% of the shares, is a co-promoter of another ineligible company or a partner in another ineligible LLP, then the applicant will not be eligible.",
+            "description": "Requires checking shareholding across multiple entities and eligibility status of co-promoted entities.",
+            "page": 4
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "needs_human_judgement": true,
+            "quote": "Companies that are in default of loan repayment to BIRAC, as well as their promoters, shall be deemed ineligible to apply under the scheme.",
+            "description": "Requires checking loan default records against BIRAC defaulter database.",
+            "page": 4
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "needs_human_judgement": true,
+            "quote": "The Project Leader must be technically qualified to undertake the project. The Project Leader must have completed basic undergraduate training in any discipline.",
+            "description": "Requires checking educational degree and technical competence of the Project Leader.",
+            "page": 5
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "needs_human_judgement": true,
+            "quote": "Project Leader must be a shareholder in the applicant company.",
+            "description": "Requires verifying shareholding register to confirm Project Leader holds shares.",
+            "page": 5
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "needs_human_judgement": true,
+            "quote": "The proposed objectives and deliverables should not have received funding support from any other agency and Undertaking by the applicant that the project with same objectives and deliverables has not received funding from any other agency.",
+            "description": "Requires evaluating proposed objectives against prior grant/funding history.",
+            "page": 5
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "needs_human_judgement": true,
+            "quote": "BIG support can be provided only once to any startup.",
+            "description": "Requires checking prior BIRAC BIG scheme grant records for the applicant startup.",
+            "page": 5
+          }
+        }
+      ]
+    },
+    "ddrs": {
+      "scheme": "ddrs",
+      "title": "Deendayal Disabled Rehabilitation Scheme (DDRS)",
+      "ministry": "Social Justice and Empowerment (DEPwD)",
+      "pdf": "ddrs.pdf",
+      "sourceUrl": "https://cdnbbsr.s3waas.gov.in/s392bbd31f8e0e43a7da8a6295b251725f/uploads/2021/04/2021042712.pdf",
+      "grantType": "CSR Grant",
+      "method": "llm_fixed",
+      "reviewedOn": "2026-11-26",
+      "reviewer": "Devang",
+      "items": [
+        {
+          "decision": "approved",
+          "rule": {
+            "field": "entityType",
+            "operator": "IN",
+            "value": [
+              "Society",
+              "Trust",
+              "Section 8"
+            ],
+            "quote": "Organizations registered under the Societies Registration Act, 1860 (XXI of 1860), or any relevant Act of the State/Union Territory; or, ii. A Trust registered under the Indian Trust Act, 1882 or any other similar Act for the time being in force; or, iii. A Not-for-Profit company registered under Section 8 of the Companies Act, 2013 or any relevant Act for the time being in force.",
+            "page": 11
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "field": "yearsOfOperation",
+            "operator": "GTE",
+            "value": 2,
+            "quote": "Further, the registration should have been in force for at least 2 years at the time of applying for grant under this scheme.",
+            "page": 11
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "field": "complianceFlags.hasNgoDarpan",
+            "operator": "EQUALS",
+            "value": true,
+            "quote": "The PIAs seeking Grant-in-Aid under the scheme must register themselves in the NITI Aayog portal (NGO-Darpan) portal and obtain Unique ID of NGO-Darpan before applying for Grant under the scheme.",
+            "page": 11
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "needs_human_judgement": true,
+            "quote": "Every organisation seeking Grant-in-Aid must be registered either under erstwhile Persons with Disabilities Act, 1995 or Rights of Persons with Disabilities Act, 2016.",
+            "description": "Registration under the PwD Act or RPwD Act requires manual verification as it is not covered by standard compliance flags.",
+            "page": 11
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "needs_human_judgement": true,
+            "quote": "It should have a managing body with its powers, duties and responsibilities clearly defined and laid down in Memorandum of Association.",
+            "description": "Requires qualitative assessment of the Memorandum of Association and governance structure.",
+            "page": 11
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "needs_human_judgement": true,
+            "quote": "It should have resources, facilities and experience for undertaking the programme.",
+            "description": "Requires manual assessment of organization's operational capacity, infrastructure, and past experience.",
+            "page": 11
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "needs_human_judgement": true,
+            "quote": "It should not be run for profit to any individual or a body of individuals.",
+            "description": "Requires manual inspection of financial and constitutional documents to verify non-profit distribution.",
+            "page": 12
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "needs_human_judgement": true,
+            "quote": "The organisation seeking Grant-in-Aid should also certify that it has not obtained or applied for grants for the same purpose or activity from any other Ministry or Department of Government of India or State Government.",
+            "description": "Requires verification of non-duplication certification and external funding sources.",
+            "page": 13
+          }
+        }
+      ]
+    }
+  }
 }
