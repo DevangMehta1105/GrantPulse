@@ -19,7 +19,7 @@ Not used: Dataful "CSR Master Data" (dataset 1612) has the same fields up to 202
 | File name | `csr-projects-by-companies.csv` (9.1 MB) |
 | Downloaded from | India Data Portal (URL above) |
 | Downloaded on | 2026-11-25 |
-| Licence | **To confirm** on the portal page (a sibling resource lists Open Data Commons Attribution) |
+| Licence | **Open Data Commons Attribution License (ODC-By)**, as shown on the portal page (confirmed by the student, 2026-11-26). Use and sharing are allowed with attribution: cite India Data Portal and the National CSR Portal (csr.gov.in), MCA. |
 | Years covered | 7 financial years; the `year` column reads 2014-01-01 … 2020-01-01 (taken to mean FY 2014-15 … 2020-21) |
 
 ## What is in it (profiled 2026-11-25)

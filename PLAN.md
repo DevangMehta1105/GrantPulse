@@ -20,7 +20,6 @@ _Last updated: 2026-11-26. Replaces the old `Spec_v3.md`._
 
 **Waiting on the student (remind them, but don't block on it):**
 - Spot-check about 5 gold files against their PDFs (suggested: cgtmse, standup-india, ddrs, csr-rules-2021, pmfme) and record the agreement, so the report can quantify the AI-written answer key. `docs/demo-script.md` has a "(fill in)" for this number. Offered help: a per-file checklist (gold rule + quote + page).
-- Confirm the **licence** of the CSR file on the India Data Portal page and fill it in `data/csr/README.md`.
 - A **dress rehearsal with Wi-Fi off** following `docs/demo-script.md` (OCR now works offline; check one real scan in the browser).
 - The report: module A results are final (`data/eval/summary.md`, with the pre-deskew run in `data/eval/no-deskew/` for a before/after); module B after step 2. State that the gold rules were written by an AI model.
 
@@ -228,7 +227,7 @@ Before deleting, check `src/components/layout/` (navigation) and `src/app/api/` 
 - 7 financial years, `year` 2014-01-01 … 2020-01-01 (read as FY 2014-15 … 2020-21).
 - **693 companies, almost all listed**; about half of national CSR spend. 444 companies appear in all 7 years.
 - States reliable ("All India" 18% of rows, "Not Mentioned" 2%); **two thirds of rows have no district**, and some district names are wrong for their state (e.g. Prayagraj under Gujarat).
-- Licence: **to be confirmed by the student** on the portal page.
+- Licence: **Open Data Commons Attribution License (ODC-By)**, confirmed by the student on the portal page 2026-11-26.
 - Rejected: Dataful "CSR Master Data" (dataset 1612) has the same fields up to 2024-25 but is "Exclusive" (subscription) → breaks the free-tools rule. data.gov.in has only state totals. csr.gov.in has CAPTCHAs. Cite csr.gov.in as the original source. **No scraping.**
 
 **Steps:** a one-time import script → standardise sectors to the Schedule VII categories → company profiles (sector share, locations, typical project size, consistency) → fit score (sector, location, capacity, consistency, plus AST eligibility rules) → ranked list with explanations.
