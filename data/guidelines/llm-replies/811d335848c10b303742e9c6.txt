@@ -1,0 +1,24 @@
+[
+  {
+    "field": "udyamTier",
+    "operator": "IN",
+    "value": ["Micro", "Small", "Medium"],
+    "quote": "This scheme aims to give financial assistance for existing MSME units which are micro or small or medium category."
+  },
+  {
+    "needs_human_judgement": true,
+    "quote": "Expansion period should start from one year after the date of commencement of production.",
+    "description": "Requires verifying whether the unit's expansion period started at least one year after its date of commencement of production."
+  },
+  {
+    "field": "sector",
+    "operator": "IN",
+    "value": ["manufacturing", "service"],
+    "quote": "Any units engaged in manufacturing or service sectorcan apply."
+  },
+  {
+    "needs_human_judgement": true,
+    "quote": "Units expansion period starting from 01-01-2021 is eligible for applying this scheme.",
+    "description": "Requires checking whether the unit's expansion period started on or after 01-01-2021."
+  }
+]

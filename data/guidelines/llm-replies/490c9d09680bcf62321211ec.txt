@@ -1,0 +1,13 @@
+[
+  {
+    "needs_human_judgement": true,
+    "quote": "Assesment by Member Lending Institution (MLI) as viable and profitable, with a good track record. Borrower must not be defaulter.",
+    "description": "Requires credit evaluation by the Member Lending Institution to assess business viability, profitability, track record, and non-defaulter status."
+  },
+  {
+    "field": "complianceFlags.hasUdyam",
+    "operator": "EQUALS",
+    "value": true,
+    "quote": "MSME must be recognized as per MSME ACT 2006."
+  }
+]

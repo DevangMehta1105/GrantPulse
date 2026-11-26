@@ -1,0 +1,36 @@
+[
+  {
+    "field": "enterprise_category",
+    "operator": "in",
+    "value": ["Micro", "Small", "Medium"],
+    "quote": "This scheme aims to give financial assistance for existing MSME units which are micro or small or medium category."
+  },
+  {
+    "field": "sector",
+    "operator": "in",
+    "value": ["Manufacturing", "Service"],
+    "quote": "Any units engaged in manufacturing or service sectorcan apply."
+  },
+  {
+    "field": "expansion_start_time_after_commencement_years",
+    "operator": ">=",
+    "value": 1,
+    "quote": "Expansion period should start from one year after the date of commencement of production."
+  },
+  {
+    "field": "expansion_period_start_date",
+    "operator": ">=",
+    "value": "2021-01-01",
+    "quote": "Units expansion period starting from 01-01-2021 is eligible for applying this scheme."
+  },
+  {
+    "field": "working_capital_loan_provider",
+    "operator": "in",
+    "value": [
+      "Financial Institution",
+      "Kerala Financial Corporation (KFC)",
+      "Kerala State Industrial Development Corporation (KSIDC)"
+    ],
+    "quote": "Working capital assistance will get onlyifthe units avail working capital loan from any financial institution, Kerala financial Corporation(KFC) or Kerala State Industrial Development Corporation (KSIDC)."
+  }
+]

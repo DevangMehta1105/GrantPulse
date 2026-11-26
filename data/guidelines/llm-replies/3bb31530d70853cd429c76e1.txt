@@ -1,0 +1,49 @@
+[
+  {
+    "field": "entityType",
+    "operator": "IN",
+    "value": [
+      "Society",
+      "Trust",
+      "Section 8"
+    ],
+    "quote": "Organizations registered under the Societies Registration Act, 1860 (XXI of 1860), or any relevant Act of the State/Union Territory; or, ii. A Trust registered under the Indian Trust Act, 1882 or any other similar Act for the time being in force; or, iii. A Not-for-Profit company registered under Section 8 of the Companies Act, 2013 or any relevant Act for the time being in force."
+  },
+  {
+    "field": "yearsOfOperation",
+    "operator": "GTE",
+    "value": 2,
+    "quote": "Further, the registration should have been in force for at least 2 years at the time of applying for grant under this scheme."
+  },
+  {
+    "field": "complianceFlags.hasNgoDarpan",
+    "operator": "EQUALS",
+    "value": true,
+    "quote": "The PIAs seeking Grant-in-Aid under the scheme must register themselves in the NITI Aayog portal (NGO-Darpan) portal and obtain Unique ID of NGO-Darpan before applying for Grant under the scheme."
+  },
+  {
+    "needs_human_judgement": true,
+    "quote": "Every organisation seeking Grant-in-Aid must be registered either under erstwhile Persons with Disabilities Act, 1995 or Rights of Persons with Disabilities Act, 2016.",
+    "description": "Registration under the PwD Act or RPwD Act requires manual verification as it is not covered by standard compliance flags."
+  },
+  {
+    "needs_human_judgement": true,
+    "quote": "It should have a managing body with its powers, duties and responsibilities clearly defined and laid down in Memorandum of Association.",
+    "description": "Requires qualitative assessment of the Memorandum of Association and governance structure."
+  },
+  {
+    "needs_human_judgement": true,
+    "quote": "It should have resources, facilities and experience for undertaking the programme.",
+    "description": "Requires manual assessment of organization's operational capacity, infrastructure, and past experience."
+  },
+  {
+    "needs_human_judgement": true,
+    "quote": "It should not be run for profit to any individual or a body of individuals.",
+    "description": "Requires manual inspection of financial and constitutional documents to verify non-profit distribution."
+  },
+  {
+    "needs_human_judgement": true,
+    "quote": "The organisation seeking Grant-in-Aid should also certify that it has not obtained or applied for grants for the same purpose or activity from any other Ministry or Department of Government of India or State Government.",
+    "description": "Requires verification of non-duplication certification and external funding sources."
+  }
+]

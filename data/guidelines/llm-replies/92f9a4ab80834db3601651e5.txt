@@ -1,0 +1,44 @@
+[
+  {
+    "field": "enterprise_type",
+    "operator": "in",
+    "value": ["micro", "small", "medium"],
+    "quote": "All micro, small and medium enterprises engaged in manufacturing/service activities"
+  },
+  {
+    "field": "activity_type",
+    "operator": "in",
+    "value": ["manufacturing", "service"],
+    "quote": "engaged in manufacturing/service activities"
+  },
+  {
+    "field": "location_state",
+    "operator": "equals",
+    "value": "Kerala",
+    "quote": "set up in the State of Kerala"
+  },
+  {
+    "field": "export_start_date",
+    "operator": ">=",
+    "value": "2022-04-01",
+    "quote": "started exporting after 01/04/2022"
+  },
+  {
+    "field": "udyam_registration",
+    "operator": "equals",
+    "value": true,
+    "quote": "which filed Udyam registration"
+  },
+  {
+    "field": "operational_status",
+    "operator": "equals",
+    "value": "working",
+    "quote": "it is necessary that the unit shall be a working one as on date of release of the assistance."
+  },
+  {
+    "field": "availed_prior_grant_for_same_purpose",
+    "operator": "equals",
+    "value": false,
+    "quote": "The unit shall not have availed any grant assistance earlier under any scheme of Government of India or Government of Kerala or Loal Self Government Department, for the same purpose."
+  }
+]

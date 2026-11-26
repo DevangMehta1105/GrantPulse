@@ -2,21 +2,31 @@
   "scheme": "kerala-scaleup",
   "source": "kerala-scaleup.pdf",
   "method": "llm_free",
-  "sectionFound": true,
+  "inputMode": "whole_short",
   "rules": [
+    {
+      "field": "enterprise_category",
+      "operator": "in",
+      "value": [
+        "Micro",
+        "Small",
+        "Medium"
+      ],
+      "quote": "This scheme aims to give financial assistance for existing MSME units which are micro or small or medium category."
+    },
     {
       "field": "sector",
       "operator": "in",
       "value": [
-        "manufacturing",
-        "service"
+        "Manufacturing",
+        "Service"
       ],
       "quote": "Any units engaged in manufacturing or service sectorcan apply."
     },
     {
-      "field": "expansion_period_start_relative_to_commencement",
+      "field": "expansion_start_time_after_commencement_years",
       "operator": ">=",
-      "value": "1 year after date of commencement of production",
+      "value": 1,
       "quote": "Expansion period should start from one year after the date of commencement of production."
     },
     {
@@ -26,20 +36,14 @@
       "quote": "Units expansion period starting from 01-01-2021 is eligible for applying this scheme."
     },
     {
-      "field": "working_capital_loan_source",
+      "field": "working_capital_loan_provider",
       "operator": "in",
       "value": [
-        "financial institution",
-        "Kerala financial Corporation(KFC)",
+        "Financial Institution",
+        "Kerala Financial Corporation (KFC)",
         "Kerala State Industrial Development Corporation (KSIDC)"
       ],
       "quote": "Working capital assistance will get onlyifthe units avail working capital loan from any financial institution, Kerala financial Corporation(KFC) or Kerala State Industrial Development Corporation (KSIDC)."
-    },
-    {
-      "field": "interest_payment_status",
-      "operator": "==",
-      "value": "prompt for all the 3 years",
-      "quote": "The interest payment should be prompt for all the 3 years."
     }
   ],
   "wouldFailChecks": 5

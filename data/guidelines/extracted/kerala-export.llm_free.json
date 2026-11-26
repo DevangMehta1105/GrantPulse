@@ -2,7 +2,7 @@
   "scheme": "kerala-export",
   "source": "kerala-export.pdf",
   "method": "llm_free",
-  "sectionFound": true,
+  "inputMode": "whole_short",
   "rules": [
     {
       "field": "enterprise_type",
@@ -12,7 +12,7 @@
         "small",
         "medium"
       ],
-      "quote": "micro, small and medium enterprises"
+      "quote": "All micro, small and medium enterprises engaged in manufacturing/service activities"
     },
     {
       "field": "activity_type",
@@ -24,14 +24,14 @@
       "quote": "engaged in manufacturing/service activities"
     },
     {
-      "field": "state",
+      "field": "location_state",
       "operator": "equals",
       "value": "Kerala",
       "quote": "set up in the State of Kerala"
     },
     {
       "field": "export_start_date",
-      "operator": ">",
+      "operator": ">=",
       "value": "2022-04-01",
       "quote": "started exporting after 01/04/2022"
     },
@@ -39,8 +39,20 @@
       "field": "udyam_registration",
       "operator": "equals",
       "value": true,
-      "quote": "filed Udyam registration"
+      "quote": "which filed Udyam registration"
+    },
+    {
+      "field": "operational_status",
+      "operator": "equals",
+      "value": "working",
+      "quote": "it is necessary that the unit shall be a working one as on date of release of the assistance."
+    },
+    {
+      "field": "availed_prior_grant_for_same_purpose",
+      "operator": "equals",
+      "value": false,
+      "quote": "The unit shall not have availed any grant assistance earlier under any scheme of Government of India or Government of Kerala or Loal Self Government Department, for the same purpose."
     }
   ],
-  "wouldFailChecks": 5
+  "wouldFailChecks": 7
 }

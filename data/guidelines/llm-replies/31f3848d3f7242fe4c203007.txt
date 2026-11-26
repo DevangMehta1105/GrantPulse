@@ -1,0 +1,34 @@
+[
+  {
+    "field": "udyamTier",
+    "operator": "IN",
+    "value": [
+      "Micro",
+      "Small",
+      "Medium"
+    ],
+    "quote": "All micro, small and medium enterprises engaged in manufacturing/service activities, set up in the State of Kerala and started exporting after 01/04/2022, which filed Udyam registration, shall be eligible for assistance under the scheme."
+  },
+  {
+    "field": "state",
+    "operator": "EQUALS",
+    "value": "Kerala",
+    "quote": "All micro, small and medium enterprises engaged in manufacturing/service activities, set up in the State of Kerala and started exporting after 01/04/2022, which filed Udyam registration, shall be eligible for assistance under the scheme."
+  },
+  {
+    "field": "complianceFlags.hasUdyam",
+    "operator": "EQUALS",
+    "value": true,
+    "quote": "All micro, small and medium enterprises engaged in manufacturing/service activities, set up in the State of Kerala and started exporting after 01/04/2022, which filed Udyam registration, shall be eligible for assistance under the scheme."
+  },
+  {
+    "needs_human_judgement": true,
+    "quote": "All micro, small and medium enterprises engaged in manufacturing/service activities, set up in the State of Kerala and started exporting after 01/04/2022, which filed Udyam registration, shall be eligible for assistance under the scheme.",
+    "description": "Verify whether the enterprise started exporting after 01/04/2022."
+  },
+  {
+    "needs_human_judgement": true,
+    "quote": "The unit shall not have availed any grant assistance earlier under any scheme of Government of India or Government of Kerala or Loal Self Government Department, for the same purpose.",
+    "description": "Verify that the unit has not previously availed grant assistance for the same purpose under any central, state, or local government scheme."
+  }
+]
