@@ -1,4 +1,4 @@
-# Viva demo script (about 3 minutes)
+# Viva demo script (about 3 minutes, 4 with module C)
 
 Run the app locally (`npm run dev`, http://localhost:3000) so the review screen works. Everything shown is **synthetic**: say so once at the start.
 
@@ -30,6 +30,14 @@ Switch to **Sunrise Precision Components** (organisation menu).
 3. Show *approve / edit / reject*. Say: *the quote can't be edited, and saving re-checks that it is really in the PDF (the grounding check).*
 4. Open the collapsed *Removed by the automatic checks* list if the scheme has one: rules the model invented or misformatted, caught before review.
 5. On a scheme page whose rules were reviewed: the quote appears under each rule, plus *Also required (checked by a person, not scored)*.
+
+## 4. Module C: which companies might fund this NGO (≈ 1 min, optional)
+Organisation: **Asha Vidya Trust**.
+1. **CSR funders** (top menu). Causes and state are pre-filled from the profile (Education, Maharashtra); nothing is saved.
+2. The top box reuses the CSR rules: the trust's CSR readiness, with the expired 80G listed as not met. Say: *the same rules apply whichever company funds you.*
+3. Point at the first company's four reasons: cause focus, works in your states, track record, scale. Type an amount (e.g. 25 lakh) to add *Project size*.
+4. Switch the sort to *past spend on these causes in your states*: this is the baseline that did better in the history test (precision@10 41.2% against 21.9%). Say: *I fixed the method before testing and report it as it came out; the data says big repeat givers are the safest bet.*
+5. The box at the bottom states the test and the limits (listed companies only, data ends FY 2020-21).
 
 ## Likely questions (see PLAN.md section 9)
 - **Is the data live?** No. Rules come from official PDFs, downloaded once and reviewed; documents are uploaded by the user.

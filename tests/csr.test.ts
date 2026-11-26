@@ -130,3 +130,20 @@ test("evaluate: right answers come from the test years only, and methods see onl
   const s = summarise(r).find((m) => m.method === "fit")!;
   assert.equal(s.precision, (1 / 10 + 0) / 2);
 });
+
+// ---- step 4: page helpers ----
+import { causesForSector } from "../src/lib/csr/causes.ts";
+
+test("causesForSector pre-selects causes from the profile's free-text sector", () => {
+  assert.deepEqual(causesForSector("Education"), ["education"]);
+  assert.deepEqual(causesForSector("Women's health"), ["health", "women_gender"]);
+  assert.deepEqual(causesForSector("Startup incubation"), ["tech_incubators"]); // "art" inside "Startup" is not culture
+  assert.deepEqual(causesForSector("Manufacturing"), []);
+});
+
+test("rankFunders: localSpendLakh leaves out All-India projects", () => {
+  const r = rankFunders(DATA, { causes: ["education"], states: ["Maharashtra"] });
+  assert.equal(r.find((m) => m.name === "National")!.localSpendLakh, 0);
+  assert.equal(r.find((m) => m.name === "National")!.matchedSpendLakh, 160);
+  assert.equal(r.find((m) => m.name === "Focused")!.localSpendLakh, 100);
+});

@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 
 const PRIMARY_NAV = [
   { href: "/schemes", label: "Schemes", match: (p: string) => p === "/schemes" || p.startsWith("/schemes/") },
+  { href: "/csr-funders", label: "CSR funders", match: (p: string) => p === "/csr-funders" },
   { href: "/documents", label: "Documents", match: (p: string) => p === "/documents" },
   { href: "/pipeline", label: "Tracker", match: (p: string) => p === "/pipeline" }
 

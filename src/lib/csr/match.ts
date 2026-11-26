@@ -42,6 +42,8 @@ export interface FunderMatch {
   signals: Signal[];
   /** ₹ lakh over the years used: on these causes in these states (All India counted in full). */
   matchedSpendLakh: number;
+  /** ₹ lakh on these causes in these states only (no All India): the "past spend" baseline of the evaluation. */
+  localSpendLakh: number;
   totalSpendLakh: number;
   lastYear?: string;
 }
@@ -169,6 +171,7 @@ export function rankFunders(data: CsrData, q: MatchQuery): FunderMatch[] {
       score,
       signals,
       matchedSpendLakh: stateIx.size === 0 ? a.cause : a.inState + a.allIndia,
+      localSpendLakh: stateIx.size === 0 ? a.cause : a.inState,
       totalSpendLakh: a.total,
       lastYear,
     });

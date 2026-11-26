@@ -57,6 +57,28 @@ export function causeOf(sector: string): string {
 export const causeLabel = (id: string) =>
   CAUSES.find((c) => c.id === id)?.label ?? (id === GOVT_FUND ? "Government funds" : "Sector not mentioned");
 
+/** Words in an organisation's free-text sector → causes to pre-select on the CSR funders page. */
+const SECTOR_HINTS: [RegExp, string][] = [
+  [/educat|school|literacy|teach|learn/i, "education"],
+  [/skill|livelihood|vocation|employ/i, "skills_livelihood"],
+  [/health|medic|hospital|disab/i, "health"],
+  [/hunger|nutrition|poverty|food/i, "poverty_nutrition"],
+  [/water|sanitation|hygiene/i, "water_sanitation"],
+  [/women|gender|girl/i, "women_gender"],
+  [/orphan|elder|senior|child/i, "social_welfare"],
+  [/environment|climate|forest|clean ?tech|green|renewable|conserv/i, "environment"],
+  [/animal/i, "animal_welfare"],
+  [/heritage|\barts?\b|culture|craft/i, "heritage_culture"],
+  [/veteran|armed forces/i, "armed_forces"],
+  [/sport/i, "sports"],
+  [/incubat|startup|innovation/i, "tech_incubators"],
+  [/rural|village|slum|agri/i, "rural_slum"],
+];
+
+export function causesForSector(sector: string): string[] {
+  return SECTOR_HINTS.filter(([re]) => re.test(sector)).map(([, id]) => id);
+}
+
 /** The portal's spellings → the names the rest of the app uses (as in the GST state-code table). */
 const STATE_ALIASES: Record<string, string> = {
   "pondicherry": "Puducherry",
