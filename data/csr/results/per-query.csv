@@ -1,0 +1,189 @@
+cause,state,relevant,relevant_in_pool,hits_fit,hits_fit_minus_focus,hits_fit_minus_location,hits_fit_minus_consistency,hits_fit_minus_scale,hits_past_cause_state,hits_largest,hits_random
+animal_welfare,"Andhra Pradesh",5,5,4,4,3,4,4,4,1,0.072
+animal_welfare,"Delhi",6,6,1,1,1,1,1,2,0,0.087
+animal_welfare,"Gujarat",16,16,5,5,3,4,5,6,0,0.232
+animal_welfare,"Madhya Pradesh",8,8,4,4,2,4,4,4,0,0.116
+animal_welfare,"Maharashtra",22,22,4,5,4,3,4,5,0,0.318
+animal_welfare,"Rajasthan",11,10,3,3,3,3,3,3,0,0.145
+animal_welfare,"Tamil Nadu",9,9,4,5,4,4,4,5,0,0.13
+animal_welfare,"Uttar Pradesh",5,5,1,1,2,1,1,4,0,0.072
+animal_welfare,"West Bengal",9,9,6,6,5,6,6,7,0,0.13
+armed_forces,"Delhi",10,10,2,2,2,3,2,3,1,0.145
+armed_forces,"Maharashtra",5,5,1,1,1,1,1,1,0,0.072
+education,"Andhra Pradesh",29,29,4,3,0,3,4,4,3,0.42
+education,"Assam",14,14,1,2,1,1,2,4,2,0.203
+education,"Bihar",8,8,0,0,0,0,0,1,1,0.116
+education,"Chandigarh",6,6,0,0,0,0,0,1,0,0.087
+education,"Chhattisgarh",12,12,1,1,0,1,2,3,0,0.174
+education,"Dadra Nagar Haveli and Daman and Diu",8,8,1,0,0,1,2,4,1,0.116
+education,"Delhi",71,71,4,1,3,4,6,8,4,1.027
+education,"Goa",15,14,3,2,1,4,4,7,1,0.203
+education,"Gujarat",105,104,7,10,2,7,7,10,2,1.505
+education,"Haryana",54,54,2,3,2,2,4,7,1,0.781
+education,"Himachal Pradesh",15,15,1,1,0,0,2,6,1,0.217
+education,"Jammu and Kashmir",11,11,2,1,2,2,2,3,1,0.159
+education,"Jharkhand",18,17,2,2,1,1,2,6,0,0.246
+education,"Karnataka",60,60,6,6,3,5,7,7,2,0.868
+education,"Kerala",19,19,3,2,1,2,4,5,0,0.275
+education,"Madhya Pradesh",45,45,1,0,1,1,3,4,2,0.651
+education,"Maharashtra",193,193,8,8,5,7,10,8,4,2.793
+education,"Odisha",24,23,1,2,0,2,2,5,2,0.333
+education,"Puducherry",5,5,0,0,0,0,0,3,0,0.072
+education,"Punjab",22,22,1,1,0,2,3,7,0,0.318
+education,"Rajasthan",69,68,7,8,4,7,10,8,0,0.984
+education,"Tamil Nadu",70,69,8,10,5,8,9,8,1,0.999
+education,"Telangana",37,37,4,5,0,4,6,6,0,0.535
+education,"Uttar Pradesh",62,62,1,1,0,2,5,4,0,0.897
+education,"Uttarakhand",26,26,1,1,0,1,1,2,1,0.376
+education,"West Bengal",50,50,4,4,2,5,7,7,2,0.724
+environment,"Andhra Pradesh",11,11,1,2,1,1,3,4,2,0.159
+environment,"Chhattisgarh",5,5,1,2,0,0,2,2,0,0.072
+environment,"Delhi",21,21,4,2,3,4,3,4,1,0.304
+environment,"Gujarat",45,45,4,3,3,6,5,6,1,0.651
+environment,"Haryana",13,13,1,1,0,1,2,4,0,0.188
+environment,"Karnataka",29,29,4,4,2,3,4,6,2,0.42
+environment,"Kerala",8,8,3,3,2,2,3,3,0,0.116
+environment,"Madhya Pradesh",15,15,1,2,0,1,3,3,0,0.217
+environment,"Maharashtra",72,72,6,7,4,4,8,5,4,1.042
+environment,"Odisha",11,10,1,1,0,1,2,4,0,0.145
+environment,"Punjab",13,13,1,1,1,1,3,4,0,0.188
+environment,"Rajasthan",35,34,4,5,2,3,8,5,0,0.492
+environment,"Tamil Nadu",42,41,5,3,1,5,5,7,1,0.593
+environment,"Telangana",8,8,0,0,0,0,0,4,0,0.116
+environment,"Uttar Pradesh",18,18,2,2,1,2,3,3,0,0.26
+environment,"West Bengal",12,12,2,2,0,2,2,5,0,0.174
+health,"Andhra Pradesh",36,36,3,3,3,3,5,8,3,0.521
+health,"Assam",22,22,3,3,0,1,2,5,1,0.318
+health,"Bihar",12,12,0,0,0,0,0,2,0,0.174
+health,"Chandigarh",8,8,0,0,0,0,1,3,0,0.116
+health,"Chhattisgarh",10,10,1,1,0,0,1,2,0,0.145
+health,"Dadra Nagar Haveli and Daman and Diu",12,12,2,1,1,1,4,9,0,0.174
+health,"Delhi",65,65,3,3,2,3,5,8,3,0.941
+health,"Goa",13,13,0,0,1,1,0,5,0,0.188
+health,"Gujarat",99,99,10,10,7,10,10,10,0,1.433
+health,"Haryana",39,39,2,1,0,2,5,5,1,0.564
+health,"Himachal Pradesh",19,19,2,1,0,1,2,6,1,0.275
+health,"Jharkhand",10,10,0,0,0,0,0,4,0,0.145
+health,"Karnataka",50,50,4,7,2,2,6,7,1,0.724
+health,"Kerala",18,18,3,3,2,2,3,5,1,0.26
+health,"Madhya Pradesh",39,39,2,2,2,2,4,6,1,0.564
+health,"Maharashtra",182,182,7,7,5,8,7,8,5,2.634
+health,"Odisha",16,15,0,1,0,0,0,5,2,0.217
+health,"Punjab",17,17,2,0,1,1,3,6,0,0.246
+health,"Rajasthan",46,45,3,4,1,3,6,7,0,0.651
+health,"Tamil Nadu",70,69,5,7,2,6,6,6,0,0.999
+health,"Telangana",29,29,2,4,1,2,3,7,0,0.42
+health,"Uttar Pradesh",41,41,4,2,5,4,5,5,2,0.593
+health,"Uttarakhand",16,16,1,0,0,1,1,4,0,0.232
+health,"West Bengal",42,42,3,5,2,5,5,5,1,0.608
+heritage_culture,"Delhi",10,10,3,3,1,4,3,3,0,0.145
+heritage_culture,"Gujarat",14,14,2,2,1,3,4,4,0,0.203
+heritage_culture,"Karnataka",20,20,6,7,6,6,7,7,3,0.289
+heritage_culture,"Madhya Pradesh",6,6,0,0,0,0,1,2,0,0.087
+heritage_culture,"Maharashtra",21,21,2,2,1,2,2,3,2,0.304
+heritage_culture,"Punjab",6,6,0,0,0,0,0,0,0,0.087
+heritage_culture,"Rajasthan",13,13,6,5,4,8,7,9,0,0.188
+heritage_culture,"Tamil Nadu",12,12,3,4,2,5,6,6,0,0.174
+heritage_culture,"Uttar Pradesh",7,7,1,1,1,0,1,2,0,0.101
+poverty_nutrition,"Andhra Pradesh",11,11,1,2,1,1,3,4,1,0.159
+poverty_nutrition,"Dadra Nagar Haveli and Daman and Diu",5,5,0,0,0,0,0,0,0,0.072
+poverty_nutrition,"Delhi",16,16,1,1,0,1,1,2,0,0.232
+poverty_nutrition,"Gujarat",40,40,4,4,1,5,4,6,0,0.579
+poverty_nutrition,"Haryana",9,9,0,0,0,0,1,3,0,0.13
+poverty_nutrition,"Jharkhand",6,6,0,0,0,0,0,2,0,0.087
+poverty_nutrition,"Karnataka",19,19,0,1,0,1,2,4,0,0.275
+poverty_nutrition,"Kerala",8,8,2,2,1,1,2,2,0,0.116
+poverty_nutrition,"Madhya Pradesh",10,10,0,0,0,1,1,1,0,0.145
+poverty_nutrition,"Maharashtra",44,44,4,3,4,4,4,6,0,0.637
+poverty_nutrition,"Odisha",10,10,0,0,0,0,0,0,0,0.145
+poverty_nutrition,"Punjab",6,6,2,2,2,1,2,1,0,0.087
+poverty_nutrition,"Rajasthan",20,19,4,5,3,3,6,5,0,0.275
+poverty_nutrition,"Tamil Nadu",22,22,2,3,1,2,3,2,0,0.318
+poverty_nutrition,"Telangana",10,10,0,1,0,1,1,5,0,0.145
+poverty_nutrition,"Uttar Pradesh",9,9,0,1,1,1,1,1,1,0.13
+poverty_nutrition,"Uttarakhand",7,7,0,0,0,0,0,0,0,0.101
+poverty_nutrition,"West Bengal",18,18,2,2,1,3,4,3,0,0.26
+rural_slum,"Andhra Pradesh",15,15,3,2,1,1,3,5,3,0.217
+rural_slum,"Assam",6,5,0,0,0,1,2,3,0,0.072
+rural_slum,"Bihar",5,5,0,0,0,0,0,2,0,0.072
+rural_slum,"Chhattisgarh",5,5,1,1,0,1,1,2,0,0.072
+rural_slum,"Delhi",7,7,0,0,0,0,1,2,0,0.101
+rural_slum,"Gujarat",39,38,5,6,3,4,6,7,1,0.55
+rural_slum,"Haryana",12,12,0,0,0,0,0,6,0,0.174
+rural_slum,"Jharkhand",8,8,0,0,1,0,0,2,1,0.116
+rural_slum,"Karnataka",19,19,3,3,1,1,2,3,1,0.275
+rural_slum,"Kerala",5,5,1,1,0,1,1,3,0,0.072
+rural_slum,"Madhya Pradesh",16,16,1,1,1,1,3,5,1,0.232
+rural_slum,"Maharashtra",57,57,6,5,2,5,6,7,0,0.825
+rural_slum,"Odisha",11,10,0,0,0,0,1,4,0,0.145
+rural_slum,"Punjab",5,5,0,0,0,0,0,2,0,0.072
+rural_slum,"Rajasthan",29,28,3,4,3,4,5,6,0,0.405
+rural_slum,"Tamil Nadu",17,16,2,2,0,2,3,3,1,0.232
+rural_slum,"Telangana",15,15,2,1,0,2,2,7,0,0.217
+rural_slum,"Uttar Pradesh",16,16,2,1,0,2,2,3,1,0.232
+rural_slum,"Uttarakhand",7,7,1,2,1,0,1,3,3,0.101
+rural_slum,"West Bengal",8,8,1,1,1,1,2,5,0,0.116
+skills_livelihood,"Andhra Pradesh",12,12,3,3,3,4,2,5,1,0.174
+skills_livelihood,"Assam",9,8,1,1,1,2,2,4,1,0.116
+skills_livelihood,"Delhi",19,19,0,1,1,0,0,2,0,0.275
+skills_livelihood,"Gujarat",34,34,3,4,3,5,4,6,0,0.492
+skills_livelihood,"Haryana",16,16,2,2,1,2,2,5,0,0.232
+skills_livelihood,"Himachal Pradesh",5,5,1,0,1,1,1,2,0,0.072
+skills_livelihood,"Jharkhand",6,6,0,0,0,1,1,1,0,0.087
+skills_livelihood,"Karnataka",30,29,1,1,0,1,0,4,1,0.42
+skills_livelihood,"Kerala",10,10,1,1,1,1,1,1,0,0.145
+skills_livelihood,"Madhya Pradesh",21,21,1,0,0,1,1,3,0,0.304
+skills_livelihood,"Maharashtra",63,63,6,6,2,5,7,4,0,0.912
+skills_livelihood,"Odisha",13,12,0,1,0,2,2,2,0,0.174
+skills_livelihood,"Rajasthan",15,14,2,3,1,2,3,5,0,0.203
+skills_livelihood,"Tamil Nadu",32,31,1,3,0,3,3,5,0,0.449
+skills_livelihood,"Telangana",17,17,2,3,2,2,2,5,0,0.246
+skills_livelihood,"Uttar Pradesh",20,20,0,1,0,1,2,3,0,0.289
+skills_livelihood,"Uttarakhand",5,5,1,1,0,1,1,3,0,0.072
+skills_livelihood,"West Bengal",15,15,2,0,1,2,2,4,0,0.217
+social_welfare,"Delhi",11,11,0,1,0,0,0,1,0,0.159
+social_welfare,"Gujarat",8,8,2,2,1,2,1,2,0,0.116
+social_welfare,"Haryana",7,7,0,0,0,1,0,2,1,0.101
+social_welfare,"Madhya Pradesh",6,6,1,1,0,1,1,1,0,0.087
+social_welfare,"Maharashtra",21,21,2,3,2,3,2,3,0,0.304
+social_welfare,"Tamil Nadu",5,5,0,0,0,1,1,1,0,0.072
+social_welfare,"Uttar Pradesh",6,6,1,1,1,2,2,3,0,0.087
+social_welfare,"West Bengal",8,8,1,2,0,2,1,2,0,0.116
+sports,"Delhi",14,14,0,0,1,0,0,1,1,0.203
+sports,"Gujarat",12,12,2,2,1,2,3,6,0,0.174
+sports,"Haryana",9,9,0,0,0,0,1,3,0,0.13
+sports,"Karnataka",10,10,0,0,0,0,1,3,0,0.145
+sports,"Madhya Pradesh",5,5,0,0,0,0,1,3,0,0.072
+sports,"Maharashtra",20,20,4,4,3,5,6,6,1,0.289
+sports,"Rajasthan",14,14,5,4,3,4,6,7,0,0.203
+sports,"Tamil Nadu",8,8,2,3,2,3,3,4,0,0.116
+sports,"Uttar Pradesh",5,5,0,0,0,0,0,1,1,0.072
+sports,"West Bengal",8,8,1,0,2,2,2,6,0,0.116
+tech_incubators,"Maharashtra",7,7,1,1,1,1,1,1,0,0.101
+water_sanitation,"Andhra Pradesh",15,15,3,3,3,3,3,4,2,0.217
+water_sanitation,"Delhi",6,6,3,3,2,3,3,4,0,0.087
+water_sanitation,"Gujarat",22,22,5,5,2,5,5,6,0,0.318
+water_sanitation,"Karnataka",18,18,4,5,4,4,7,6,1,0.26
+water_sanitation,"Kerala",5,5,0,0,0,0,2,1,0,0.072
+water_sanitation,"Madhya Pradesh",5,5,1,1,1,1,2,1,0,0.072
+water_sanitation,"Maharashtra",32,32,4,4,3,3,6,4,0,0.463
+water_sanitation,"Punjab",6,6,0,0,0,0,1,3,0,0.087
+water_sanitation,"Rajasthan",22,21,2,4,0,2,4,3,0,0.304
+water_sanitation,"Tamil Nadu",23,23,5,5,3,4,5,3,0,0.333
+water_sanitation,"Telangana",11,11,5,4,2,4,5,7,0,0.159
+water_sanitation,"Uttar Pradesh",15,15,4,4,4,2,3,4,1,0.217
+water_sanitation,"West Bengal",17,17,6,6,4,6,7,8,0,0.246
+women_gender,"Assam",6,6,3,3,4,3,3,3,1,0.087
+women_gender,"Delhi",10,10,0,0,0,0,0,1,0,0.145
+women_gender,"Gujarat",18,18,4,5,4,3,6,5,0,0.26
+women_gender,"Haryana",8,8,4,3,1,4,4,6,0,0.116
+women_gender,"Karnataka",11,11,0,0,0,0,0,1,1,0.159
+women_gender,"Kerala",6,6,2,2,1,2,2,2,0,0.087
+women_gender,"Madhya Pradesh",5,5,1,2,0,1,2,2,0,0.072
+women_gender,"Maharashtra",39,39,3,3,2,3,5,5,1,0.564
+women_gender,"Odisha",6,5,2,2,0,2,2,3,0,0.072
+women_gender,"Rajasthan",14,14,6,6,5,5,7,6,0,0.203
+women_gender,"Tamil Nadu",18,18,4,4,2,4,4,5,1,0.26
+women_gender,"Telangana",5,5,2,3,2,3,3,3,0,0.072
+women_gender,"Uttar Pradesh",10,10,1,1,0,1,3,3,0,0.145
+women_gender,"West Bengal",7,7,3,3,0,2,3,3,0,0.101

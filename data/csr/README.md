@@ -1,4 +1,8 @@
-# CSR spending data (module C, not started)
+# CSR spending data (module C)
+
+**Status (2026-11-26):** import, fit score and history test built; the CSR funders page is next.
+- `npm run csr -- import` → `src/data/csr-data.json` (one row per company × year × cause × state; 29 sectors grouped into 14 causes in `src/lib/csr/causes.ts`; districts dropped; 3 rows with a negative amount spent skipped).
+- `npm run csr -- eval` → `results/summary.md`, `results/per-query.csv`. The fit score (P@10 21.9%) beats largest-spenders (5.3%) and random (3.1%) but loses to "biggest past spenders on this cause in this state" (41.2%). Kept as is by the student's decision: the weights were fixed before the test and not changed after.
 
 `csr-projects-by-companies.csv`: the raw download, unchanged. One row = one CSR project of one company in one financial year.
 

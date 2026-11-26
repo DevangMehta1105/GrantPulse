@@ -1,6 +1,6 @@
 # GrantPulse: Revised Plan (Phase 2)
 
-_Last updated: 2026-11-25. Replaces the old `Spec_v3.md`._
+_Last updated: 2026-11-26. Replaces the old `Spec_v3.md`._
 
 ## 0. Current status (read this first in a new session)
 
@@ -16,7 +16,7 @@ _Last updated: 2026-11-25. Replaces the old `Spec_v3.md`._
 1. **Daily, by the student: `npm run guidelines -- extract`** until all 22 schemes are done. The `gemini-3.5-flash` free tier allows **about 20 requests a day**; the quota resets at midnight Pacific time (about 1:30 PM IST). Done with the current section finder: csr-rules-2021, birac-big. **Left: 20 schemes = 40 requests, about 2 days.** Replies are cached, so each run continues where the last stopped. Keep **one model for the whole run**; if `GEMINI_MODEL` changes, delete `llm-replies/` and `extracted/*.llm_*` and re-run everything. Commit the new `extracted/` and `llm-replies/` files after each run.
 2. **When all 22 are done: `npm run guidelines -- eval`**, read `data/guidelines/results/summary.md` with the student, and replace the "Results pending" block in README.md with the final table. Eval scores only schemes every method finished with the current section finder (outputs without `inputMode` are stale and ignored). **Don't tune further against the gold:** the section finder was tuned while looking at gold-quote coverage, and the report must say so.
 3. **Student: review ≥ 20 schemes on `/review`** (after step 1, so it uses the final extraction). Saving writes `src/data/reviewed-rules.json` (commit it).
-4. **Module C (optional, the student hasn't decided whether to start it):** see section 6. Data confirmed 2026-11-25; plan: import → company profiles → fit score → ranked list with reasons → history-based evaluation. Probably two sessions. Ask the student before starting.
+4. **Module C (started 2026-11-26, student chose "full: page + evaluation"):** steps 1–3 done (import, fit score, history test; see the Done table and `data/csr/README.md`). **Next: step 4, the CSR funders page** (NGO picks causes and states on the page, pre-filled from the profile; **nothing new stored in Supabase or onboarding**, student's decision), nav link, CSR readiness from the existing module B CSR rules, and a step in `docs/demo-script.md`. **Don't retune the fit score** against `results/`: the student chose to report it as is.
 
 **Waiting on the student (remind them, but don't block on it):**
 - Spot-check about 5 gold files against their PDFs (suggested: cgtmse, standup-india, ddrs, csr-rules-2021, pmfme) and record the agreement, so the report can quantify the AI-written answer key. `docs/demo-script.md` has a "(fill in)" for this number. Offered help: a per-file checklist (gold rule + quote + page).
@@ -47,6 +47,7 @@ _Last updated: 2026-11-25. Replaces the old `Spec_v3.md`._
 | 2026-11-25 | **Offline OCR:** Tesseract engine and model served from `public/tesseract/` (git-ignored, ~30 MB, set up by `npm run ocr:offline`, run automatically by `predev`); CDN fallback. Commit `676d13a`. | `scripts/ocr-offline.ts`, `src/lib/docs/read-file.ts` |
 | 2026-11-25 | **Deskew before OCR:** our own skew measurement (Tesseract's `rotateAuto` reported 0° on 8° images). Rotation 8° numbers 0% → 100%; correct verdicts on noisy images ≈68% → ≈84%. Commit `72ac19e`. | `src/lib/docs/deskew.ts`, `ocr-settings.ts`, `data/eval/` |
 | 2026-11-25 | **Module C data:** India Data Portal "CSR Projects By Companies" downloaded by the student and profiled (see section 6). Commit `9359fa9`. | `data/csr/` |
+| 2026-11-26 | **Module C steps 1–3.** Import (`npm run csr -- import`): 29 sectors → 14 Schedule VII causes; government funds (PM Relief Fund, Swachh Bharat Kosh, Clean Ganga, other central funds, ≈₹5,100 cr) and "Not Mentioned" never matched; districts dropped; 3 negative-amount rows skipped. Fit score (`rankFunders`): cause focus, location (All India counts half), track record (years with spend > 0), scale (log, ₹10 cr/yr = 1), optional project size; **equal weights, fixed before the test**; a reason per signal. History test (`npm run csr -- eval`, learn FY14-15…18-19, test FY19-20…20-21, 188 cause × state queries with ≥ 5 funders): fit P@10 **21.9%** / R@10 13.2%; past cause+state spend **41.2%** / 28.5%; largest overall 5.3%; random 3.1%. Leave-one-out: without location 13.2%, without scale 29.3%, without focus 23.0%. **Student decided to report as is** (no retuning). Cause: focus/location are shares that favour small specialised companies. 7 new tests (55 in total). | `src/lib/csr/`, `scripts/csr.ts`, `data/csr/results/` |
 
 ### Module A: what exists now
 - `src/lib/docs/checks.ts`: pure validators with no imports. GSTIN check digit (tested against the GST documentation example `27AAPFU0939F1ZV`) and state code; PAN format, holder type (4th character) compared with the organisation type, and name initial (5th character); CIN structure and company type; Udyam, CSR-1 and 12A/80G URN formats; assessment-year validity → expiry date; Jaro-Winkler name matching (threshold 0.9).
@@ -56,7 +57,7 @@ _Last updated: 2026-11-25. Replaces the old `Spec_v3.md`._
 - `src/app/documents/page.tsx`: upload or load a sample → automatic analysis → list of checks → editable read text (the checks re-run live) → save. Documents with failed checks are saved but marked FAILED. Only VERIFIED documents (status valid or expiring) count towards readiness. A new upload of the same type replaces the old one.
 - `src/context/AppContext.tsx`: `addDocument(..., { analysis })` → `addAnalyzedDocument`. The check results are stored inside `ocrExtractedData` (a JSONB column in Supabase), so **no database migration was needed**.
 - `src/lib/types.ts`: `UserDocument.textSource` gained `pdf_text_layer | ocr`; `ocrExtractedData` gained `checks`, `docStatus`, `validity` and `ocrConfidence`.
-- Tests (44 in total on 2026-11-25, all pass): `docs-checks` (module A, every sample variant for two organisations), `guidelines` (module B incl. section finder and review), `readiness` (documents as evidence, combined score), `recheck`, `demo` (the two viva stories), `deskew`. Run them with `npm test` (Node's built-in runner, no extra packages).
+- Tests (55 in total on 2026-11-26, all pass): `docs-checks` (module A, every sample variant for two organisations), `guidelines` (module B incl. section finder and review), `readiness` (documents as evidence, combined score), `recheck`, `demo` (the two viva stories), `deskew`, `csr` (module C import, fit score, history test). Run them with `npm test` (Node's built-in runner, no extra packages).
 - Old `src/lib/ocr/` (regex only) is still used for the types without full checks (FCRA, NGO Darpan, financials, proposal) and by `calculateDocumentReadiness`.
 
 ### Module A evaluation (session 2)
