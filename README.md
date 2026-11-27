@@ -1,6 +1,8 @@
 # GrantPulse
 
-GrantPulse helps Indian MSMEs and NGOs work out how ready they are to apply for a government scheme or a CSR category. It turns two kinds of unstructured input, **official scheme guideline PDFs** and **the organisation's own registration documents**, into a readiness score in which every rule and every document carries its reason. For NGOs it also ranks the companies most likely to fund their work, from public CSR spending data.
+**GrantPulse helps small NGOs and MSMEs avoid avoidable rejections.** It finds the problems in their own paperwork before a funder does, tells them exactly what to fix, and only then says they are ready.
+
+In detail: GrantPulse helps Indian MSMEs and NGOs work out how ready they are to apply for a government scheme or a CSR category. It turns two kinds of unstructured input, **official scheme guideline PDFs** and **the organisation's own registration documents**, into a readiness score in which every rule and every document carries its reason. For NGOs it also ranks the companies most likely to fund their work, from public CSR spending data.
 
 **What it does not do:** it does not crawl government or CSR portals, submit applications, or confirm with an issuing authority that a registration number was actually issued.
 

@@ -5,7 +5,7 @@ _Last updated: 2026-11-26. Replaces the old `Spec_v3.md`._
 ## 0. Current status (read this first in a new session)
 
 ### Start here (read this first in a new chat)
-**Where we stopped (2026-11-25, end of day):** all code for modules A and B is built and committed (last commit `9359fa9`). Module B's **results are waiting on the daily Gemini run**. Module C's **dataset is in the repo** (`data/csr/`) but no module C code exists yet. The student will present **from their laptop** (`npm run dev`), not a deployed site.
+**Where we stopped (2026-11-26, end of day):** modules A, B and C are all built and committed. **The showcase to the guide is on 2026-11-28**; the student will start a new chat on 2026-11-27 to plan **what and how to prepare** (start with that: e.g. demo rehearsal, likely questions, what to say about partial results). Module B: LLM extraction done for 6 of 22 schemes (partial results in README.md); the student reviewed 3 schemes on `/review` (ddrs, birac-big, kerala-scaleup, all approved; birac-big includes Section 8, which the answer key does not). Module C: done (import, fit score, history test, `/csr-funders`, README section). CSR data licence confirmed (ODC-By). The student presents **from their laptop** (`npm run dev`), not a deployed site.
 
 **Ground rules from the student:**
 - **Free tools only.** No paid APIs, paid tiers, subscriptions or billing; flag anything that could cost money before doing it. (This is why Dataful's CSR data was rejected.)
@@ -15,7 +15,7 @@ _Last updated: 2026-11-26. Replaces the old `Spec_v3.md`._
 **Next actions, in order:**
 1. **Daily, by the student: `npm run guidelines -- extract`** until all 22 schemes are done. The `gemini-3.5-flash` free tier allows **about 20 requests a day**; the quota resets at midnight Pacific time (about 1:30 PM IST). Done with the current section finder (2026-11-26): birac-big, cgtmse, csr-rules-2021, ddrs, kerala-export, kerala-scaleup. **Left: 16 schemes ≈ 31 requests** (minority-research has 1 of its 2 replies cached). **On 2026-11-26 the quota ran out after only about 7 requests**, so this may take 4–5 more days. Replies are cached, so each run continues where the last stopped. Keep **one model for the whole run**; if `GEMINI_MODEL` changes, delete `llm-replies/` and `extracted/*.llm_*` and re-run everything. Commit the new `extracted/` and `llm-replies/` files after each run.
 2. **Partial results are in README.md** (6 of 22 schemes, option A chosen by the student for the showcase; commit `d0fce2a` + README). **When all 22 are done: `npm run guidelines -- eval`**, read `data/guidelines/results/summary.md` with the student, and replace the "Partial results: 6 of 22 schemes" block in README.md with the final table. Eval scores only schemes every method finished with the current section finder (outputs without `inputMode` are stale and ignored). **Don't tune further against the gold:** the section finder was tuned while looking at gold-quote coverage, and the report must say so.
-3. **Student: review ≥ 20 schemes on `/review`** (after step 1, so it uses the final extraction). Saving writes `src/data/reviewed-rules.json` (commit it).
+3. **Student: review ≥ 20 schemes on `/review`** (3 done on 2026-11-26: ddrs, birac-big, kerala-scaleup; the rest after step 1, so it uses the final extraction). Saving writes `src/data/reviewed-rules.json` (commit it).
 4. **Module C (started 2026-11-26, student chose "full: page + evaluation"):** **done**: import, fit score, history test, `/csr-funders` page (checked by the student with the demo NGO), README section with the results table. **Don't retune the fit score** against `results/`: the student chose to report it as is.
 
 **Waiting on the student (remind them, but don't block on it):**
@@ -120,7 +120,9 @@ Phase 1 aimed to pull scheme data live from government and CSR portals. A feasib
 
 Phase 2 keeps the same problem, the same users (Indian MSMEs and NGOs) and the same core engine. The difference is that **every input is either downloaded once by hand or uploaded by the user**. Nothing in the running app depends on a government website.
 
-**One-line pitch:** GrantPulse turns unstructured scheme guidelines and organisation documents into explained, evidence-backed readiness decisions.
+**One-line pitch (revised 2026-11-27):** GrantPulse helps small NGOs and MSMEs avoid avoidable rejections: it finds the problems in their own paperwork before a funder does, tells them exactly what to fix, and only then says they are ready.
+
+**How it does that (the technical claim):** it turns unstructured scheme guidelines and organisation documents into explained, evidence-backed readiness decisions.
 
 ## 2. New modules
 
