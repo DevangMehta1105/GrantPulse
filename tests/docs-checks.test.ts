@@ -88,6 +88,7 @@ test("classifyDocument recognises each type", () => {
 test("findName reads the value after a name label", () => {
   assert.equal(findName("1. Legal Name : Asha Vidya Trust\n2. Trade Name: -"), "Asha Vidya Trust");
   assert.equal(findName("Name of the Trust/Institution\nAsha Vidya Trust\nPAN AAATA1234K"), "Asha Vidya Trust");
+  assert.equal(findName("Nam.\n KUSHAGRA MANEESH GANDHI\nfm Fathers Name"), "KUSHAGRA MANEESH GANDHI");
 });
 
 test("end to end: consistent 12AB order is valid; tampered PAN is a mismatch", () => {

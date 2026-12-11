@@ -26,6 +26,14 @@ export default function AuthCallbackPage() {
       }
 
       try {
+        const params = new URLSearchParams(window.location.search);
+        const urlError = params.get("error_description") || params.get("error");
+        if (urlError) {
+          setStatus("error");
+          setErrorMessage(urlError);
+          return;
+        }
+
         // Exchange token from URL
         const { data, error } = await supabase.auth.getSession();
 
@@ -37,13 +45,25 @@ export default function AuthCallbackPage() {
 
         const session = data?.session;
         if (!session?.user) {
-          // If session is not ready yet, listen for auth state change
-          const { data: authListener } = supabase.auth.onAuthStateChange(async (event, newSession) => {
-            if (newSession?.user) {
+          // If session is not ready yet, listen for auth state change with a timeout
+          let handled = false;
+          const timeoutId = setTimeout(() => {
+            if (!handled) {
+              handled = true;
+              setStatus("error");
+              setErrorMessage("Google sign-in timed out or no session was returned. Please try again.");
+            }
+          }, 8000);
+
+          const { data: authListener } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
+            if (newSession?.user && !handled) {
+              handled = true;
+              clearTimeout(timeoutId);
               await processUserSession(newSession.user);
             }
           });
           return () => {
+            clearTimeout(timeoutId);
             authListener.subscription.unsubscribe();
           };
         } else {

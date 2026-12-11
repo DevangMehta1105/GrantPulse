@@ -129,14 +129,14 @@ export function findCin(text: string) {
 const NAME_LABELS = [
   "legal name of business", "legal name", "name of enterprise", "name of the enterprise",
   "name of the trust/institution", "name of the trust", "name of the institution", "name of the entity",
-  "name of the company", "name of entity", "trade name", "name"
+  "name of the company", "name of entity", "trade name", "name", "nam"
 ];
 
 /** Reads the value after a "Name ..." label on the same line, or on the next line if the label stands alone. */
 export function findName(text: string): string | undefined {
   const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   for (const label of NAME_LABELS) {
-    const re = new RegExp(`^(?:\\d+\\.?\\s*)?${label.replace(/[/]/g, "\\/")}\\s*[:\\-]?\\s*(.*)$`, "i");
+    const re = new RegExp(`^(?:\\d+\\.?\\s*)?${label.replace(/[/]/g, "\\/")}\\.?\\s*[:\\-]?\\s*(.*)$`, "i");
     for (let i = 0; i < lines.length; i++) {
       const m = lines[i].match(re);
       if (!m) continue;

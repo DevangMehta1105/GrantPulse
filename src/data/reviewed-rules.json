@@ -259,6 +259,82 @@
           }
         }
       ]
+    },
+    "csr-rules-2021": {
+      "scheme": "csr-rules-2021",
+      "title": "Companies (CSR Policy) Amendment Rules 2021",
+      "ministry": "Corporate Affairs",
+      "pdf": "csr-rules-2021.pdf",
+      "sourceUrl": "https://ca2013.com/wp-content/uploads/2021/01/CSRAmendmentRules_22012021.pdf",
+      "grantType": "CSR Grant",
+      "method": "llm_fixed",
+      "reviewedOn": "2026-12-11",
+      "reviewer": "qwerty",
+      "items": [
+        {
+          "decision": "approved",
+          "rule": {
+            "field": "entityType",
+            "operator": "IN",
+            "value": [
+              "Section 8",
+              "Trust",
+              "Society"
+            ],
+            "quote": "a company established under section 8 of the Act, or a registered public trust or a registered society, registered under section 12A and 80G of the Income Tax Act, 1961, and having an established track record of at least three years in undertaking similar activities.",
+            "page": 3
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "field": "complianceFlags.has12A",
+            "operator": "EQUALS",
+            "value": true,
+            "quote": "a company established under section 8 of the Act, or a registered public trust or a registered society, registered under section 12A and 80G of the Income Tax Act, 1961, and having an established track record of at least three years in undertaking similar activities.",
+            "page": 3
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "field": "complianceFlags.has80G",
+            "operator": "EQUALS",
+            "value": true,
+            "quote": "a company established under section 8 of the Act, or a registered public trust or a registered society, registered under section 12A and 80G of the Income Tax Act, 1961, and having an established track record of at least three years in undertaking similar activities.",
+            "page": 3
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "field": "yearsOfOperation",
+            "operator": "GTE",
+            "value": 3,
+            "quote": "a company established under section 8 of the Act, or a registered public trust or a registered society, registered under section 12A and 80G of the Income Tax Act, 1961, and having an established track record of at least three years in undertaking similar activities.",
+            "page": 3
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "needs_human_judgement": true,
+            "quote": "a company established under section 8 of the Act, or a registered public trust or a registered society, registered under section 12A and 80G of the Income Tax Act, 1961, and having an established track record of at least three years in undertaking similar activities.",
+            "description": "Evaluation of whether the entity's 3-year track record is specifically in undertaking similar activities to the proposed CSR project.",
+            "page": 3
+          }
+        },
+        {
+          "decision": "approved",
+          "rule": {
+            "field": "complianceFlags.hasCsr1",
+            "operator": "EQUALS",
+            "value": true,
+            "quote": "Every entity, covered under sub-rule (1), who intends to undertake any CSR activity, shall register itself with the Central Government by filing the form CSR-1 electronically with the Registrar, with effect from the 01st day of April 2021:",
+            "page": 3
+          }
+        }
+      ]
     }
   }
 }

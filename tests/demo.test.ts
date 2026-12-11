@@ -11,7 +11,7 @@ const { orgs, docs } = buildDemoData(TODAY);
 const status = (orgId: string, type: string) => docs.find(d => d.orgId === orgId && d.docType === type)?.ocrExtractedData?.docStatus;
 
 test("demo: every record is marked as demo and synthetic", () => {
-  assert.equal(orgs.length, 2);
+  assert.equal(orgs.length, 3);
   assert.ok(orgs.every(o => isDemoId(o.id)) && docs.every(d => isDemoId(d.id) && isDemoId(d.orgId)));
   assert.ok(docs.every(d => d.textSource === "synthetic_demo"));
 });
@@ -46,4 +46,16 @@ test("demo: Sunrise's GST certificate is a mismatch, so the GST rule rests on th
   const ev = buildFlagEvidence(docs.filter(d => d.orgId === id), TODAY);
   assert.equal(ev["complianceFlags.hasGstin"].kind, "document_problem");
   assert.equal(ev["complianceFlags.hasUdyam"].kind, "document");
+});
+
+test("demo: GreenTrace Carbon Foundation has 12A verified, 80G expired, and PAN + CSR-1 un-uploaded", () => {
+  const id = "demo-greentrace-carbon";
+  assert.equal(status(id, "PAN_CARD"), undefined);
+  assert.equal(status(id, "12A_REGISTRATION"), "valid");
+  assert.equal(status(id, "80G_REGISTRATION"), "expired");
+  assert.equal(status(id, "CSR1_CERTIFICATE"), undefined);
+  const ev = buildFlagEvidence(docs.filter(d => d.orgId === id), TODAY);
+  assert.equal(ev["complianceFlags.has12A"].kind, "document");
+  assert.equal(ev["complianceFlags.has80G"].kind, "expired");
+  assert.equal(ev["complianceFlags.hasCsr1"].kind, "self_declared");
 });

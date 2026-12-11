@@ -31,7 +31,7 @@ const SECTORS = [
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { user, completeOnboarding, isLoading: authLoading } = useAuth();
+  const { user, completeOnboarding } = useAuth();
   const { currentOrg } = useApp();
 
   const [orgName, setOrgName] = useState("");
@@ -107,14 +107,6 @@ export default function OnboardingPage() {
       setErrorMsg(res.error || "Failed to finalize organization profile.");
     }
   };
-
-  if (authLoading) {
-    return (
-      <div className="min-h-[70vh] flex items-center justify-center font-sans">
-        <Loader2 className="w-6 h-6 animate-spin text-[var(--ink-soft)]" />
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-[90vh] py-10 px-4 flex items-center justify-center font-sans">

@@ -7,7 +7,7 @@ import { useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
 
 /**
- * One click loads two SYNTHETIC organisations with checked sample documents, for demos.
+ * One click loads three SYNTHETIC organisations with checked sample documents, for demos.
  * They live in this browser only and can be removed without touching real data.
  */
 export function DemoDataCard({ className }: { className?: string }) {
@@ -22,8 +22,8 @@ export function DemoDataCard({ className }: { className?: string }) {
           </div>
           <p className="text-[14px] text-[var(--ink-soft)] mt-0.5">
             {hasDemoData
-              ? "Loaded: Asha Vidya Trust (an expired 80G order) and Sunrise Precision Components (a GST certificate with another PAN). Switch between them in the organisation menu."
-              : "Load two made-up organisations with sample documents already checked: an NGO whose 80G order has expired, and an MSME whose GST certificate carries another organisation's PAN. Kept in this browser only."}
+              ? "Loaded: Asha Vidya Trust (expired 80G), Sunrise Precision Components (GST with another PAN), and GreenTrace Carbon Foundation (carbon-footprinting NGO with partial uploads). Switch between them in the organisation menu."
+              : "Load three made-up organisations with sample documents already checked: two NGOs (including a carbon-footprinting NGO with partial uploads and an expired 80G) and an MSME with a PAN mismatch. Kept in this browser only."}
           </p>
         </div>
       </div>

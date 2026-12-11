@@ -83,18 +83,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // 1. Check Supabase session if cloud connection is active
     const supabase = getBrowserSupabase();
     if (supabase && isSupabaseConfigured) {
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        if (session?.user) {
-          const authUser = extractUserFromSession(session.user);
-          setUser(authUser);
-          localStorage.setItem("gp_auth_user", JSON.stringify(authUser));
-        } else {
-          // Session expired or not found — clear stale local cache
-          localStorage.removeItem("gp_auth_user");
-          setUser(null);
+      let settled = false;
+      const finishLoading = () => {
+        if (!settled) {
+          settled = true;
+          setIsLoading(false);
         }
-        setIsLoading(false);
-      });
+      };
+      // Safety timeout so pages like /onboarding never hang if Supabase is unreachable or a lock stalls
+      const timeoutId = setTimeout(() => {
+        const savedUser = localStorage.getItem("gp_auth_user");
+        if (savedUser) {
+          try {
+            setUser(JSON.parse(savedUser));
+          } catch {
+            setUser(null);
+          }
+        }
+        finishLoading();
+      }, 4000);
+
+      supabase.auth.getSession()
+        .then(({ data: { session } }) => {
+          if (session?.user) {
+            const authUser = extractUserFromSession(session.user);
+            setUser(authUser);
+            localStorage.setItem("gp_auth_user", JSON.stringify(authUser));
+          } else {
+            // Session expired or not found — clear stale local cache
+            localStorage.removeItem("gp_auth_user");
+            setUser(null);
+          }
+          clearTimeout(timeoutId);
+          finishLoading();
+        })
+        .catch(() => {
+          clearTimeout(timeoutId);
+          finishLoading();
+        });
 
       const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
         if (session?.user) {
@@ -108,6 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
       return () => {
+        clearTimeout(timeoutId);
         authListener.subscription.unsubscribe();
       };
     } else {

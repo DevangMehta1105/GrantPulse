@@ -31,7 +31,7 @@ export function samplePan(org: OrgContext): string {
   const type = (EXPECTED_PAN_TYPES[org.entityType] ?? ["C"])[0];
   const initial = type === "P" ? LETTERS[h % 26] : (org.name.replace(/^the\s+/i, "").match(/[A-Za-z]/)?.[0] ?? "X").toUpperCase();
   const digits = String(1000 + (h % 9000));
-  return `AA${LETTERS[(h >> 5) % 26]}${type}${initial}${digits}${LETTERS[(h >> 9) % 26]}`;
+  return `AA${LETTERS[(h >>> 5) % 26]}${type}${initial}${digits}${LETTERS[(h >>> 9) % 26]}`;
 }
 
 function gstStateCode(state: string): string {
