@@ -8,8 +8,8 @@
  *    so the CSR "must hold 80G" rule fails and readiness says why.
  *  - Sunrise Precision Components (MSME): the GST certificate carries another organisation's PAN,
  *    so it is a mismatch and the GST rule rests only on the profile.
- *  - GreenTrace Carbon Foundation (NGO): carbon-footprinting Section 8 NGO with 12A verified,
- *    an expired 80G order, and PAN + CSR-1 + Audited Financials still left to upload.
+ *  - GreenTrace Carbon Foundation (NGO): carbon-footprinting Section 8 NGO with PAN and 12A verified,
+ *    an expired 80G order, and CSR-1 + Audited Financials still left to upload.
  */
 import type { Organization, UserDocument } from "./types.ts";
 import { analyzeDocument, type CheckedDocType, type OtherDocs } from "./docs/analyze.ts";
@@ -90,6 +90,7 @@ export const DEMO_SPECS: DemoSpec[] = [
       contactEmail: "demo@example.invalid"
     },
     docs: [
+      { type: "PAN_CARD", variant: "valid" },
       { type: "12A_REGISTRATION", variant: "valid" },
       { type: "80G_REGISTRATION", variant: "expired" }
     ]

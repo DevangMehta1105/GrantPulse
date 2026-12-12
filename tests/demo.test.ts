@@ -48,9 +48,9 @@ test("demo: Sunrise's GST certificate is a mismatch, so the GST rule rests on th
   assert.equal(ev["complianceFlags.hasUdyam"].kind, "document");
 });
 
-test("demo: GreenTrace Carbon Foundation has 12A verified, 80G expired, and PAN + CSR-1 un-uploaded", () => {
+test("demo: GreenTrace Carbon Foundation has PAN/12A verified, 80G expired, and CSR-1 un-uploaded", () => {
   const id = "demo-greentrace-carbon";
-  assert.equal(status(id, "PAN_CARD"), undefined);
+  assert.equal(status(id, "PAN_CARD"), "valid");
   assert.equal(status(id, "12A_REGISTRATION"), "valid");
   assert.equal(status(id, "80G_REGISTRATION"), "expired");
   assert.equal(status(id, "CSR1_CERTIFICATE"), undefined);
